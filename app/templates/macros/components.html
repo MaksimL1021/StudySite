@@ -1,0 +1,33 @@
+{# components.html — Jinja2 макросы переиспользуемых UI-компонентов: pill, button, number_card, resource_row. #}
+
+{# ── Pill heading ── #}
+{% macro pill(text, tag='span') %}
+<{{ tag }} class="pill">{{ text }}</{{ tag }}>
+{% endmacro %}
+
+{# ── Primary button (pill shape) ── #}
+{% macro button(text, href='#', extra_class='') %}
+<a href="{{ href }}" class="btn {{ extra_class }}">{{ text }}</a>
+{% endmacro %}
+
+{# ── Number card for the grid ── #}
+{% macro number_card(number, description='', href='#') %}
+<div class="number-card">
+    <span class="pill">№{{ number }}</span>
+    {% if description %}
+    <p class="number-card__desc">{{ description }}</p>
+    {% endif %}
+    <a href="{{ href }}" class="btn btn--small">Открыть</a>
+</div>
+{% endmacro %}
+
+{# ── Resource link row ── #}
+{% macro resource_row(title, url, type='link') %}
+<a href="{{ url }}" target="_blank" rel="noopener" class="resource-row">
+    <span class="resource-row__icon">
+        {% if type == 'video' %}🎬{% elif type == 'pdf' %}📄{% else %}🔗{% endif %}
+    </span>
+    <span class="resource-row__title">{{ title }}</span>
+    <span class="resource-row__arrow">→</span>
+</a>
+{% endmacro %}

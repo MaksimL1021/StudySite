@@ -1,0 +1,21 @@
+{# variants.html — Страница «Варианты». Сетка карточек вариантов ЕГЭ. #}
+{% extends "base.html" %}
+{% block title %}Варианты — Study App{% endblock %}
+
+{% block content %}
+<div class="page-title">
+    <h1 class="pill" style="font-size: 1.3rem;">Варианты ЕГЭ</h1>
+</div>
+
+<div class="numbers-grid">
+    {% for v in variants %}
+    <div class="number-card">
+        <span class="pill">Вариант {{ v.number }}</span>
+        {% if v.description %}
+        <p class="number-card__desc">{{ v.description }}</p>
+        {% endif %}
+        <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

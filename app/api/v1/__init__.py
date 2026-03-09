@@ -1,0 +1,10 @@
+"""
+v1/__init__.py — Роутер API версии 1.
+Объединяет все эндпоинты v1 под общим префиксом.
+"""
+
+from fastapi import APIRouter
+from app.api.v1.endpoints import users
+
+router = APIRouter(tags=["v1"])
+router.include_router(users.router, prefix="/users", tags=["users"])

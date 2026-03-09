@@ -1,0 +1,17 @@
+{# numbers.html — Страница «Номера». Сетка квадратных карточек с номерами заданий. #}
+{% extends "base.html" %}
+{% from "macros/components.html" import pill, number_card %}
+
+{% block title %}Номера — Study App{% endblock %}
+
+{% block content %}
+<div class="page-title">
+    <h1 class="pill" style="font-size: 1.3rem;">Номера заданий</h1>
+</div>
+
+<div class="numbers-grid">
+    {% for item in numbers %}
+        {{ number_card(item.number, item.description, '/numbers/' ~ item.number) }}
+    {% endfor %}
+</div>
+{% endblock %}

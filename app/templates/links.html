@@ -1,0 +1,37 @@
+{# links.html — Страница «Полезные ссылки». Двухпанельный интерфейс: сайдбар категорий + список ресурсов. #}
+{% extends "base.html" %}
+{% from "macros/components.html" import resource_row %}
+
+{% block title %}Полезные ссылки — Study App{% endblock %}
+
+{% block content %}
+<div class="page-title">
+    <h1 class="pill" style="font-size: 1.3rem;">Полезные ссылки</h1>
+</div>
+
+<div class="links-layout">
+    <!-- Sidebar -->
+    <aside class="links-sidebar">
+        <div class="links-sidebar__title">Категории</div>
+        {% for cat in categories %}
+        <a href="/links?category={{ cat }}"
+           class="links-sidebar__item {% if active_category == cat or (active_category == 'all' and cat == 'Все') %}links-sidebar__item--active{% endif %}">
+            {{ cat }}
+        </a>
+        {% endfor %}
+    </aside>
+
+    <!-- Content -->
+    <div class="links-content">
+        {% if resources %}
+            {% for r in resources %}
+                {{ resource_row(r.title, r.url, r.type) }}
+            {% endfor %}
+        {% else %}
+            <div class="card" style="text-align: center; padding: 60px;">
+                <p style="color: #999;">В этой категории пока нет ссылок</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

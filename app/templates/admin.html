@@ -1,0 +1,99 @@
+{# admin.html — Админ-панель. Форма создания пользователей и таблица существующих. #}
+{% extends "base.html" %}
+{% block title %}Админ-панель — Study App{% endblock %}
+
+{% block content %}
+<div class="admin-section">
+    <div class="page-title" style="margin-bottom: 30px;">
+        <h1 class="pill" style="font-size: 1.3rem;">Админ-панель</h1>
+    </div>
+
+    <!-- Create user form -->
+    <div class="card" style="max-width: 500px; margin: 0 auto 40px;">
+        <h3 style="margin-bottom: 20px; font-weight: 700;">Создать пользователя</h3>
+        <form id="create-user-form">
+            <div class="form-group">
+                <label for="new-username">Логин</label>
+                <input type="text" id="new-username" required placeholder="Имя пользователя">
+            </div>
+            <div class="form-group">
+                <label for="new-password">Пароль</label>
+                <input type="password" id="new-password" required placeholder="Пароль">
+            </div>
+            <div class="form-group">
+                <label for="new-role">Роль</label>
+                <select id="new-role" style="width:100%;padding:12px 18px;border:1.5px solid #ddd;border-radius:50px;font-family:var(--font-family);font-size:0.95rem;outline:none;">
+                    <option value="user">Пользователь</option>
+                    <option value="admin">Администратор</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn--full">Создать</button>
+        </form>
+        <p id="create-msg" style="text-align:center;margin-top:12px;font-size:0.9rem;"></p>
+    </div>
+
+    <!-- Users table -->
+    <div class="admin-section__title">Список пользователей</div>
+    <table class="users-table" id="users-table">
+        <thead>
+            <tr>
+                <th>Логин</th>
+                <th>Роль</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr data-username="{{ u.username }}">
+                <td>{{ u.username }}</td>
+                <td><span class="pill">{{ u.role }}</span></td>
+                <td>
+                    {% if u.created_by == user.username %}
+                    <button class="btn btn--small btn--outline btn-delete" data-username="{{ u.username }}">Удалить</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module">
+    import { api } from '/static/js/api.js';
+
+    // Create user
+    document.getElementById('create-user-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('create-msg');
+        const username = document.getElementById('new-username').value.trim();
+        const password = document.getElementById('new-password').value;
+        const role = document.getElementById('new-role').value;
+
+        try {
+            await api.post('/users/', { username, password, role });
+            msg.style.color = 'var(--color-green)';
+            msg.textContent = `Пользователь "${username}" создан`;
+            location.reload();
+        } catch (err) {
+            msg.style.color = '#c0392b';
+            msg.textContent = err.message;
+        }
+    });
+
+    // Delete user
+    document.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const username = btn.dataset.username;
+            if (!confirm(`Удалить пользователя "${username}"?`)) return;
+            try {
+                await api.delete(`/users/${encodeURIComponent(username)}`);
+                location.reload();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+    });
+</script>
+{% endblock %}
