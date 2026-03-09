@@ -39,6 +39,7 @@
             <tr>
                 <th>Логин</th>
                 <th>Роль</th>
+                <th>Дата создания</th>
                 <th></th>
             </tr>
         </thead>
@@ -47,6 +48,7 @@
             <tr data-username="{{ u.username }}">
                 <td>{{ u.username }}</td>
                 <td><span class="pill">{{ u.role }}</span></td>
+                <td>{{ u.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
                 <td>
                     {% if u.created_by == user.username %}
                     <button class="btn btn--small btn--outline btn-delete" data-username="{{ u.username }}">Удалить</button>

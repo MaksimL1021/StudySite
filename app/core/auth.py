@@ -7,6 +7,7 @@ auth.py — Модуль аутентификации (in-memory).
 import hashlib
 import secrets
 from dataclasses import dataclass, field
+from datetime import datetime
 
 
 @dataclass
@@ -15,6 +16,7 @@ class UserRecord:
     password_hash: str
     role: str = "user"       # "admin" or "user"
     created_by: str = ""     # username администратора, создавшего этого пользователя
+    created_at: datetime = field(default_factory=datetime.now)
 
 
 def _hash_password(password: str) -> str:

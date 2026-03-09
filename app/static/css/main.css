@@ -363,3 +363,45 @@ body {
     display: flex;
     flex-direction: column;
 }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Number Detail — КР / ДЗ tabs
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.number-detail { padding: 40px 0; }
+
+.tabs {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 28px 0 32px;
+}
+
+.tab {
+    padding: 10px 32px;
+    border: 1.5px solid var(--color-green);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--color-green);
+    font-family: var(--font-family);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+.tab:hover { background: rgba(47, 90, 67, 0.08); }
+.tab--active {
+    background: var(--color-green);
+    color: var(--color-white);
+}
+
+.tab-panel { display: none; }
+.tab-panel--active { display: block; }
+
+
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #999;
+    font-size: 1rem;
+}

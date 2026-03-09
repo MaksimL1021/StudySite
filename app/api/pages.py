@@ -64,6 +64,33 @@ async def page_numbers(request: Request):
     return templates.TemplateResponse("numbers.html", {"request": request, "user": user, "numbers": numbers})
 
 
+# ── Number detail (КР / ДЗ) ──
+@router.get("/numbers/{number}")
+async def page_number_detail(request: Request, number: int):
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse("/login", status_code=302)
+
+    return templates.TemplateResponse(
+        "number_detail.html",
+        {"request": request, "user": user, "number": number},
+    )
+
+
+# ── КР / ДЗ page ──
+@router.get("/numbers/{number}/{content_type}")
+async def page_content_type(request: Request, number: int, content_type: str):
+    user = get_current_user(request)
+    if not user:
+        return RedirectResponse("/login", status_code=302)
+
+    label = "КР" if content_type == "kr" else "ДЗ"
+    return templates.TemplateResponse(
+        "task_detail.html",
+        {"request": request, "user": user, "number": number, "label": label},
+    )
+
+
 # ── Variants ──
 @router.get("/variants")
 async def page_variants(request: Request):

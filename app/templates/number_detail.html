@@ -1,0 +1,23 @@
+{# number_detail.html — Страница отдельного номера. Карточки КР и ДЗ для перехода. #}
+{% extends "base.html" %}
+{% block title %}Задание №{{ number }} — Study App{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 80px 0;">
+    <h1 class="pill" style="font-size: 1.3rem; margin-bottom: 40px;">Задание №{{ number }}</h1>
+
+    <div style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap;">
+        <a href="/numbers/{{ number }}/kr" class="card" style="width: 280px; text-align: center; text-decoration: none; transition: transform 0.2s;">
+            <div style="font-size: 2.5rem; margin-bottom: 12px;">📝</div>
+            <span class="pill">КР</span>
+            <p style="margin-top: 14px; font-size: 0.9rem; color: #666;">Контрольная работа</p>
+        </a>
+
+        <a href="/numbers/{{ number }}/dz" class="card" style="width: 280px; text-align: center; text-decoration: none; transition: transform 0.2s;">
+            <div style="font-size: 2.5rem; margin-bottom: 12px;">📖</div>
+            <span class="pill">ДЗ</span>
+            <p style="margin-top: 14px; font-size: 0.9rem; color: #666;">Домашнее задание</p>
+        </a>
+    </div>
+</div>
+{% endblock %}
