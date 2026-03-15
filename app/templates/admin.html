@@ -20,17 +20,13 @@
                 <label for="new-password">Пароль</label>
                 <input type="password" id="new-password" required placeholder="Пароль">
             </div>
-            <div class="form-group role-selector">
-                <label>Роль</label>
-                <div class="role-selector__options">
-                    <label class="role-option">
-                        <input type="radio" name="new-role" value="user" checked>
-                        <span class="role-option__label">Пользователь</span>
-                    </label>
-                    <label class="role-option">
-                        <input type="radio" name="new-role" value="admin">
-                        <span class="role-option__label">Администратор</span>
-                    </label>
+            <div class="form-group">
+                <label style="margin-bottom: 12px; display: block;">Роль</label>
+                <div class="role-toggle" role="group" aria-label="Роль">
+                    <input type="radio" id="role-admin" name="new-role" value="admin">
+                    <label for="role-admin">Админ</label>
+                    <input type="radio" id="role-user" name="new-role" value="user" checked>
+                    <label for="role-user">Пользователь</label>
                 </div>
             </div>
             <button type="submit" class="btn btn--full">Создать</button>
