@@ -6,27 +6,29 @@
     .task-container {
         max-width: 960px;
         margin: 40px auto;
+        padding-bottom: 60px;
     }
-    .task-header {
-        position: fixed;
-        top: 100px;
-        /* Вычисляем ровно половину пространства между правой границей карточки 
-           (50vw + 480px) и правым краем экрана (100vw).
-           Итог = 75vw + 240px */
-        left: calc(75vw + 240px);
-        transform: translateX(-50%);
-        z-index: 99;
+    
+    .finish-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 28px;
+        height: 48px;
+        font-size: 1rem;
+        font-weight: 700;
+        background-color: var(--color-green);
+        color: var(--color-white);
+        border: none;
+        border-radius: var(--radius-pill);
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(43,69,52, 0.15);
+        transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
     }
-    @media (max-width: 1200px) {
-        .task-header {
-            left: auto;
-            right: 20px;
-            transform: none;
-        }
-    }
-    /* Добавляем тень кнопке, чтобы она выделялась поверх контента */
-    .task-header .btn {
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    .finish-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(43,69,52, 0.25);
+        opacity: 0.95;
     }
     .task-card {
         background: var(--color-white);
@@ -164,29 +166,100 @@
         height: 48px;
         font-size: 1rem;
         font-weight: 700;
-        background-color: #3b5745;
-        color: #fff;
-        border: none;
+        background-color: transparent;
+        color: #3b5745;
+        border: 1.5px solid #3b5745;
         border-radius: var(--radius-pill);
         cursor: pointer;
-        transition: transform 0.15s, opacity 0.2s;
+        transition: all 0.2s;
     }
     .task-submit-btn:hover {
-        opacity: 0.9;
+        background-color: rgba(59, 87, 69, 0.08);
         transform: translateY(-1px);
+    }
+
+    /* Навигация по задачам в шапке */
+    .task-nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .task-nav-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        cursor: pointer;
+        padding: 4px;
+        transition: color 0.2s;
+    }
+    .task-nav-arrow:hover {
+        color: var(--color-green);
+    }
+    .task-nav-item {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        color: var(--color-graphite);
+        font-weight: 600;
+        font-size: 1.05rem;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background-color 0.2s, color 0.2s;
+    }
+    .task-nav-item.active {
+        background-color: var(--color-green);
+        color: var(--color-white);
+    }
+    .task-nav-item:hover:not(.active) {
+        background-color: rgba(47, 90, 67, 0.08);
+        color: var(--color-green);
+    }
+    
+    html {
+        scroll-behavior: smooth;
     }
 </style>
 {% endblock %}
 
+{% block header %}
+<header class="header">
+    <div class="container header__inner" style="display: flex; justify-content: space-between; align-items: center;">
+        <a href="/" class="header__logo" style="flex: 1;">Study App</a>
+        
+        <div class="task-nav" style="flex: 2; justify-content: center;">
+            <a href="#" class="task-nav-arrow" id="nav_prev" onclick="navToPrev(event)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </a>
+            
+            {% for i in range(1, 11) %}
+            <a href="#task_card_{{ i }}" class="task-nav-item {% if i == 1 %}active{% endif %}" data-nav-for="{{ i }}">{{ i }}</a>
+            {% endfor %}
+            
+            <a href="#" class="task-nav-arrow" id="nav_next" onclick="navToNext(event)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </a>
+        </div>
+
+        <div style="flex: 1; display: flex; justify-content: flex-end; gap: 12px; align-items: center;">
+            <!-- Если нужен редактор, можно раскомментировать:
+            <button class="btn" style="background: #212121; height: 40px; padding: 0 20px;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" ... /> Редактор
+            </button> -->
+            <button class="finish-btn" style="height: 40px; padding: 0 24px; font-size: 0.95rem;">Завершить</button>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
 {% block content %}
 <div class="task-container">
-    <div class="task-header">
-        <button class="btn btn--small">Завершить</button>
-    </div>
-
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
     {% for i in range(1, 11) %}
-    <div class="task-card">
+    <div class="task-card" id="task_card_{{ i }}" data-task-id="{{ i }}">
         <div class="task-card__section-header">
             <span class="task-card__pill">Задача {{ i }}</span>
         </div>
@@ -261,6 +334,7 @@ function checkTestAnswer(taskId) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    // ---- ЛОГИКА ДЛЯ ИНПУТОВ МАТРИЦЫ ----
     const groups = document.querySelectorAll('.task-input-group');
     
     groups.forEach(group => {
@@ -302,6 +376,51 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     });
+
+    // ---- ЛОГИКА ДЛЯ НАВИГАЦИИ ПО ЗАДАЧАМ ----
+    const navItems = document.querySelectorAll('.task-nav-item');
+    const tasks = document.querySelectorAll('.task-card');
+
+    // Наблюдатель за скроллом: меняет активную задачу в шапке
+    const observerOptions = {
+        root: null,
+        rootMargin: '-20% 0px -50% 0px',
+        threshold: 0
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const taskId = entry.target.getAttribute('data-task-id');
+                navItems.forEach(nav => {
+                    if (nav.getAttribute('data-nav-for') === taskId) {
+                        nav.classList.add('active');
+                    } else {
+                        nav.classList.remove('active');
+                    }
+                });
+            }
+        });
+    }, observerOptions);
+
+    tasks.forEach(task => observer.observe(task));
 });
+
+// Функции для стрелочек <- и -> в шапке
+function navToPrev(e) {
+    e.preventDefault();
+    const activeNav = document.querySelector('.task-nav-item.active');
+    if (activeNav && activeNav.previousElementSibling && activeNav.previousElementSibling.classList.contains('task-nav-item')) {
+        activeNav.previousElementSibling.click();
+    }
+}
+
+function navToNext(e) {
+    e.preventDefault();
+    const activeNav = document.querySelector('.task-nav-item.active');
+    if (activeNav && activeNav.nextElementSibling && activeNav.nextElementSibling.classList.contains('task-nav-item')) {
+        activeNav.nextElementSibling.click();
+    }
+}
 </script>
 {% endblock %}
