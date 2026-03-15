@@ -14,29 +14,29 @@
     }
     .task-card {
         background: var(--color-white);
-        border: 1px solid #E5E0D8;
-        border-radius: 18px;
+        border-radius: var(--radius-card); /* 30px from main.css */
+        box-shadow: var(--shadow-soft);
         overflow: hidden;
     }
     
     .task-card__section-header {
-        padding: 14px 16px 10px;
-        border-bottom: 1px solid #E5E0D8;
+        padding: 20px 24px;
+        border-bottom: 1.5px solid #F0ECE1;
     }
     .task-card__pill {
-        display: inline-block;
-        padding: 6px 15px;
-        border: 1.5px solid #D6D1C4;
+        display: inline-flex;
+        padding: 5px 16px;
+        border: 2px solid #8e9e94;
         border-radius: var(--radius-pill);
-        background-color: var(--color-cream);
+        background-color: #f1f4f2;
         font-weight: 800;
-        font-size: 1.1rem;
+        font-size: 1.05rem;
         color: var(--color-graphite);
     }
     
     .task-card__body {
-        padding: 16px;
-        border-bottom: 1px solid #E5E0D8;
+        padding: 24px;
+        border-bottom: 1.5px solid #F0ECE1;
     }
     .task-text {
         font-size: 1.05rem;
@@ -49,46 +49,46 @@
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 12px;
-        padding: 14px 16px 16px;
-        background-color: var(--color-white);
+        gap: 16px;
+        padding: 20px 24px;
     }
     
     .task-icon-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
-        height: 44px;
-        border: 1px solid #D6D1C4;
+        width: 48px;
+        height: 48px;
         border-radius: 14px;
-        background-color: var(--color-cream);
-        color: var(--color-graphite);
+        border: 1.5px solid var(--color-green);
+        background-color: transparent;
+        color: var(--color-green);
         cursor: pointer;
-        transition: border-color 0.2s, background-color 0.2s;
+        transition: all 0.2s;
         flex-shrink: 0;
     }
     .task-icon-btn:hover {
-        border-color: var(--color-green);
-        background-color: #EAE6DB;
+        background-color: rgba(47, 90, 67, 0.08); /* Мягкая подсветка вместо сплошной заливки */
+        transform: translateY(-1px);
+    }
+    .task-icon-btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(47, 90, 67, 0.2);
     }
     
     .task-input-group {
         flex: 1;
         display: flex;
-        border: 1px solid #D6D1C4;
+        border: 1.5px solid #ddd;
         border-radius: var(--radius-pill);
-        background-color: var(--color-white);
-        transition: border-color 0.2s;
+        background: var(--color-white);
         height: 48px;
         min-width: 220px;
-    }
-    .task-input-group:focus-within {
-        border-color: var(--color-green);
+        overflow: hidden;
     }
     .task-input {
         flex: 1;
-        padding: 0 12px;
+        padding: 0 16px;
         border: none;
         font-size: 1rem;
         font-family: var(--font-family);
@@ -96,10 +96,15 @@
         outline: none;
         background: transparent;
         text-align: center;
+        height: 100%;
+    }
+    .task-input::placeholder {
+        color: #999;
     }
     .task-input-divider {
-        width: 1px;
-        background-color: #D6D1C4;
+        width: 1.5px;
+        background-color: #ddd;
+        height: 100%;
     }
 </style>
 {% endblock %}
@@ -135,7 +140,7 @@
                 <input type="text" class="task-input" placeholder="">
             </div>
             
-            <button class="btn" style="padding: 12px 24px; font-weight: 900; line-height: 1.5; font-size: 1rem;">Ответить</button>
+            <button class="btn">Ответить</button>
         </div>
     </div>
 </div>
