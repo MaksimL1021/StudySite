@@ -35,6 +35,7 @@
         border-radius: var(--radius-card); /* 30px from main.css */
         box-shadow: var(--shadow-soft);
         overflow: hidden;
+        scroll-margin-top: 100px; /* Отступ сверху при скролле к элементу (чтобы шапка не перекрывала) */
     }
     
     .task-card__section-header {
@@ -197,13 +198,14 @@
         color: var(--color-green);
     }
     .task-nav-item {
+        flex-shrink: 0;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         width: 40px;
         height: 40px;
         border-radius: 12px;
-        color: var(--color-graphite);
+        color: var(--color-green);
         font-weight: 600;
         font-size: 1.05rem;
         cursor: pointer;
@@ -217,6 +219,20 @@
     .task-nav-item:hover:not(.active) {
         background-color: rgba(47, 90, 67, 0.08);
         color: var(--color-green);
+    }
+    
+    .task-nav-items-container {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        max-width: 472px; /* 10 items (40px) + 9 gaps (8px) = 472px */
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        position: relative;
+    }
+    .task-nav-items-container::-webkit-scrollbar {
+        display: none;
     }
     
     html {
@@ -235,9 +251,11 @@
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
             </a>
             
-            {% for i in range(1, 11) %}
+            <div id="nav_items_container" class="task-nav-items-container">
+            {% for i in range(1, 21) %}
             <a href="#task_card_{{ i }}" class="task-nav-item {% if i == 1 %}active{% endif %}" data-nav-for="{{ i }}">{{ i }}</a>
             {% endfor %}
+            </div>
             
             <a href="#" class="task-nav-arrow" id="nav_next" onclick="navToNext(event)">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
@@ -245,10 +263,6 @@
         </div>
 
         <div style="flex: 1; display: flex; justify-content: flex-end; gap: 12px; align-items: center;">
-            <!-- Если нужен редактор, можно раскомментировать:
-            <button class="btn" style="background: #212121; height: 40px; padding: 0 20px;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" ... /> Редактор
-            </button> -->
             <button class="finish-btn" style="height: 40px; padding: 0 24px; font-size: 0.95rem;">Завершить</button>
         </div>
     </div>
@@ -258,7 +272,7 @@
 {% block content %}
 <div class="task-container">
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
-    {% for i in range(1, 11) %}
+    {% for i in range(1, 21) %}
     <div class="task-card" id="task_card_{{ i }}" data-task-id="{{ i }}">
         <div class="task-card__section-header">
             <span class="task-card__pill">Задача {{ i }}</span>
@@ -395,6 +409,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 navItems.forEach(nav => {
                     if (nav.getAttribute('data-nav-for') === taskId) {
                         nav.classList.add('active');
+                        // Авто-прокрутка контейнера цифр в шапке
+                        const container = document.getElementById('nav_items_container');
+                        if (container) {
+                            const scrollPos = nav.offsetLeft - (container.clientWidth / 2) + (nav.clientWidth / 2);
+                            container.scrollTo({ left: scrollPos, behavior: 'smooth' });
+                        }
                     } else {
                         nav.classList.remove('active');
                     }
