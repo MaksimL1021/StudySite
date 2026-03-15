@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}ДЗ — Задание №{{ number }} — Study App{% endblock %}
+
+{% block extra_css %}
+<style>
+    .task-container {
+        max-width: 960px;
+        margin: 40px auto;
+    }
+    .task-header {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 24px;
+    }
+    .task-card {
+        background: var(--color-white);
+        border-radius: var(--radius-card); /* 30px from main.css */
+        box-shadow: var(--shadow-soft);
+        overflow: hidden;
+    }
+    
+    .task-card__section-header {
+        padding: 20px 24px;
+        border-bottom: 1.5px solid #F0ECE1;
+    }
+    .task-card__pill {
+        display: inline-flex;
+        padding: 5px 16px;
+        border: 2px solid #8e9e94;
+        border-radius: var(--radius-pill);
+        background-color: #f1f4f2;
+        font-weight: 800;
+        font-size: 1.05rem;
+        color: var(--color-graphite);
+    }
+    
+    .task-card__body {
+        padding: 24px;
+        border-bottom: 1.5px solid #F0ECE1;
+    }
+    .task-text {
+        font-size: 1.05rem;
+        color: var(--color-graphite);
+        line-height: 1.6;
+        text-align: justify;
+    }
+    
+    .task-card__footer {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 20px 24px;
+    }
+    
+    .task-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        border: 1.5px solid var(--color-green);
+        background-color: transparent;
+        color: var(--color-green);
+        cursor: pointer;
+        transition: all 0.2s;
+        flex-shrink: 0;
+    }
+    .task-icon-btn:hover {
+        background-color: rgba(47, 90, 67, 0.08); /* Мягкая подсветка вместо сплошной заливки */
+        transform: translateY(-1px);
+    }
+    .task-icon-btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(47, 90, 67, 0.2);
+    }
+    
+    .task-input-group {
+        flex: 1;
+        display: flex;
+        border: 1.5px solid #ddd;
+        border-radius: var(--radius-pill);
+        background: var(--color-white);
+        height: 48px;
+        min-width: 220px;
+        overflow: hidden;
+    }
+    .task-input {
+        flex: 1;
+        padding: 0 16px;
+        border: none;
+        font-size: 1rem;
+        font-family: var(--font-family);
+        color: var(--color-graphite);
+        outline: none;
+        background: transparent;
+        text-align: center;
+        height: 100%;
+    }
+    .task-input::placeholder {
+        color: #999;
+    }
+    .task-input-divider {
+        width: 1.5px;
+        background-color: #ddd;
+        height: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="task-container">
+    <div class="task-header">
+        <button class="btn btn--small">Завершить</button>
+    </div>
+
+    <div class="task-card">
+        <div class="task-card__section-header">
+            <span class="task-card__pill">Задача 1</span>
+        </div>
+        
+        <div class="task-card__body">
+            <p class="task-text">
+                В файле содержится последовательность натуральных чисел. Её элементы могут принимать целые значения от 1 до 100 000 включительно. Определите количество пар последовательности, в которых только один из элементов является трёхзначным числом, а сумма элементов пары кратна минимальному трёхзначному элементу последовательности, оканчивающемуся на 7. В ответе запишите количество найденных пар, затем минимальную из сумм элементов таких пар. В данной задаче под парой подразумевается два идущих подряд элемента последовательности.
+            </p>
+        </div>
+
+        <div class="task-card__footer">
+            <button class="task-icon-btn" title="Скачать файл">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
+                    <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
+                </svg>
+            </button>
+            
+            <div class="task-input-group">
+                <input type="text" class="task-input" placeholder="">
+                <div class="task-input-divider"></div>
+                <input type="text" class="task-input" placeholder="">
+            </div>
+            
+            <button class="btn">Ответить</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
