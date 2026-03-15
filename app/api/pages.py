@@ -84,7 +84,13 @@ async def page_content_type(request: Request, number: int, content_type: str):
     if not user:
         return RedirectResponse("/login", status_code=302)
 
-    label = "КР" if content_type == "kr" else "ДЗ"
+    if content_type == "dz":
+        return templates.TemplateResponse(
+            "dz_detail.html",
+            {"request": request, "user": user, "number": number},
+        )
+    
+    label = "КР"
     return templates.TemplateResponse(
         "task_detail.html",
         {"request": request, "user": user, "number": number, "label": label},
