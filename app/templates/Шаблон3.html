@@ -260,7 +260,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     const prevLen = inputs[index - 1].value.length;
                     inputs[index - 1].setSelectionRange(prevLen, prevLen);
                 }
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                checkTestAnswer();
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                const statusDiv = document.getElementById('task_status_msg');
+                statusDiv.className = 'task-status';
             }
+        });
+        
+        // Скрываем результат при любом изменении (вводе или удалении символа)
+        input.addEventListener('input', () => {
+            const statusDiv = document.getElementById('task_status_msg');
+            statusDiv.className = 'task-status';
         });
     });
 });
