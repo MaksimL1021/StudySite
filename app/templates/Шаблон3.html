@@ -271,6 +271,12 @@
 
 {% block content %}
 <div class="task-container">
+    {% if number|string == '17' %}
+        <h1 style="margin-bottom: 24px; color: var(--color-graphite); font-weight: 800; font-size: 1.8rem;">№17 Обработка целочисленных данных</h1>
+    {% elif number|string == '18' %}
+        <h1 style="margin-bottom: 24px; color: var(--color-graphite); font-weight: 800; font-size: 1.8rem;">№18 Динамическое программирование в электронных таблицах</h1>
+    {% endif %}
+
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
     {% for i in range(1, 21) %}
     <div class="task-card" id="task_card_{{ i }}" data-task-id="{{ i }}">
@@ -395,6 +401,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const navItems = document.querySelectorAll('.task-nav-item');
     const tasks = document.querySelectorAll('.task-card');
 
+    // Флаг для блокировки наблюдателя при клике
+    let isScrolling = false;
+    let scrollTimeout = null;
+
+    // Добавляем обработчик клика по цифрам
+    navItems.forEach(navItem => {
+        navItem.addEventListener('click', () => {
+            isScrolling = true;
+            clearTimeout(scrollTimeout);
+            
+            // Сразу делаем нажатую цифру зеленой
+            navItems.forEach(n => n.classList.remove('active'));
+            navItem.classList.add('active');
+
+            // Возвращаем работу "наблюдателя" через 1 секунду (когда страница гарантированно доедет до секции)
+            scrollTimeout = setTimeout(() => {
+                isScrolling = false;
+            }, 1000);
+        });
+    });
+
     // Наблюдатель за скроллом: меняет активную задачу в шапке
     const observerOptions = {
         root: null,
@@ -403,17 +430,36 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const observer = new IntersectionObserver((entries) => {
+        if (isScrolling) return; // Если мы сейчас летим к задаче по клику — отключаем перехват по пути
+
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 const taskId = entry.target.getAttribute('data-task-id');
                 navItems.forEach(nav => {
                     if (nav.getAttribute('data-nav-for') === taskId) {
                         nav.classList.add('active');
-                        // Авто-прокрутка контейнера цифр в шапке
+                        // Авто-прокрутка контейнера цифр в шапке (перелистывание блоками по 10)
                         const container = document.getElementById('nav_items_container');
                         if (container) {
-                            const scrollPos = nav.offsetLeft - (container.clientWidth / 2) + (nav.clientWidth / 2);
-                            container.scrollTo({ left: scrollPos, behavior: 'smooth' });
+                            const navLeft = nav.offsetLeft;
+                            const navRight = navLeft + nav.offsetWidth;
+                            const containerScrollLeft = container.scrollLeft;
+                            const containerScrollRight = containerScrollLeft + container.offsetWidth;
+                            
+                            // Если цифра вышла за левый или правый край, двигаем ровно на нужный "слайд" 
+                            // Например, 10-й элемент будет в конце первого слайда, 11-й - в начале второго.
+                            if (navLeft < containerScrollLeft || navRight > containerScrollRight) {
+                                // Находим индекс текущего активного элемента
+                                const currentIndex = Array.from(navItems).indexOf(nav);
+                                // Определяем, в какой "десятке" он находится (0-9 -> 0, 10-19 -> 1 и т.д.)
+                                const pageIndex = Math.floor(currentIndex / 10);
+                                
+                                // Узнаем ширину одной полной страницы (10 элементов)
+                                const itemWidth = navItems[0].offsetWidth + 8; // ширина + gap
+                                const scrollPosition = pageIndex * (itemWidth * 10);
+                                
+                                container.scrollTo({ left: scrollPosition, behavior: 'smooth' });
+                            }
                         }
                     } else {
                         nav.classList.remove('active');
@@ -429,17 +475,27 @@ document.addEventListener('DOMContentLoaded', () => {
 // Функции для стрелочек <- и -> в шапке
 function navToPrev(e) {
     e.preventDefault();
-    const activeNav = document.querySelector('.task-nav-item.active');
-    if (activeNav && activeNav.previousElementSibling && activeNav.previousElementSibling.classList.contains('task-nav-item')) {
-        activeNav.previousElementSibling.click();
+    const container = document.getElementById('nav_items_container');
+    const navItems = document.querySelectorAll('.task-nav-item');
+    if (container && navItems.length > 0) {
+        // Узнаем ширину одного элемента плюс расстояние между ними (gap)
+        // offsetWidth дает ширину самого элемента, обычно gap в flex = 8-10px
+        const itemWidth = navItems[0].offsetWidth + 8; 
+        
+        // Прокручиваем только карусель влево на 10 элементов
+        container.scrollBy({ left: -(itemWidth * 10), behavior: 'smooth' });
     }
 }
 
 function navToNext(e) {
     e.preventDefault();
-    const activeNav = document.querySelector('.task-nav-item.active');
-    if (activeNav && activeNav.nextElementSibling && activeNav.nextElementSibling.classList.contains('task-nav-item')) {
-        activeNav.nextElementSibling.click();
+    const container = document.getElementById('nav_items_container');
+    const navItems = document.querySelectorAll('.task-nav-item');
+    if (container && navItems.length > 0) {
+        const itemWidth = navItems[0].offsetWidth + 8; 
+        
+        // Прокручиваем только карусель вправо на 10 элементов
+        container.scrollBy({ left: (itemWidth * 10), behavior: 'smooth' });
     }
 }
 </script>
