@@ -106,6 +106,59 @@
         background-color: #ddd;
         height: 100%;
     }
+    
+    .task-status {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 0 24px;
+        height: 48px;
+        border-radius: var(--radius-pill);
+        font-weight: 700;
+        font-size: 1rem;
+    }
+    .task-status.ok {
+        display: inline-flex;
+        background-color: #eef2ed;
+        color: #2b4534;
+        border: 2px solid #cad3cd;
+    }
+    .task-status.bad {
+        display: inline-flex;
+        background-color: #FAF5EB;
+        color: #8C734B;
+        border: 2px solid #E3D5C8;
+    }
+    .task-status.empty {
+        display: inline-flex;
+        background-color: #f1f4f2;
+        color: var(--color-graphite);
+        border: 2px solid #ddd;
+    }
+    .status-icon {
+        width: 22px;
+        height: 22px;
+    }
+    
+    .task-submit-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 32px;
+        height: 48px;
+        font-size: 1rem;
+        font-weight: 700;
+        background-color: #3b5745;
+        color: #fff;
+        border: none;
+        border-radius: var(--radius-pill);
+        cursor: pointer;
+        transition: transform 0.15s, opacity 0.2s;
+    }
+    .task-submit-btn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
 </style>
 {% endblock %}
 
@@ -135,13 +188,81 @@
             </button>
             
             <div class="task-input-group">
-                <input type="text" class="task-input" placeholder="">
+                <input type="text" class="task-input" id="answer_part1" placeholder="">
                 <div class="task-input-divider"></div>
-                <input type="text" class="task-input" placeholder="">
+                <input type="text" class="task-input" id="answer_part2" placeholder="">
             </div>
             
-            <button class="btn">Ответить</button>
+            <button class="task-submit-btn" onclick="checkTestAnswer()">Ответить</button>
+            <div class="task-status" id="task_status_msg"></div>
         </div>
     </div>
 </div>
+
+<script>
+function checkTestAnswer() {
+    const val1 = document.getElementById('answer_part1').value.trim();
+    const val2 = document.getElementById('answer_part2').value.trim();
+    const statusDiv = document.getElementById('task_status_msg');
+    
+    // Если обе ячейки пустые (или хотя бы одна пустая — по желанию, но в ТЗ "пустые")
+    if (val1 === '' && val2 === '') {
+        statusDiv.className = 'task-status empty';
+        statusDiv.innerHTML = `
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            Введите ответ
+        `;
+        return;
+    }
+    
+    // Проверка логики
+    const isCorrect = (val1 === '123' && val2 === '123');
+    
+    if (isCorrect) {
+        statusDiv.className = 'task-status ok';
+        statusDiv.innerHTML = `
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="#2b4534" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M8 12l3 3 5-5"></path>
+            </svg>
+            Верно
+        `;
+    } else {
+        statusDiv.className = 'task-status bad';
+        statusDiv.innerHTML = `
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="#8C734B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            Неверно
+        `;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const inputs = document.querySelectorAll('.task-input-group .task-input');
+    
+    inputs.forEach((input, index) => {
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                // Переход вправо, если курсор в конце текста или поле пустое
+                if (input.selectionStart === input.value.length && index < inputs.length - 1) {
+                    e.preventDefault();
+                    inputs[index + 1].focus();
+                    inputs[index + 1].setSelectionRange(0, 0);
+                }
+            } else if (e.key === 'ArrowLeft') {
+                // Переход влево, если курсор в начале текста
+                if (input.selectionEnd === 0 && index > 0) {
+                    e.preventDefault();
+                    inputs[index - 1].focus();
+                    const prevLen = inputs[index - 1].value.length;
+                    inputs[index - 1].setSelectionRange(prevLen, prevLen);
+                }
+            }
+        });
+    });
+});
+</script>
 {% endblock %}
