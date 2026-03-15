@@ -8,9 +8,25 @@
         margin: 40px auto;
     }
     .task-header {
-        display: flex;
-        justify-content: flex-end;
-        margin-bottom: 24px;
+        position: fixed;
+        top: 100px;
+        /* Вычисляем ровно половину пространства между правой границей карточки 
+           (50vw + 480px) и правым краем экрана (100vw).
+           Итог = 75vw + 240px */
+        left: calc(75vw + 240px);
+        transform: translateX(-50%);
+        z-index: 99;
+    }
+    @media (max-width: 1200px) {
+        .task-header {
+            left: auto;
+            right: 20px;
+            transform: none;
+        }
+    }
+    /* Добавляем тень кнопке, чтобы она выделялась поверх контента */
+    .task-header .btn {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
     .task-card {
         background: var(--color-white);
@@ -168,9 +184,11 @@
         <button class="btn btn--small">Завершить</button>
     </div>
 
+    <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
+    {% for i in range(1, 11) %}
     <div class="task-card">
         <div class="task-card__section-header">
-            <span class="task-card__pill">Задача 1</span>
+            <span class="task-card__pill">Задача {{ i }}</span>
         </div>
         
         <div class="task-card__body">
@@ -188,22 +206,24 @@
             </button>
             
             <div class="task-input-group">
-                <input type="text" class="task-input" id="answer_part1" placeholder="">
+                <input type="text" class="task-input" id="answer_part1_{{ i }}" data-task-id="{{ i }}" placeholder="">
                 <div class="task-input-divider"></div>
-                <input type="text" class="task-input" id="answer_part2" placeholder="">
+                <input type="text" class="task-input" id="answer_part2_{{ i }}" data-task-id="{{ i }}" placeholder="">
             </div>
             
-            <button class="task-submit-btn" onclick="checkTestAnswer()">Ответить</button>
-            <div class="task-status" id="task_status_msg"></div>
+            <button class="task-submit-btn" onclick="checkTestAnswer({{ i }})">Ответить</button>
+            <div class="task-status" id="task_status_msg_{{ i }}"></div>
         </div>
+    </div>
+    {% endfor %}
     </div>
 </div>
 
 <script>
-function checkTestAnswer() {
-    const val1 = document.getElementById('answer_part1').value.trim();
-    const val2 = document.getElementById('answer_part2').value.trim();
-    const statusDiv = document.getElementById('task_status_msg');
+function checkTestAnswer(taskId) {
+    const val1 = document.getElementById('answer_part1_' + taskId).value.trim();
+    const val2 = document.getElementById('answer_part2_' + taskId).value.trim();
+    const statusDiv = document.getElementById('task_status_msg_' + taskId);
     
     // Если обе ячейки пустые (или хотя бы одна пустая — по желанию, но в ТЗ "пустые")
     if (val1 === '' && val2 === '') {
@@ -241,38 +261,45 @@ function checkTestAnswer() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const inputs = document.querySelectorAll('.task-input-group .task-input');
+    const groups = document.querySelectorAll('.task-input-group');
     
-    inputs.forEach((input, index) => {
-        input.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowRight') {
-                // Переход вправо, если курсор в конце текста или поле пустое
-                if (input.selectionStart === input.value.length && index < inputs.length - 1) {
-                    e.preventDefault();
-                    inputs[index + 1].focus();
-                    inputs[index + 1].setSelectionRange(0, 0);
-                }
-            } else if (e.key === 'ArrowLeft') {
-                // Переход влево, если курсор в начале текста
-                if (input.selectionEnd === 0 && index > 0) {
-                    e.preventDefault();
-                    inputs[index - 1].focus();
-                    const prevLen = inputs[index - 1].value.length;
-                    inputs[index - 1].setSelectionRange(prevLen, prevLen);
-                }
-            } else if (e.key === 'Enter') {
-                e.preventDefault();
-                checkTestAnswer();
-            } else if (e.key === 'Backspace' || e.key === 'Delete') {
-                const statusDiv = document.getElementById('task_status_msg');
-                statusDiv.className = 'task-status';
-            }
-        });
+    groups.forEach(group => {
+        const inputs = group.querySelectorAll('.task-input');
         
-        // Скрываем результат при любом изменении (вводе или удалении символа)
-        input.addEventListener('input', () => {
-            const statusDiv = document.getElementById('task_status_msg');
-            statusDiv.className = 'task-status';
+        inputs.forEach((input, index) => {
+            input.addEventListener('keydown', (e) => {
+                const taskId = input.getAttribute('data-task-id');
+                if (e.key === 'ArrowRight') {
+                    if (input.selectionStart === input.value.length && index < inputs.length - 1) {
+                        e.preventDefault();
+                        inputs[index + 1].focus();
+                        inputs[index + 1].setSelectionRange(0, 0);
+                    }
+                } else if (e.key === 'ArrowLeft') {
+                    if (input.selectionEnd === 0 && index > 0) {
+                        e.preventDefault();
+                        inputs[index - 1].focus();
+                        const prevLen = inputs[index - 1].value.length;
+                        inputs[index - 1].setSelectionRange(prevLen, prevLen);
+                    }
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (taskId) checkTestAnswer(taskId);
+                } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                    if (taskId) {
+                        const statusDiv = document.getElementById('task_status_msg_' + taskId);
+                        if (statusDiv) statusDiv.className = 'task-status';
+                    }
+                }
+            });
+            
+            input.addEventListener('input', () => {
+                const taskId = input.getAttribute('data-task-id');
+                if (taskId) {
+                    const statusDiv = document.getElementById('task_status_msg_' + taskId);
+                    if (statusDiv) statusDiv.className = 'task-status';
+                }
+            });
         });
     });
 });
