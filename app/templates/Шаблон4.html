@@ -106,7 +106,9 @@
         overflow: hidden;
     }
     .task-input {
-        flex: 1;
+        flex: 1 1 0;
+        min-width: 0;
+        width: 50%;
         padding: 0 16px;
         border: none;
         font-size: 1rem;
@@ -116,6 +118,7 @@
         background: transparent;
         text-align: center;
         height: 100%;
+        box-sizing: border-box;
     }
     .task-input::placeholder {
         color: #999;
