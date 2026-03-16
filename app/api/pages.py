@@ -115,23 +115,22 @@ async def page_variants(request: Request):
 
 # ── Links ──
 @router.get("/links")
-async def page_links(request: Request, category: str = "all"):
+async def page_links(request: Request, category: str = "Ссылки для подготовки к ЕГЭ"):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
 
-    # Stub data
-    categories = ["Все", "Видео", "Статьи", "PDF"]
+    # Категории
+    categories = ["Все ссылки", "Ссылки для подготовки к ЕГЭ"]
+    
+    # Ресурсы
     resources = [
-        {"title": "Разбор задания №1 — YouTube", "url": "#", "type": "video", "category": "Видео"},
-        {"title": "Теория по комбинаторике", "url": "#", "type": "link", "category": "Статьи"},
-        {"title": "Шпаргалка по формулам", "url": "#", "type": "pdf", "category": "PDF"},
-        {"title": "Разбор задания №5 — YouTube", "url": "#", "type": "video", "category": "Видео"},
-        {"title": "Справочник по планиметрии", "url": "#", "type": "pdf", "category": "PDF"},
-        {"title": "Как решать логарифмы", "url": "#", "type": "link", "category": "Статьи"},
+        {"title": "Stepik — python для ЕГЭ по информатике", "url": "https://stepik.org/course/207789/syllabus?auth=login", "type": "link", "category": "Ссылки для подготовки к ЕГЭ"},
+        {"title": "Яндекс образование — основы python", "url": "https://education.yandex.ru/handbook/python", "type": "link", "category": "Ссылки для подготовки к ЕГЭ"},
+        {"title": "Школково — каталог задач", "url": "https://3.shkolkovo.online/catalogs", "type": "link", "category": "Ссылки для подготовки к ЕГЭ"},
     ]
 
-    if category != "all" and category != "Все":
+    if category != "all" and category != "Все ссылки":
         resources = [r for r in resources if r["category"] == category]
 
     return templates.TemplateResponse(

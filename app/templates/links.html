@@ -12,7 +12,6 @@
 <div class="links-layout">
     <!-- Sidebar -->
     <aside class="links-sidebar">
-        <div class="links-sidebar__title">Категории</div>
         {% for cat in categories %}
         <a href="/links?category={{ cat }}"
            class="links-sidebar__item {% if active_category == cat or (active_category == 'all' and cat == 'Все') %}links-sidebar__item--active{% endif %}">
