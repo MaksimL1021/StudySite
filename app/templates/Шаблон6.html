@@ -96,17 +96,16 @@
     }
     
     .task-input-single {
-        flex: 1;
         border: 1.5px solid #ddd;
         border-radius: var(--radius-pill);
         background: var(--color-white);
-        height: 48px;
-        padding: 0 16px;
-        font-size: 1rem;
+        height: 56px;
+        padding: 0 24px;
+        font-size: 1.1rem;
         font-family: var(--font-family);
         color: var(--color-graphite);
         outline: none;
-        text-align: center;
+        text-align: left;
         width: 100%;
         box-sizing: border-box;
     }
@@ -276,36 +275,34 @@
             </p>
         </div>
 
-        <div class="task-card__footer" style="padding: 24px;">
-            <div style="display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; width: 100%;">
-                
-                <!-- Left icon button -->
-                <button class="task-icon-btn" title="Скачать файл" style="flex-shrink: 0;">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
-                        <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
-                    </svg>
-                </button>
-                
-                <!-- Part 1 -->
-                <div style="display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 250px;">
-                    <input type="text" class="task-input-single" id="answer_part1_{{ i }}" data-task-id="{{ i }}" data-part="1" placeholder="">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 1)">Ответить</button>
-                        <div class="task-status" id="task_status_msg_{{ i }}_1" style="display: none; height: 40px; padding: 0 16px; white-space: nowrap;"></div>
-                    </div>
+        <div class="task-card__footer" style="padding: 24px; align-items: flex-start; flex-wrap: wrap;">
+            
+            <!-- Left icon button -->
+            <button class="task-icon-btn" title="Скачать файл" style="flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
+                    <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
+                </svg>
+            </button>
+            
+            <!-- Part 1 -->
+            <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 250px;">
+                <input type="text" class="task-input-single" id="answer_part1_{{ i }}" data-task-id="{{ i }}" data-part="1" placeholder="">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 1)">Ответить</button>
+                    <div class="task-status" id="task_status_msg_{{ i }}_1" style="display: none; height: 40px; padding: 0 16px; white-space: nowrap;"></div>
                 </div>
-
-                <!-- Part 2 -->
-                <div style="display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 250px;">
-                    <input type="text" class="task-input-single" id="answer_part2_{{ i }}" data-task-id="{{ i }}" data-part="2" placeholder="">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 2)">Ответить</button>
-                        <div class="task-status" id="task_status_msg_{{ i }}_2" style="display: none; height: 40px; padding: 0 16px; white-space: nowrap;"></div>
-                    </div>
-                </div>
-
             </div>
+
+            <!-- Part 2 -->
+            <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 250px;">
+                <input type="text" class="task-input-single" id="answer_part2_{{ i }}" data-task-id="{{ i }}" data-part="2" placeholder="">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 2)">Ответить</button>
+                    <div class="task-status" id="task_status_msg_{{ i }}_2" style="display: none; height: 40px; padding: 0 16px; white-space: nowrap;"></div>
+                </div>
+            </div>
+
         </div>
     </div>
     {% endfor %}
