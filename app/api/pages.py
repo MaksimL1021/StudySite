@@ -57,16 +57,20 @@ async def page_numbers(request: Request):
         return RedirectResponse("/login", status_code=302)
 
     # Stub data — will come from DB later
-    numbers = [
-        {"number": i, "description": f"Задание №{i}"}
-        for i in range(1, 28)
-    ]
+    numbers = []
+    for i in range(1, 28):
+        if i in [20, 21]:
+            continue
+        if i == 19:
+            numbers.append({"number": "19-21", "description": "Задания №19-21"})
+        else:
+            numbers.append({"number": str(i), "description": f"Задание №{i}"})
     return templates.TemplateResponse("numbers.html", {"request": request, "user": user, "numbers": numbers})
 
 
 # ── Number detail (КР / ДЗ) ──
 @router.get("/numbers/{number}")
-async def page_number_detail(request: Request, number: int):
+async def page_number_detail(request: Request, number: str):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
@@ -79,14 +83,19 @@ async def page_number_detail(request: Request, number: int):
 
 # ── КР / ДЗ page ──
 @router.get("/numbers/{number}/{content_type}")
-async def page_content_type(request: Request, number: int, content_type: str):
+async def page_content_type(request: Request, number: str, content_type: str):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
 
-    if content_type == "dz" and number in [17, 18]:
+    if content_type == "dz" and number in ["17", "18"]:
         return templates.TemplateResponse(
             "Шаблон3.html",
+            {"request": request, "user": user, "number": number},
+        )
+    if content_type == "dz" and number == "19-21":
+        return templates.TemplateResponse(
+            "Шаблон4.html",
             {"request": request, "user": user, "number": number},
         )
     
