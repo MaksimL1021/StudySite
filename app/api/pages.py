@@ -93,6 +93,11 @@ async def page_content_type(request: Request, number: str, content_type: str):
             "Шаблон3.html",
             {"request": request, "user": user, "number": number},
         )
+    if content_type == "dz" and number == "19-21":
+        return templates.TemplateResponse(
+            "Шаблон4.html",
+            {"request": request, "user": user, "number": number},
+        )
     
     label = "КР" if content_type == "kr" else "ДЗ"
     return templates.TemplateResponse(

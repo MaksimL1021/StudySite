@@ -396,15 +396,17 @@ function checkTestAnswer(taskId, subtaskId) {
 
 document.addEventListener('DOMContentLoaded', () => {
     // ---- ЛОГИКА ДЛЯ ИНПУТОВ МАТРИЦЫ ----
-    const groups = document.querySelectorAll('.task-input-group');
+    const matrixTasks = document.querySelectorAll('.task-card');
     
-    groups.forEach(group => {
-        const inputs = group.querySelectorAll('.task-input');
+    matrixTasks.forEach(task => {
+        // Собираем все инпуты внутри одной карточки задания в единый массив
+        const inputs = Array.from(task.querySelectorAll('.task-input'));
         
         inputs.forEach((input, index) => {
             input.addEventListener('keydown', (e) => {
                 const taskId = input.getAttribute('data-task-id');
                 const subtaskId = input.getAttribute('data-subtask');
+                
                 if (e.key === 'ArrowRight') {
                     if (input.selectionStart === input.value.length && index < inputs.length - 1) {
                         e.preventDefault();
@@ -424,7 +426,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (e.key === 'Backspace' || e.key === 'Delete') {
                     if (taskId && subtaskId) {
                         const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + subtaskId);
-                        if (statusDiv) statusDiv.className = 'task-status';
+                        if (statusDiv) {
+                            statusDiv.className = 'task-status';
+                            statusDiv.style.display = 'none';
+                        }
                     }
                 }
             });
@@ -434,7 +439,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const subtaskId = input.getAttribute('data-subtask');
                 if (taskId && subtaskId) {
                     const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + subtaskId);
-                    if (statusDiv) statusDiv.className = 'task-status';
+                    if (statusDiv) {
+                        statusDiv.className = 'task-status';
+                        statusDiv.style.display = 'none';
+                    }
                 }
             });
         });
