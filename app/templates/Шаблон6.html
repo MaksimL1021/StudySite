@@ -310,14 +310,13 @@
 </div>
 
 <script>
-function checkTestAnswer(taskId) {
-    const val1 = document.getElementById('answer_part1_' + taskId).value.trim();
-    const val2 = document.getElementById('answer_part2_' + taskId).value.trim();
-    const statusDiv = document.getElementById('task_status_msg_' + taskId);
+function checkTestAnswer(taskId, part) {
+    const val = document.getElementById('answer_part' + part + '_' + taskId).value.trim();
+    const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + part);
     
-    // Если обе ячейки пустые (или хотя бы одна пустая — по желанию, но в ТЗ "пустые")
-    if (val1 === '' && val2 === '') {
+    if (val === '') {
         statusDiv.className = 'task-status empty';
+        statusDiv.style.display = 'flex';
         statusDiv.innerHTML = `
             <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
             Введите ответ
@@ -326,8 +325,9 @@ function checkTestAnswer(taskId) {
     }
     
     // Проверка логики
-    const isCorrect = (val1 === '123' && val2 === '123');
+    const isCorrect = (val === '123'); // Заглушка
     
+    statusDiv.style.display = 'flex';
     if (isCorrect) {
         statusDiv.className = 'task-status ok';
         statusDiv.innerHTML = `
@@ -352,14 +352,17 @@ function checkTestAnswer(taskId) {
 
 document.addEventListener('DOMContentLoaded', () => {
     // ---- ЛОГИКА ДЛЯ ИНПУТОВ МАТРИЦЫ ----
-    const groups = document.querySelectorAll('.task-input-group');
+    const taskCards = document.querySelectorAll('.task-card');
     
-    groups.forEach(group => {
-        const inputs = group.querySelectorAll('.task-input');
+    taskCards.forEach(task => {
+        // Собираем все инпуты внутри карточки
+        const inputs = Array.from(task.querySelectorAll('.task-input-single'));
         
         inputs.forEach((input, index) => {
             input.addEventListener('keydown', (e) => {
                 const taskId = input.getAttribute('data-task-id');
+                const part = input.getAttribute('data-part');
+                
                 if (e.key === 'ArrowRight') {
                     if (input.selectionStart === input.value.length && index < inputs.length - 1) {
                         e.preventDefault();
@@ -375,20 +378,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 } else if (e.key === 'Enter') {
                     e.preventDefault();
-                    if (taskId) checkTestAnswer(taskId);
+                    if (taskId && part) checkTestAnswer(taskId, part);
                 } else if (e.key === 'Backspace' || e.key === 'Delete') {
-                    if (taskId) {
-                        const statusDiv = document.getElementById('task_status_msg_' + taskId);
-                        if (statusDiv) statusDiv.className = 'task-status';
+                    if (taskId && part) {
+                        const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + part);
+                        if (statusDiv) {
+                            statusDiv.className = 'task-status';
+                            statusDiv.style.display = 'none';
+                        }
                     }
                 }
             });
             
             input.addEventListener('input', () => {
                 const taskId = input.getAttribute('data-task-id');
-                if (taskId) {
-                    const statusDiv = document.getElementById('task_status_msg_' + taskId);
-                    if (statusDiv) statusDiv.className = 'task-status';
+                const part = input.getAttribute('data-part');
+                if (taskId && part) {
+                    const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + part);
+                    if (statusDiv) {
+                        statusDiv.className = 'task-status';
+                        statusDiv.style.display = 'none';
+                    }
                 }
             });
         });
