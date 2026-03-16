@@ -1,0 +1,509 @@
+{% extends "base.html" %}
+{% block title %}ДЗ — Задание №{{ number }} — Study App{% endblock %}
+
+{% block extra_css %}
+<style>
+    .task-container {
+        max-width: 1040px;
+        margin: 40px auto;
+        padding-bottom: 60px;
+    }
+    
+    .finish-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 28px;
+        height: 48px;
+        font-size: 1rem;
+        font-weight: 700;
+        background-color: var(--color-green);
+        color: var(--color-white);
+        border: none;
+        border-radius: var(--radius-pill);
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(43,69,52, 0.15);
+        transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+    .finish-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(43,69,52, 0.25);
+        opacity: 0.95;
+    }
+    .task-card {
+        background: var(--color-white);
+        border-radius: var(--radius-card); /* 30px from main.css */
+        box-shadow: var(--shadow-soft);
+        overflow: hidden;
+        scroll-margin-top: 100px; /* Отступ сверху при скролле к элементу (чтобы шапка не перекрывала) */
+    }
+    
+    .task-card__section-header {
+        padding: 20px 24px;
+        border-bottom: 1.5px solid #F0ECE1;
+    }
+    .task-card__pill {
+        display: inline-flex;
+        padding: 5px 16px;
+        border: 2px solid #8e9e94;
+        border-radius: var(--radius-pill);
+        background-color: #f1f4f2;
+        font-weight: 800;
+        font-size: 1.05rem;
+        color: var(--color-graphite);
+    }
+    
+    .task-card__body {
+        padding: 24px;
+        border-bottom: 1.5px solid #F0ECE1;
+    }
+    .task-text {
+        font-size: 1.05rem;
+        color: var(--color-graphite);
+        line-height: 1.6;
+        text-align: justify;
+    }
+    
+    .task-card__footer {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 20px 24px;
+    }
+    
+    .task-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        border: 1.5px solid var(--color-green);
+        background-color: transparent;
+        color: var(--color-green);
+        cursor: pointer;
+        transition: all 0.2s;
+        flex-shrink: 0;
+    }
+    .task-icon-btn:hover {
+        background-color: rgba(47, 90, 67, 0.08); /* Мягкая подсветка вместо сплошной заливки */
+        transform: translateY(-1px);
+    }
+    .task-icon-btn:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(47, 90, 67, 0.2);
+    }
+    
+    .task-input-single {
+        border: 1.5px solid #ddd;
+        border-radius: var(--radius-pill);
+        background: var(--color-white);
+        height: 48px;
+        padding: 0 20px;
+        font-size: 1rem;
+        font-family: var(--font-family);
+        color: var(--color-graphite);
+        outline: none;
+        text-align: center;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .task-input-single::placeholder {
+        color: #999;
+    }
+    
+    .task-status {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 0 24px;
+        height: 48px;
+        border-radius: var(--radius-pill);
+        font-weight: 700;
+        font-size: 1rem;
+    }
+    .task-status.ok {
+        display: inline-flex;
+        background-color: #eaf5eb;
+        color: var(--color-green);
+        border: 2px solid #cce8d1;
+    }
+    .task-status.bad {
+        display: inline-flex;
+        background-color: #fde8e8;
+        color: #9b2c2c;
+        border: 2px solid #f5c6c6;
+    }
+    .task-status.empty {
+        display: inline-flex;
+        background-color: #f1f4f2;
+        color: var(--color-graphite);
+        border: 2px solid #ddd;
+    }
+    .status-icon {
+        width: 22px;
+        height: 22px;
+    }
+    
+    .task-submit-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 32px;
+        height: 48px;
+        font-size: 1rem;
+        font-weight: 700;
+        background-color: transparent;
+        color: #3b5745;
+        border: 1.5px solid #3b5745;
+        border-radius: var(--radius-pill);
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .task-submit-btn:hover {
+        background-color: rgba(59, 87, 69, 0.08);
+        transform: translateY(-1px);
+    }
+
+    /* Навигация по задачам в шапке */
+    .task-nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .task-nav-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #999;
+        cursor: pointer;
+        padding: 4px;
+        transition: color 0.2s;
+    }
+    .task-nav-arrow:hover {
+        color: var(--color-green);
+    }
+    .task-nav-item {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        color: var(--color-green);
+        font-weight: 600;
+        font-size: 1.05rem;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background-color 0.2s, color 0.2s;
+    }
+    .task-nav-item.active {
+        background-color: var(--color-green);
+        color: var(--color-white);
+    }
+    .task-nav-item:hover:not(.active) {
+        background-color: rgba(47, 90, 67, 0.08);
+        color: var(--color-green);
+    }
+    
+    .task-nav-items-container {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        max-width: 472px; /* 10 items (40px) + 9 gaps (8px) = 472px */
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        position: relative;
+    }
+    .task-nav-items-container::-webkit-scrollbar {
+        display: none;
+    }
+    
+    html {
+        scroll-behavior: smooth;
+    }
+</style>
+{% endblock %}
+
+{% block header %}
+<header class="header">
+    <div class="container header__inner" style="display: flex; justify-content: space-between; align-items: center;">
+        <a href="/" class="header__logo" style="flex: 1;">Study App</a>
+        
+        <div class="task-nav" style="flex: 2; justify-content: center;">
+            <a href="#" class="task-nav-arrow" id="nav_prev" onclick="navToPrev(event)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </a>
+            
+            <div id="nav_items_container" class="task-nav-items-container">
+            {% for i in range(1, 21) %}
+            <a href="#task_card_{{ i }}" class="task-nav-item {% if i == 1 %}active{% endif %}" data-nav-for="{{ i }}">{{ i }}</a>
+            {% endfor %}
+            </div>
+            
+            <a href="#" class="task-nav-arrow" id="nav_next" onclick="navToNext(event)">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </a>
+        </div>
+
+        <div style="flex: 1; display: flex; justify-content: flex-end; gap: 12px; align-items: center;">
+            <button class="finish-btn" style="height: 40px; padding: 0 24px; font-size: 0.95rem;">Завершить</button>
+        </div>
+    </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="task-container">
+    {% if number|string == '26' %}
+        <h1 style="margin-bottom: 24px; color: var(--color-graphite); font-weight: 800; font-size: 1.8rem;">№26 Сортировка данных</h1>
+    {% endif %}
+
+    <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
+    {% for i in range(1, 21) %}
+    <div class="task-card" id="task_card_{{ i }}" data-task-id="{{ i }}">
+        <div class="task-card__section-header">
+            <span class="task-card__pill">Задача {{ i }}</span>
+        </div>
+        
+        <div class="task-card__body">
+            <p class="task-text">
+                В файле содержится последовательность натуральных чисел. Её элементы могут принимать целые значения от 1 до 100 000 включительно. Определите количество пар последовательности, в которых только один из элементов является трёхзначным числом, а сумма элементов пары кратна минимальному трёхзначному элементу последовательности, оканчивающемуся на 7. В ответе запишите количество найденных пар, затем минимальную из сумм элементов таких пар. В данной задаче под парой подразумевается два идущих подряд элемента последовательности.
+            </p>
+        </div>
+
+        <div class="task-card__footer" style="padding: 24px; align-items: flex-start; flex-wrap: wrap;">
+            
+            <!-- Left icon button -->
+            <button class="task-icon-btn" title="Скачать файл" style="flex-shrink: 0;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
+                    <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
+                </svg>
+            </button>
+            
+            <!-- Part 1 -->
+            <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 250px;">
+                <input type="text" class="task-input-single" id="answer_part1_{{ i }}" data-task-id="{{ i }}" data-part="1" placeholder="">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 1)">Ответить</button>
+                    <div class="task-status" id="task_status_msg_{{ i }}_1" style="display: none; padding: 0 16px; white-space: nowrap;"></div>
+                </div>
+            </div>
+
+            <!-- Part 2 -->
+            <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 250px;">
+                <input type="text" class="task-input-single" id="answer_part2_{{ i }}" data-task-id="{{ i }}" data-part="2" placeholder="">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 2)">Ответить</button>
+                    <div class="task-status" id="task_status_msg_{{ i }}_2" style="display: none; padding: 0 16px; white-space: nowrap;"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    {% endfor %}
+    </div>
+</div>
+
+<script>
+function checkTestAnswer(taskId, part) {
+    const val = document.getElementById('answer_part' + part + '_' + taskId).value.trim();
+    const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + part);
+    
+    if (val === '') {
+        statusDiv.className = 'task-status empty';
+        statusDiv.style.display = 'flex';
+        statusDiv.innerHTML = `
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            Введите ответ
+        `;
+        return;
+    }
+    
+    // Проверка логики
+    const isCorrect = (val === '123'); // Заглушка
+    
+    statusDiv.style.display = 'flex';
+    if (isCorrect) {
+        statusDiv.className = 'task-status ok';
+        statusDiv.innerHTML = `
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="#2b4534" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M8 12l3 3 5-5"></path>
+            </svg>
+            Верно
+        `;
+    } else {
+        statusDiv.className = 'task-status bad';
+        statusDiv.innerHTML = `
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            Неверно
+        `;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // ---- ЛОГИКА ДЛЯ ИНПУТОВ МАТРИЦЫ ----
+    const taskCards = document.querySelectorAll('.task-card');
+    
+    taskCards.forEach(task => {
+        // Собираем все инпуты внутри карточки
+        const inputs = Array.from(task.querySelectorAll('.task-input-single'));
+        
+        inputs.forEach((input, index) => {
+            input.addEventListener('keydown', (e) => {
+                const taskId = input.getAttribute('data-task-id');
+                const part = input.getAttribute('data-part');
+                
+                if (e.key === 'ArrowRight') {
+                    if (input.selectionStart === input.value.length && index < inputs.length - 1) {
+                        e.preventDefault();
+                        inputs[index + 1].focus();
+                        inputs[index + 1].setSelectionRange(0, 0);
+                    }
+                } else if (e.key === 'ArrowLeft') {
+                    if (input.selectionEnd === 0 && index > 0) {
+                        e.preventDefault();
+                        inputs[index - 1].focus();
+                        const prevLen = inputs[index - 1].value.length;
+                        inputs[index - 1].setSelectionRange(prevLen, prevLen);
+                    }
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (taskId && part) checkTestAnswer(taskId, part);
+                } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                    if (taskId && part) {
+                        const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + part);
+                        if (statusDiv) {
+                            statusDiv.className = 'task-status';
+                            statusDiv.style.display = 'none';
+                        }
+                    }
+                }
+            });
+            
+            input.addEventListener('input', () => {
+                const taskId = input.getAttribute('data-task-id');
+                const part = input.getAttribute('data-part');
+                if (taskId && part) {
+                    const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + part);
+                    if (statusDiv) {
+                        statusDiv.className = 'task-status';
+                        statusDiv.style.display = 'none';
+                    }
+                }
+            });
+        });
+    });
+
+    // ---- ЛОГИКА ДЛЯ НАВИГАЦИИ ПО ЗАДАЧАМ ----
+    const navItems = document.querySelectorAll('.task-nav-item');
+    const tasks = document.querySelectorAll('.task-card');
+
+    // Флаг для блокировки наблюдателя при клике
+    let isScrolling = false;
+    let scrollTimeout = null;
+
+    // Добавляем обработчик клика по цифрам
+    navItems.forEach(navItem => {
+        navItem.addEventListener('click', () => {
+            isScrolling = true;
+            clearTimeout(scrollTimeout);
+            
+            // Сразу делаем нажатую цифру зеленой
+            navItems.forEach(n => n.classList.remove('active'));
+            navItem.classList.add('active');
+
+            // Возвращаем работу "наблюдателя" через 1 секунду (когда страница гарантированно доедет до секции)
+            scrollTimeout = setTimeout(() => {
+                isScrolling = false;
+            }, 1000);
+        });
+    });
+
+    // Наблюдатель за скроллом: меняет активную задачу в шапке
+    const observerOptions = {
+        root: null,
+        rootMargin: '-20% 0px -50% 0px',
+        threshold: 0
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        if (isScrolling) return; // Если мы сейчас летим к задаче по клику — отключаем перехват по пути
+
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const taskId = entry.target.getAttribute('data-task-id');
+                navItems.forEach(nav => {
+                    if (nav.getAttribute('data-nav-for') === taskId) {
+                        nav.classList.add('active');
+                        // Авто-прокрутка контейнера цифр в шапке (перелистывание блоками по 10)
+                        const container = document.getElementById('nav_items_container');
+                        if (container) {
+                            const navLeft = nav.offsetLeft;
+                            const navRight = navLeft + nav.offsetWidth;
+                            const containerScrollLeft = container.scrollLeft;
+                            const containerScrollRight = containerScrollLeft + container.offsetWidth;
+                            
+                            // Если цифра вышла за левый или правый край, двигаем ровно на нужный "слайд" 
+                            // Например, 10-й элемент будет в конце первого слайда, 11-й - в начале второго.
+                            if (navLeft < containerScrollLeft || navRight > containerScrollRight) {
+                                // Находим индекс текущего активного элемента
+                                const currentIndex = Array.from(navItems).indexOf(nav);
+                                // Определяем, в какой "десятке" он находится (0-9 -> 0, 10-19 -> 1 и т.д.)
+                                const pageIndex = Math.floor(currentIndex / 10);
+                                
+                                // Узнаем ширину одной полной страницы (10 элементов)
+                                const itemWidth = navItems[0].offsetWidth + 8; // ширина + gap
+                                const scrollPosition = pageIndex * (itemWidth * 10);
+                                
+                                container.scrollTo({ left: scrollPosition, behavior: 'smooth' });
+                            }
+                        }
+                    } else {
+                        nav.classList.remove('active');
+                    }
+                });
+            }
+        });
+    }, observerOptions);
+
+    tasks.forEach(task => observer.observe(task));
+});
+
+// Функции для стрелочек <- и -> в шапке
+function navToPrev(e) {
+    e.preventDefault();
+    const container = document.getElementById('nav_items_container');
+    const navItems = document.querySelectorAll('.task-nav-item');
+    if (container && navItems.length > 0) {
+        // Узнаем ширину одного элемента плюс расстояние между ними (gap)
+        // offsetWidth дает ширину самого элемента, обычно gap в flex = 8-10px
+        const itemWidth = navItems[0].offsetWidth + 8; 
+        
+        // Прокручиваем только карусель влево на 10 элементов
+        container.scrollBy({ left: -(itemWidth * 10), behavior: 'smooth' });
+    }
+}
+
+function navToNext(e) {
+    e.preventDefault();
+    const container = document.getElementById('nav_items_container');
+    const navItems = document.querySelectorAll('.task-nav-item');
+    if (container && navItems.length > 0) {
+        const itemWidth = navItems[0].offsetWidth + 8; 
+        
+        // Прокручиваем только карусель вправо на 10 элементов
+        container.scrollBy({ left: (itemWidth * 10), behavior: 'smooth' });
+    }
+}
+</script>
+{% endblock %}
