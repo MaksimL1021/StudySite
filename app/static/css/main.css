@@ -246,6 +246,7 @@ html, body {
     flex: 0 0 260px;
     background: var(--color-white);
     border-radius: var(--radius-card);
+    border: 1px solid #EAEAEA;
     box-shadow: var(--shadow-soft);
     padding: 28px;
     position: sticky;
@@ -285,6 +286,7 @@ html, body {
     gap: 14px;
     background: var(--color-white);
     border-radius: var(--radius-card);
+    border: 1px solid #EAEAEA;
     box-shadow: var(--shadow-soft);
     padding: 18px 24px;
     transition: transform 0.15s;
