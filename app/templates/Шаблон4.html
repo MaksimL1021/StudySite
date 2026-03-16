@@ -359,9 +359,10 @@ function checkTestAnswer(taskId, subtaskId) {
     // Если обе ячейки пустые (или хотя бы одна пустая — по желанию, но в ТЗ "пустые")
     if (val1 === '' && val2 === '') {
         statusDiv.className = 'task-status empty';
+        statusDiv.style.display = 'inline-flex';
         statusDiv.innerHTML = `
-            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            Введите ответ
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Введите ответ</span>
         `;
         return;
     }
@@ -371,22 +372,24 @@ function checkTestAnswer(taskId, subtaskId) {
     
     if (isCorrect) {
         statusDiv.className = 'task-status ok';
+        statusDiv.style.display = 'inline-flex';
         statusDiv.innerHTML = `
-            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="#2b4534" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="#2b4534" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
                 <circle cx="12" cy="12" r="9"></circle>
                 <path d="M8 12l3 3 5-5"></path>
             </svg>
-            Верно
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Верно</span>
         `;
     } else {
         statusDiv.className = 'task-status bad';
+        statusDiv.style.display = 'inline-flex';
         statusDiv.innerHTML = `
-            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
                 <circle cx="12" cy="12" r="9"></circle>
                 <line x1="12" y1="8" x2="12" y2="12"></line>
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
             </svg>
-            Неверно
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Неверно</span>
         `;
     }
 }
