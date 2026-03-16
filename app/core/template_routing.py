@@ -1,5 +1,9 @@
 import os
 
+# Получаем абсолютный путь до директории app/templates, чтобы роутинг не зависел от того, откуда запущен скрипт
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
+
 # Карта соответствия: номер задания -> ID шаблона
 NUMBER_TEMPLATE_MAP = {
     # Шаблон 1
@@ -19,7 +23,7 @@ NUMBER_TEMPLATE_MAP = {
     "27": "7",
 }
 
-def get_template_for_number(number: str, content_type: str, templates_dir: str = "app/templates") -> str:
+def get_template_for_number(number: str, content_type: str) -> str:
     """
     Возвращает имя HTML-шаблона для данного номера и типа контента (kr/dz).
     В случае отсутствия запрашиваемого шаблона возвращает заглушку (task_detail.html).
@@ -28,7 +32,7 @@ def get_template_for_number(number: str, content_type: str, templates_dir: str =
         template_id = NUMBER_TEMPLATE_MAP.get(number)
         if template_id:
             template_filename = f"Шаблон{template_id}.html"
-            template_path = os.path.join(templates_dir, template_filename)
+            template_path = os.path.join(TEMPLATES_DIR, template_filename)
             
             # Если файл шаблона существует (т.е. шаблон сверстан), отдаем его
             if os.path.exists(template_path):
