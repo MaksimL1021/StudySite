@@ -29,3 +29,6 @@ env/
 # OS
 Thumbs.db
 
+
+# Data files
+data/

@@ -1,14 +1,18 @@
 """
-auth.py — Модуль аутентификации (in-memory).
-Хранит пользователей в словаре без БД. Админ создаёт новых
-пользователей через панель управления.
+auth.py — Модуль аутентификации (JSON-файл).
+Хранит пользователей в JSON-файле data/users.json без необходимости полноценной БД.
+Админ создаёт новых пользователей через панель управления.
 """
 
 import hashlib
-import secrets
-from dataclasses import dataclass, field
+import json
+from dataclasses import dataclass, field, asdict
 from datetime import datetime
+from pathlib import Path
 
+# Папка для локальных данных, которая игнорируется гитом
+DATA_DIR = Path("data")
+USERS_FILE = DATA_DIR / "users.json"
 
 @dataclass
 class UserRecord:
@@ -16,38 +20,49 @@ class UserRecord:
     password_hash: str
     role: str = "user"       # "admin" or "user"
     created_by: str = ""     # username администратора, создавшего этого пользователя
-    created_at: datetime = field(default_factory=datetime.now)
-
+    created_at: str = field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
 def _hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
+def _load_users() -> dict[str, UserRecord]:
+    if not USERS_FILE.exists():
+        default_admin = UserRecord(
+            username="admin",
+            password_hash=_hash_password("admin"),
+            role="admin",
+        )
+        DATA_DIR.mkdir(exist_ok=True)
+        with open(USERS_FILE, "w", encoding="utf-8") as f:
+            json.dump({"admin": asdict(default_admin)}, f, indent=4, ensure_ascii=False)
+        return {"admin": default_admin}
+    
+    with open(USERS_FILE, "r", encoding="utf-8") as f:
+        try:
+            data = json.load(f)
+            return {k: UserRecord(**v) for k, v in data.items()}
+        except json.JSONDecodeError:
+            return {}
 
-# ── In-memory user store ──
-_users: dict[str, UserRecord] = {
-    "admin": UserRecord(
-        username="admin",
-        password_hash=_hash_password("admin"),
-        role="admin",
-    ),
-}
-
+def _save_users(users: dict[str, UserRecord]):
+    DATA_DIR.mkdir(exist_ok=True)
+    with open(USERS_FILE, "w", encoding="utf-8") as f:
+        json.dump({k: asdict(v) for k, v in users.items()}, f, indent=4, ensure_ascii=False)
 
 def authenticate(username: str, password: str) -> UserRecord | None:
-    """Return the user if credentials are valid, else None."""
-    user = _users.get(username)
+    users = _load_users()
+    user = users.get(username)
     if user and user.password_hash == _hash_password(password):
         return user
     return None
 
-
 def get_user(username: str) -> UserRecord | None:
-    return _users.get(username)
-
+    users = _load_users()
+    return users.get(username)
 
 def create_user(username: str, password: str, role: str = "user", created_by: str = "") -> UserRecord | None:
-    """Create a new user. Returns None if username already taken."""
-    if username in _users:
+    users = _load_users()
+    if username in users:
         return None
     user = UserRecord(
         username=username,
@@ -55,20 +70,21 @@ def create_user(username: str, password: str, role: str = "user", created_by: st
         role=role,
         created_by=created_by,
     )
-    _users[username] = user
+    users[username] = user
+    _save_users(users)
     return user
 
-
 def delete_user(username: str, requester: str = "") -> bool:
-    """Delete a user. Only the admin who created the user can delete them."""
-    if username == "admin" or username not in _users:
+    users = _load_users()
+    if username == "admin" or username not in users:
         return False
-    user = _users[username]
+    user = users[username]
     if user.created_by and user.created_by != requester:
         return False
-    del _users[username]
+    del users[username]
+    _save_users(users)
     return True
 
-
 def list_users() -> list[UserRecord]:
-    return list(_users.values())
+    users = _load_users()
+    return list(users.values())
