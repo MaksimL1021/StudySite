@@ -88,25 +88,12 @@ async def page_content_type(request: Request, number: str, content_type: str):
     if not user:
         return RedirectResponse("/login", status_code=302)
 
-    if content_type == "dz" and number in ["17", "18"]:
-        return templates.TemplateResponse(
-            "Шаблон3.html",
-            {"request": request, "user": user, "number": number},
-        )
-    if content_type == "dz" and number == "19-21":
-        return templates.TemplateResponse(
-            "Шаблон4.html",
-            {"request": request, "user": user, "number": number},
-        )
-    if content_type == "dz" and number == "26":
-        return templates.TemplateResponse(
-            "Шаблон6.html",
-            {"request": request, "user": user, "number": number},
-        )
+    from app.core.template_routing import get_template_for_number
+    template_name = get_template_for_number(number, content_type)
     
     label = "КР" if content_type == "kr" else "ДЗ"
     return templates.TemplateResponse(
-        "task_detail.html",
+        template_name,
         {"request": request, "user": user, "number": number, "label": label},
     )
 
