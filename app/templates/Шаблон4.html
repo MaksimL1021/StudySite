@@ -295,9 +295,9 @@
         </div>
 
         <div class="task-card__footer" style="padding: 24px;">
-            <div class="subtasks-container" style="display: flex; gap: 24px; flex: 1; align-items: flex-start; flex-wrap: wrap;">
+            <div class="subtasks-container" style="display: flex; gap: 24px; flex: 1; align-items: flex-start; justify-content: flex-start; flex-wrap: wrap;">
                 <!-- 19 -->
-                <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 calc(33.333% - 16px); min-width: 250px; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 calc(33.333% - 16px); min-width: 310px; max-width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px;">
                         <span style="font-weight: 800; font-size: 1.2rem; color: var(--color-graphite); white-space: nowrap;">№19</span>
                         <div class="task-input-group" style="flex: 1; min-width: 100px;">
@@ -306,14 +306,14 @@
                             <input type="text" class="task-input" id="answer_19_part2_{{ i }}" data-task-id="{{ i }}" data-subtask="19" placeholder="">
                         </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; overflow: hidden;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
                         <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 19)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Ответить</button>
-                        <div class="task-status" id="task_status_msg_{{ i }}_19" style="height: 40px; padding: 0 16px; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;"></div>
+                        <div class="task-status" id="task_status_msg_{{ i }}_19" style="height: 40px; padding: 0 16px; white-space: nowrap;"></div>
                     </div>
                 </div>
                 
                 <!-- 20 -->
-                <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 calc(33.333% - 16px); min-width: 250px; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 calc(33.333% - 16px); min-width: 310px; max-width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px;">
                         <span style="font-weight: 800; font-size: 1.2rem; color: var(--color-graphite); white-space: nowrap;">№20</span>
                         <div class="task-input-group" style="flex: 1; min-width: 100px;">
@@ -322,14 +322,14 @@
                             <input type="text" class="task-input" id="answer_20_part2_{{ i }}" data-task-id="{{ i }}" data-subtask="20" placeholder="">
                         </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; overflow: hidden;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
                         <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 20)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Ответить</button>
-                        <div class="task-status" id="task_status_msg_{{ i }}_20" style="height: 40px; padding: 0 16px; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;"></div>
+                        <div class="task-status" id="task_status_msg_{{ i }}_20" style="height: 40px; padding: 0 16px; white-space: nowrap;"></div>
                     </div>
                 </div>
                 
                 <!-- 21 -->
-                <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 calc(33.333% - 16px); min-width: 250px; max-width: 100%; box-sizing: border-box;">
+                <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 calc(33.333% - 16px); min-width: 310px; max-width: 100%; box-sizing: border-box;">
                     <div style="display: flex; align-items: center; gap: 12px;">
                         <span style="font-weight: 800; font-size: 1.2rem; color: var(--color-graphite); white-space: nowrap;">№21</span>
                         <div class="task-input-group" style="flex: 1; min-width: 100px;">
@@ -338,9 +338,9 @@
                             <input type="text" class="task-input" id="answer_21_part2_{{ i }}" data-task-id="{{ i }}" data-subtask="21" placeholder="">
                         </div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; overflow: hidden;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
                         <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 21)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Ответить</button>
-                        <div class="task-status" id="task_status_msg_{{ i }}_21" style="height: 40px; padding: 0 16px; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;"></div>
+                        <div class="task-status" id="task_status_msg_{{ i }}_21" style="height: 40px; padding: 0 16px; white-space: nowrap;"></div>
                     </div>
                 </div>
             </div>
@@ -362,7 +362,7 @@ function checkTestAnswer(taskId, subtaskId) {
         statusDiv.style.display = 'inline-flex';
         statusDiv.innerHTML = `
             <svg class="status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Введите ответ</span>
+            <span>Введите ответ</span>
         `;
         return;
     }
@@ -378,7 +378,7 @@ function checkTestAnswer(taskId, subtaskId) {
                 <circle cx="12" cy="12" r="9"></circle>
                 <path d="M8 12l3 3 5-5"></path>
             </svg>
-            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Верно</span>
+            <span>Верно</span>
         `;
     } else {
         statusDiv.className = 'task-status bad';
@@ -389,7 +389,7 @@ function checkTestAnswer(taskId, subtaskId) {
                 <line x1="12" y1="8" x2="12" y2="12"></line>
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
             </svg>
-            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Неверно</span>
+            <span>Неверно</span>
         `;
     }
 }
