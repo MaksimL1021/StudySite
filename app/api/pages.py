@@ -106,11 +106,17 @@ async def page_variants(request: Request):
         return RedirectResponse("/login", status_code=302)
 
     # Stub data — will come from DB later
-    variants = [
-        {"number": i, "description": f"Вариант ЕГЭ №{i}"}
-        for i in range(1, 16)
-    ]
-    return templates.TemplateResponse("variants.html", {"request": request, "user": user, "variants": variants})
+    real_variants = [{"number": i, "title": "Основная волна 10.07.25"} for i in range(1, 11)]
+    yandex_variants = [{"number": i, "title": f"Вариант {i}"} for i in range(1, 11)]
+    author_variants = [{"number": i, "title": f"Вариант {i}"} for i in range(1, 11)]
+
+    return templates.TemplateResponse("variants.html", {
+        "request": request, 
+        "user": user, 
+        "real_variants": real_variants,
+        "yandex_variants": yandex_variants,
+        "author_variants": author_variants
+    })
 
 
 # ── Links ──

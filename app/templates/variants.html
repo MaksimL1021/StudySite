@@ -7,15 +7,60 @@
     <h1 class="pill" style="font-size: 1.3rem;">Варианты ЕГЭ</h1>
 </div>
 
-<div class="numbers-grid">
-    {% for v in variants %}
-    <div class="number-card">
-        <span class="pill">Вариант {{ v.number }}</span>
-        {% if v.description %}
-        <p class="number-card__desc">{{ v.description }}</p>
-        {% endif %}
-        <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
-    </div>
-    {% endfor %}
+<div class="tabs">
+    <button class="tab tab--active" onclick="switchTab(event, 'real')">Реальные варианты и пробники</button>
+    <button class="tab" onclick="switchTab(event, 'yandex')">Варианты от Яндекса</button>
+    <button class="tab" onclick="switchTab(event, 'author')">Авторские варианты</button>
 </div>
+
+<div id="real" class="tab-panel tab-panel--active">
+    <div class="numbers-grid">
+        {% for v in real_variants %}
+        <div class="number-card">
+            <span class="number-card__title">{{ v.title }}</span>
+            <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="yandex" class="tab-panel">
+    <div class="numbers-grid">
+        {% for v in yandex_variants %}
+        <div class="number-card">
+            <span class="number-card__title">{{ v.title }}</span>
+            <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="author" class="tab-panel">
+    <div class="numbers-grid">
+        {% for v in author_variants %}
+        <div class="number-card">
+            <span class="number-card__title">{{ v.title }}</span>
+            <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+function switchTab(event, tabId) {
+    // Убираем active у всех контентов
+    document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.remove('tab-panel--active');
+    });
+    // Показываем нужный контент
+    document.getElementById(tabId).classList.add('tab-panel--active');
+    
+    // Убираем active у всех кнопок
+    document.querySelectorAll('.tab').forEach(btn => {
+        btn.classList.remove('tab--active');
+    });
+    // Добавляем active нажатой кнопке
+    event.currentTarget.classList.add('tab--active');
+}
+</script>
 {% endblock %}
