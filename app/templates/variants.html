@@ -9,8 +9,8 @@
 
 <div class="tabs">
     <button class="tab tab--active" onclick="switchTab(event, 'real')">Реальные варианты и пробники</button>
-    <button class="tab" onclick="switchTab(event, 'yandex')">Варианты от Яндекса</button>
     <button class="tab" onclick="switchTab(event, 'author')">Авторские варианты</button>
+    <button class="tab" onclick="switchTab(event, 'yandex')">Варианты от Яндекса</button>
 </div>
 
 <div id="real" class="tab-panel tab-panel--active">
@@ -21,7 +21,8 @@
             {% for v in group.variants %}
             <div class="number-card">
                 <span class="number-card__title">{{ v.title }}</span>
-                <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+                {% set link_url = v.url if v.url else "/variants/" ~ v.number %}
+                <a href="{{ link_url }}" class="btn btn--small" {% if v.url %}target="_blank"{% endif %}>Открыть</a>
             </div>
             {% endfor %}
         </div>
@@ -37,7 +38,8 @@
             {% for v in group.variants %}
             <div class="number-card">
                 <span class="number-card__title">{{ v.title }}</span>
-                <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+                {% set link_url = v.url if v.url else "/variants/" ~ v.number %}
+                <a href="{{ link_url }}" class="btn btn--small" {% if v.url %}target="_blank"{% endif %}>Открыть</a>
             </div>
             {% endfor %}
         </div>
@@ -53,7 +55,8 @@
             {% for v in group.variants %}
             <div class="number-card">
                 <span class="number-card__title">{{ v.title }}</span>
-                <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+                {% set link_url = v.url if v.url else "/variants/" ~ v.number %}
+                <a href="{{ link_url }}" class="btn btn--small" {% if v.url %}target="_blank"{% endif %}>Открыть</a>
             </div>
             {% endfor %}
         </div>
