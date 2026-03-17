@@ -106,9 +106,38 @@ async def page_variants(request: Request):
         return RedirectResponse("/login", status_code=302)
 
     # Stub data — will come from DB later
-    real_variants = [{"number": i, "title": "Основная волна 10.07.25"} for i in range(1, 11)]
-    yandex_variants = [{"number": i, "title": f"Вариант {i}"} for i in range(1, 11)]
-    author_variants = [{"number": i, "title": f"Вариант {i}"} for i in range(1, 11)]
+    real_variants = [
+        {
+            "group_title": "Варианты за 2025/2026 учебный год",
+            "variants": [{"number": i, "title": "Основная волна 10.07.25"} for i in range(1, 11)]
+        },
+        {
+            "group_title": "Варианты за 2024/2025 учебный год",
+            "variants": [{"number": i + 10, "title": "Досрочная волна 06.04.24"} for i in range(1, 11)]
+        }
+    ]
+    
+    yandex_variants = [
+        {
+            "group_title": "Варианты за 2025/2026 учебный год",
+            "variants": [{"number": i, "title": f"Вариант {i}"} for i in range(1, 11)]
+        },
+        {
+            "group_title": "Варианты за 2024/2025 учебный год",
+            "variants": [{"number": i + 10, "title": f"Вариант {i}"} for i in range(1, 11)]
+        }
+    ]
+    
+    author_variants = [
+        {
+            "group_title": "Варианты за 2025/2026 учебный год",
+            "variants": [{"number": i, "title": f"Вариант {i}"} for i in range(1, 11)]
+        },
+        {
+            "group_title": "Варианты за 2024/2025 учебный год",
+            "variants": [{"number": i + 10, "title": f"Вариант {i}"} for i in range(1, 11)]
+        }
+    ]
 
     return templates.TemplateResponse("variants.html", {
         "request": request, 

@@ -545,3 +545,20 @@ body {
     border-color: var(--color-green);
     background: rgba(47, 90, 67, 0.08);
 }
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   Variants Group Titles
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.variants-group {
+    max-width: 1130px;
+    margin: 0 auto 10px;
+}
+
+.variants-group__title {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--color-graphite);
+    margin-bottom: -15px; /* Сетка имеет 20px padding-top, мы визуально притягиваем текст ближе к блокам */
+    padding-left: 0;
+    text-align: left;
+}

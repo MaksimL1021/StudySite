@@ -14,36 +14,51 @@
 </div>
 
 <div id="real" class="tab-panel tab-panel--active">
-    <div class="numbers-grid">
-        {% for v in real_variants %}
-        <div class="number-card">
-            <span class="number-card__title">{{ v.title }}</span>
-            <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+    {% for group in real_variants %}
+    <div class="variants-group">
+        <h2 class="variants-group__title">{{ group.group_title }}</h2>
+        <div class="numbers-grid">
+            {% for v in group.variants %}
+            <div class="number-card">
+                <span class="number-card__title">{{ v.title }}</span>
+                <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+            </div>
+            {% endfor %}
         </div>
-        {% endfor %}
     </div>
+    {% endfor %}
 </div>
 
 <div id="yandex" class="tab-panel">
-    <div class="numbers-grid">
-        {% for v in yandex_variants %}
-        <div class="number-card">
-            <span class="number-card__title">{{ v.title }}</span>
-            <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+    {% for group in yandex_variants %}
+    <div class="variants-group">
+        <h2 class="variants-group__title">{{ group.group_title }}</h2>
+        <div class="numbers-grid">
+            {% for v in group.variants %}
+            <div class="number-card">
+                <span class="number-card__title">{{ v.title }}</span>
+                <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+            </div>
+            {% endfor %}
         </div>
-        {% endfor %}
     </div>
+    {% endfor %}
 </div>
 
 <div id="author" class="tab-panel">
-    <div class="numbers-grid">
-        {% for v in author_variants %}
-        <div class="number-card">
-            <span class="number-card__title">{{ v.title }}</span>
-            <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+    {% for group in author_variants %}
+    <div class="variants-group">
+        <h2 class="variants-group__title">{{ group.group_title }}</h2>
+        <div class="numbers-grid">
+            {% for v in group.variants %}
+            <div class="number-card">
+                <span class="number-card__title">{{ v.title }}</span>
+                <a href="/variants/{{ v.number }}" class="btn btn--small">Открыть</a>
+            </div>
+            {% endfor %}
         </div>
-        {% endfor %}
     </div>
+    {% endfor %}
 </div>
 
 <script>
