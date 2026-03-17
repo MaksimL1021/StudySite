@@ -48,18 +48,24 @@
 </div>
 
 <div id="author" class="tab-panel">
-    {% for group in author_variants %}
+    {% for year_block in author_variants %}
     <div class="variants-group">
-        <h2 class="variants-group__title">{{ group.group_title }}</h2>
-        <div class="numbers-grid">
-            {% for v in group.variants %}
-            <div class="number-card">
-                <span class="number-card__title">{{ v.title }}</span>
-                {% set link_url = v.url if v.url else "/variants/" ~ v.number %}
-                <a href="{{ link_url }}" class="btn btn--small" {% if v.url %}target="_blank"{% endif %}>Открыть</a>
+        <h2 class="variants-group__title">{{ year_block.year }}</h2>
+        
+        {% for author in year_block.authors %}
+        <div class="variants-author-section">
+            <h3 class="variants-author__title">{{ author.author_name }}</h3>
+            <div class="numbers-grid">
+                {% for v in author.variants %}
+                <div class="number-card">
+                    <span class="number-card__title">{{ v.title }}</span>
+                    {% set link_url = v.url if v.url else "/variants/" ~ v.number %}
+                    <a href="{{ link_url }}" class="btn btn--small" {% if v.url %}target="_blank"{% endif %}>Открыть</a>
+                </div>
+                {% endfor %}
             </div>
-            {% endfor %}
         </div>
+        {% endfor %}
     </div>
     {% endfor %}
 </div>
