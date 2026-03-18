@@ -560,9 +560,13 @@ body {
     font-size: 1.15rem;
     font-weight: 600;
     color: var(--color-graphite);
-    margin-bottom: -15px; /* Сетка имеет 20px padding-top, мы визуально притягиваем текст ближе к блокам */
+    margin-bottom: 15px;
     padding-left: 0;
     text-align: left;
+}
+
+.variants-group .numbers-grid {
+    padding-top: 0;
 }
 
 .variants-author-section {
@@ -570,6 +574,7 @@ body {
 }
 
 .variants-author-section .numbers-grid {
+    padding-top: 0;
     padding-bottom: 5px; /* Уменьшен нижний отступ, чтобы следующий автор был ближе */
 }
 
@@ -577,6 +582,6 @@ body {
     font-size: 1.05rem;
     font-weight: 500;
     color: #555;
-    margin-bottom: -10px; /* Притягиваем имя автора ближе к блокам */
+    margin-bottom: 10px;
     text-align: left;
 }

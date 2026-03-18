@@ -21,6 +21,15 @@
 </div>
 {% endmacro %}
 
+{# ── Variant card for variants page ── #}
+{% macro variant_card(v) %}
+<div class="number-card">
+    <span class="number-card__title">{{ v.title }}</span>
+    {% set link_url = v.url if v.url else "/variants/" ~ v.number %}
+    <a href="{{ link_url }}" class="btn btn--small" {% if v.url %}target="_blank" rel="noopener noreferrer"{% endif %}>Открыть</a>
+</div>
+{% endmacro %}
+
 {# ── Resource link row ── #}
 {% macro resource_row(title, url, type='link') %}
 <a href="{{ url }}" target="_blank" rel="noopener" class="resource-row">
