@@ -1,6 +1,6 @@
 {# variants.html — Страница «Варианты». Сетка карточек вариантов ЕГЭ. #}
 {% extends "base.html" %}
-{% from "macros/components.html" import variant_card %}
+{% from "macros/components.html" import variant_card, variants_grid, variants_group %}
 {% block title %}Варианты — Study App{% endblock %}
 
 {% block content %}
@@ -25,39 +25,25 @@
     </style>
 </noscript>
 
-<div class="tabs">
-    <button class="tab tab--active" onclick="switchTab(event, 'real')">Реальные варианты и пробники</button>
-    <button class="tab" onclick="switchTab(event, 'author')">Авторские варианты</button>
-    <button class="tab" onclick="switchTab(event, 'yandex')">Варианты от Яндекса</button>
+<div class="tabs" role="tablist">
+    <button class="tab tab--active" role="tab" aria-selected="true" aria-controls="real" id="tab-real" onclick="switchTab(event, 'real')">Реальные варианты и пробники</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="author" id="tab-author" onclick="switchTab(event, 'author')">Авторские варианты</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="yandex" id="tab-yandex" onclick="switchTab(event, 'yandex')">Варианты от Яндекса</button>
 </div>
 
-<div id="real" class="tab-panel tab-panel--active">
+<div id="real" role="tabpanel" aria-labelledby="tab-real" class="tab-panel tab-panel--active">
     {% for group in real_variants %}
-    <div class="variants-group">
-        <h2 class="variants-group__title">{{ group.group_title }}</h2>
-        <div class="numbers-grid">
-            {% for v in group.variants %}
-            {{ variant_card(v) }}
-            {% endfor %}
-        </div>
-    </div>
+    {{ variants_group(group.group_title, group.variants) }}
     {% endfor %}
 </div>
 
-<div id="yandex" class="tab-panel">
+<div id="yandex" role="tabpanel" aria-labelledby="tab-yandex" aria-hidden="true" class="tab-panel">
     {% for group in yandex_variants %}
-    <div class="variants-group">
-        <h2 class="variants-group__title">{{ group.group_title }}</h2>
-        <div class="numbers-grid">
-            {% for v in group.variants %}
-            {{ variant_card(v) }}
-            {% endfor %}
-        </div>
-    </div>
+    {{ variants_group(group.group_title, group.variants) }}
     {% endfor %}
 </div>
 
-<div id="author" class="tab-panel">
+<div id="author" role="tabpanel" aria-labelledby="tab-author" aria-hidden="true" class="tab-panel">
     {% for year_block in author_variants %}
     <div class="variants-group">
         <h2 class="variants-group__title">{{ year_block.year }}</h2>
@@ -65,11 +51,7 @@
         {% for author in year_block.authors %}
         <div class="variants-author-section">
             <h3 class="variants-author__title">{{ author.author_name }}</h3>
-            <div class="numbers-grid">
-                {% for v in author.variants %}
-            {{ variant_card(v) }}
-                {% endfor %}
-            </div>
+            {{ variants_grid(author.variants) }}
         </div>
         {% endfor %}
     </div>
@@ -81,16 +63,21 @@ function switchTab(event, tabId) {
     // Убираем active у всех контентов
     document.querySelectorAll('.tab-panel').forEach(panel => {
         panel.classList.remove('tab-panel--active');
+        panel.setAttribute('aria-hidden', 'true');
     });
     // Показываем нужный контент
-    document.getElementById(tabId).classList.add('tab-panel--active');
+    const activePanel = document.getElementById(tabId);
+    activePanel.classList.add('tab-panel--active');
+    activePanel.setAttribute('aria-hidden', 'false');
     
     // Убираем active у всех кнопок
     document.querySelectorAll('.tab').forEach(btn => {
         btn.classList.remove('tab--active');
+        btn.setAttribute('aria-selected', 'false');
     });
     // Добавляем active нажатой кнопке
     event.currentTarget.classList.add('tab--active');
+    event.currentTarget.setAttribute('aria-selected', 'true');
 }
 </script>
 {% endblock %}
