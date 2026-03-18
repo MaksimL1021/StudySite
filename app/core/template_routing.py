@@ -4,7 +4,7 @@ import os
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 
-# Карта соответствия: номер задания -> ID шаблона
+# Карта соответствия для ДЗ: номер задания -> ID шаблона
 NUMBER_TEMPLATE_MAP = {
     # Шаблон 1
     "1": "1", "2": "1", "4": "1", "5": "1", "6": "1", "7": "1", "8": "1",
@@ -23,6 +23,17 @@ NUMBER_TEMPLATE_MAP = {
     "27": "7",
 }
 
+# Карта соответствия для КР: номер задания -> ID шаблона
+KR_NUMBER_TEMPLATE_MAP = {
+    # Шаблон 1
+    "1": "1", "2": "1", "4": "1", "5": "1", "6": "1", "7": "1", "8": "1", 
+    "11": "1", "12": "1", "13": "1", "14": "1", "15": "1", "16": "1", "19-21": "1", "23": "1", "25": "1",
+    # Шаблон 2
+    "3": "2", "9": "2", "10": "2", "17": "2", "18": "2", "22": "2", "24": "2", "26": "2",
+    # Шаблон 3
+    "27": "3",
+}
+
 def get_template_for_number(number: str, content_type: str) -> str:
     """
     Возвращает имя HTML-шаблона для данного номера и типа контента (kr/dz).
@@ -31,12 +42,22 @@ def get_template_for_number(number: str, content_type: str) -> str:
     if content_type == "dz":
         template_id = NUMBER_TEMPLATE_MAP.get(number)
         if template_id:
-            template_filename = f"Шаблон{template_id}.html"
-            template_path = os.path.join(TEMPLATES_DIR, template_filename)
+            # Ищем шаблон в папке dz
+            template_filename = f"dz/Шаблон{template_id}.html"
+            template_path = os.path.join(TEMPLATES_DIR, "dz", f"Шаблон{template_id}.html")
             
-            # Если файл шаблона существует (т.е. шаблон сверстан), отдаем его
+            if os.path.exists(template_path):
+                return template_filename
+
+    elif content_type == "kr":
+        template_id = KR_NUMBER_TEMPLATE_MAP.get(number)
+        if template_id:
+            # Ищем шаблон в папке kr
+            template_filename = f"kr/Шаблон{template_id}.html"
+            template_path = os.path.join(TEMPLATES_DIR, "kr", f"Шаблон{template_id}.html")
+            
             if os.path.exists(template_path):
                 return template_filename
                 
-    # Фоллбэк-шаблон для КР, ненайденных номеров и нереализованных шаблонов (плэйсхолдер)
+    # Фоллбэк-шаблон для ненайденных номеров и нереализованных шаблонов (плэйсхолдер)
     return "task_detail.html"
