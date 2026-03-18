@@ -9,6 +9,7 @@ from starlette.responses import RedirectResponse
 
 from app.core.auth import authenticate, list_users
 from app.core.dependencies import get_current_user, require_auth, require_admin
+from app.core.variants_data import REAL_VARIANTS, YANDEX_VARIANTS, AUTHOR_VARIANTS
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
@@ -105,12 +106,13 @@ async def page_variants(request: Request):
     if not user:
         return RedirectResponse("/login", status_code=302)
 
-    # Stub data — will come from DB later
-    variants = [
-        {"number": i, "description": f"Вариант ЕГЭ №{i}"}
-        for i in range(1, 16)
-    ]
-    return templates.TemplateResponse("variants.html", {"request": request, "user": user, "variants": variants})
+    return templates.TemplateResponse("variants.html", {
+        "request": request, 
+        "user": user, 
+        "real_variants": REAL_VARIANTS,
+        "yandex_variants": YANDEX_VARIANTS,
+        "author_variants": AUTHOR_VARIANTS
+    })
 
 
 # ── Links ──
