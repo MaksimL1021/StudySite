@@ -257,7 +257,8 @@
             </a>
             
             <div id="nav_items_container" class="task-nav-items-container">
-            {% for i in range(1, 21) %}
+            {% for task in tasks %}
+    {% set i = loop.index %}
             <a href="#task_card_{{ i }}" class="task-nav-item {% if i == 1 %}active{% endif %}" data-nav-for="{{ i }}">{{ i }}</a>
             {% endfor %}
             </div>
@@ -281,7 +282,8 @@
     {% endif %}
 
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
-    {% for i in range(1, 21) %}
+    {% for task in tasks %}
+    {% set i = loop.index %}
     <div class="task-card" id="task_card_{{ i }}" data-task-id="{{ i }}">
         <div class="task-card__section-header">
             <span class="task-card__pill">Задача {{ i }}</span>
@@ -292,6 +294,16 @@
                 Два игрока, Петя и Ваня, играют в следующую игру. Перед игроками лежит куча камней. Игроки ходят по очереди, первый ход делает Петя. За один ход игрок может добавить в кучу один камень или увеличить количество камней в куче в два раза. У каждого игрока, чтобы делать ходы, есть неограниченное количество камней. Игра завершается в тот момент, когда количество камней в куче становится не менее 129. Победителем считается игрок, сделавший последний ход, то есть первым получивший кучу, в которой будет 129 или больше камней. В начальный момент в куче было S камней: 1 ≤ S ≤ 128.<br><br>
                 Найдите все такие значения S, при которых возможна ситуация описанная в задании, и запишите ответы.
             </p>
+            {% if task.image_filename %}
+            <div style="margin-top: 15px;">
+                <img src="/static/uploads/{{ task.image_filename }}" alt="Изображение к заданию" style="max-width: 100%; border-radius: 8px;">
+            </div>
+            {% endif %}
+            {% if task.file_filename %}
+            <div style="margin-top: 15px;">
+                <a href="/static/uploads/{{ task.file_filename }}" download class="btn btn--outline btn--small">Скачать прикрепленный файл</a>
+            </div>
+            {% endif %}
         </div>
 
         <div class="task-card__footer" style="padding: 24px;">

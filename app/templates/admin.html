@@ -2,70 +2,309 @@
 {% extends "base.html" %}
 {% block title %}Админ-панель — Study App{% endblock %}
 
+{% block extra_css %}
+<style>
+    .admin-tabs {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 40px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    .admin-tab {
+        padding: 12px 28px;
+        border-radius: var(--radius-pill);
+        background: #f1f4f2;
+        color: var(--color-graphite);
+        font-weight: 600;
+        font-size: 1rem;
+        border: 2px solid transparent;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .admin-tab:hover {
+        background: #e4ebe6;
+    }
+    .admin-tab.active {
+        background: var(--color-green);
+        color: var(--color-white);
+        border-color: var(--color-green);
+        box-shadow: 0 4px 12px rgba(43,69,52, 0.15);
+    }
+    .admin-tab-content {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+    .admin-tab-content.active {
+        display: block;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 30px;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="admin-section">
     <div class="page-title" style="margin-bottom: 30px;">
-        <h1 class="pill" style="font-size: 1.3rem;">Админ-панель</h1>
+        <h1 class="pill" style="font-size: 1.3rem;">Панель управления</h1>
     </div>
 
-    <!-- Create user form -->
-    <div class="card" style="max-width: 500px; margin: 0 auto 40px;">
-        <h3 style="margin-bottom: 20px; font-weight: 700;">Создать пользователя</h3>
-        <form id="create-user-form">
-            <div class="form-group">
-                <label for="new-username">Логин</label>
-                <input type="text" id="new-username" required placeholder="Имя пользователя">
-            </div>
-            <div class="form-group">
-                <label for="new-password">Пароль</label>
-                <input type="password" id="new-password" required placeholder="Пароль">
-            </div>
-            <div class="form-group">
-                <label style="margin-bottom: 12px; display: block;">Роль</label>
-                <div class="role-toggle" role="group" aria-label="Роль">
-                    <input type="radio" id="role-admin" name="new-role" value="admin">
-                    <label for="role-admin">Админ</label>
-                    <input type="radio" id="role-user" name="new-role" value="user" checked>
-                    <label for="role-user">Пользователь</label>
+    <!-- Область переключения вкладок -->
+    <div class="admin-tabs">
+        <button class="admin-tab active" data-tab="tab-tasks">База заданий</button>
+        <button class="admin-tab" data-tab="tab-users">Доступ и пользователи</button>
+    </div>
+
+    <!-- Вкладка: УПРАВЛЕНИЕ ЗАДАНИЯМИ -->
+    <div id="tab-tasks" class="admin-tab-content active">
+                <!-- Create task form -->
+        <div class="card" style="max-width: 900px; margin: 0 auto 50px; padding: 40px 32px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.04); border-radius: 24px;">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 30px;">
+                <div style="width: 48px; height: 48px; background: #eaf5eb; border-radius: 14px; display: flex; align-items: center; justify-content: center; color: var(--color-green);">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                 </div>
+                <h3 style="margin: 0; font-weight: 800; font-size: 1.6rem; color: var(--color-graphite);">Создать новое задание</h3>
             </div>
-            <button type="submit" class="btn btn--full">Создать</button>
-        </form>
-        <p id="create-msg" style="text-align:center;margin-top:12px;font-size:0.9rem;"></p>
-    </div>
+            
+            <style>
+                .modern-input, .modern-select, .modern-textarea { width: 100%; padding: 12px 16px; background: #f9faf9; border: 2px solid #e4ebe6; border-radius: 12px; font-family: inherit; font-size: 1rem; color: var(--color-graphite); transition: all 0.2s ease; box-sizing: border-box; }
+                .modern-input:focus, .modern-select:focus, .modern-textarea:focus { outline: none; border-color: var(--color-green); background: #fff; box-shadow: 0 0 0 4px rgba(47, 90, 67, 0.1); }
+                .modern-select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9L12 15L18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 40px; }
+                .modern-form-group-f { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 200px; }
+                .modern-form-group-f label { font-weight: 600; font-size: 0.9rem; color: var(--color-graphite); display: flex; align-items: center; gap: 6px; margin-bottom: 0; }
+                .modern-file-upload { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 20px; background: #fdfdfd; border: 2px dashed #d1dbd4; border-radius: 16px; cursor: pointer; transition: all 0.2s ease; text-align: center; color: #666; }
+                .modern-file-upload:hover { border-color: var(--color-green); background: #f4f8f5; color: var(--color-green); }
+                .modern-file-upload input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+            </style>
+            
+            <form id="create-task-form" enctype="multipart/form-data">
 
-    <!-- Users table -->
-    <div class="admin-section__title">Список пользователей</div>
-    <table class="users-table" id="users-table">
-        <thead>
-            <tr>
-                <th>Логин</th>
-                <th>Роль</th>
-                <th>Дата создания</th>
-                <th></th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for u in users %}
-            <tr data-username="{{ u.username }}">
-                <td>{{ u.username }}</td>
-                <td><span class="pill">{{ u.role }}</span></td>
-                <td>{{ u.created_at[:10] }} {{ u.created_at[11:16] }}</td>
-                <td>
-                    {% if u.created_by == user.username %}
-                    <button class="btn btn--small btn--outline btn-delete" data-username="{{ u.username }}">Удалить</button>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+                    <div class="modern-form-group-f">
+                        <label for="task-content-type">Тип материала</label>
+                        <select id="task-content-type" class="modern-select" name="content_type" required>
+                            <option value="dz">📝 Домашнее задание (ДЗ)</option>
+                            <option value="kr">🎯 Контрольная работа (КР)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="modern-form-group-f">
+                        <label for="task-template-type">Шаблон оформления</label>
+                        <select id="task-template-type" class="modern-select" name="template_type" required>
+                            <option value="1">Шаблон 1 (Обычный текст)</option>
+                            <option value="2">Шаблон 2 (+ Файл)</option>
+                            <option value="3">Шаблон 3 (+ Изображение)</option>
+                            <option value="4">Шаблон 4 (Особый 19-21)</option>
+                            <option value="5">Шаблон 5</option>
+                            <option value="6">Шаблон 6</option>
+                            <option value="7">Шаблон 7</option>
+                        </select>
+                    </div>
+                    
+                    <div class="modern-form-group-f">
+                        <label for="task-number">Номер задания</label>
+                        <input type="text" id="task-number" class="modern-input" name="number" required placeholder="Например: 1 или 19" />
+                    </div>
+                </div>
+                
+                <div class="modern-form-group-f" style="margin-bottom: 24px;">
+                    <label for="task-text">Текст задания</label>
+                    <textarea id="task-text" class="modern-textarea" name="text" rows="5" required placeholder="Введите полное условие задачи здесь..." style="resize: vertical;"></textarea>
+                </div>
+                
+                <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 24px;">
+                    <div class="modern-form-group-f" id="task-image-group">
+                        <label>Фотография (опционально)</label>
+                        <label class="modern-file-upload">
+                            <input type="file" id="task-image" name="image" accept="image/*" onchange="document.getElementById('img-name').textContent = this.files[0] ? this.files[0].name : 'Выбрать или перетащить'">
+                            <svg style="width: 24px; height: 24px; fill: currentColor;" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+                            <span id="img-name" style="font-weight: 500;">Выбрать картинку</span>
+                        </label>
+                    </div>
+
+                    <div class="modern-form-group-f" id="task-file-group">
+                        <label id="task-file-label">Прикрепить файл <span style="color:#999; font-weight: normal; font-size: 0.8rem; margin-left:4px;">(опционально)</span></label>
+                        <label class="modern-file-upload">
+                            <input type="file" id="task-file" name="attached_file" onchange="document.getElementById('file-name').textContent = this.files[0] ? this.files[0].name : 'Выбрать или перетащить файл'">
+                            <svg style="width: 24px; height: 24px; fill: currentColor;" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                            <span id="file-name" style="font-weight: 500;">Выбрать файл</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="modern-form-group-f" style="margin-bottom: 32px;">
+                    <label for="task-answer">
+                        <svg width="18" height="18" style="margin-right: 6px;" viewBox="0 0 24 24" fill="none" stroke="var(--color-green)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Правильный ответ
+                    </label>
+                    <input type="text" id="task-answer" class="modern-input" name="answer" required placeholder="Запишите точный правильный ответ" style="font-family: monospace; font-size: 1.1rem; background: #fdfdfd;" />
+                </div>
+                
+                <button type="submit" style="background: var(--color-green); color: white; border: none; padding: 16px 24px; border-radius: 12px; font-size: 1.1rem; font-weight: 700; width: 100%; cursor: pointer; transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 10px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                    Сохранить задание в базу
+                </button>
+            </form>
+            <p id="task-create-msg" style="text-align:center;margin-top:20px;font-size:1.05rem;font-weight: 600;"></p>
+        </div>
+
+        <!-- Tasks table -->
+        <h3 style="margin-bottom: 20px; text-align: center; font-weight: 700; font-size: 1.5rem;">Все задания</h3>
+        <div class="table-responsive">
+            <table class="users-table" id="tasks-table">
+                <thead>
+                    <tr>
+                        <th>Тип</th>
+                        <th>Номер</th>
+                        <th>Шаблон</th>
+                        <th>Текст</th>
+                        <th style="min-width: 90px">Ответ</th>
+                        <th>Файлы</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in tasks %}
+                    <tr data-task-id="{{ t.id }}">
+                        <td>
+                            {% if t.content_type == 'dz' %}
+                                <span class="pill" style="border-color: var(--color-green); color: var(--color-green);">ДЗ</span>
+                            {% else %}
+                                <span class="pill" style="border-color: #e67e22; color: #e67e22;">КР</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ t.number }}</strong></td>
+                        <td><span style="color: #666; font-size: 0.9em;">Ш-{{ t.template_type }}</span></td>
+                        <td style="max-width:300px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="{{ t.text }}">{{ t.text }}</td>
+                        <td><strong>{{ t.answer }}</strong></td>
+                        <td style="font-size: 1.2rem;">
+                            {% if t.image_filename %}🖼️{% endif %}
+                            {% if t.file_filename %}📄{% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn--small btn--outline btn-task-delete" data-task-id="{{ t.id }}" style="border-color: #e74c3c; color: #e74c3c;">Удалить</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not tasks %}
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #999; padding: 40px;">Заданий пока нет. Создайте первое задание.</td>
+                    </tr>
                     {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+                </tbody>
+            </table>
+        </div>
+    </div> <!-- /tab-tasks -->
+
+    <!-- Вкладка: УПРАВЛЕНИЕ ПОЛЬЗОВАТЕЛЯМИ -->
+    <div id="tab-users" class="admin-tab-content">
+        <!-- Create user form -->
+        <div class="card" style="max-width: 500px; margin: 0 auto 40px;">
+            <h3 style="margin-bottom: 20px; font-weight: 700;">Регистрация пользователя</h3>
+            <form id="create-user-form">
+                <div class="form-group">
+                    <label for="new-username">Уникальный логин</label>
+                    <input type="text" id="new-username" required placeholder="Введите логин">
+                </div>
+                <div class="form-group">
+                    <label for="new-password">Пароль</label>
+                    <input type="password" id="new-password" required placeholder="Введите пароль">
+                </div>
+                <div class="form-group">
+                    <label style="margin-bottom: 12px; display: block;">Уровень доступа</label>
+                    <div class="role-toggle" role="group" aria-label="Роль">
+                        <input type="radio" id="role-admin" name="new-role" value="admin">
+                        <label for="role-admin">Админ</label>
+                        <input type="radio" id="role-user" name="new-role" value="user" checked>
+                        <label for="role-user">Ученик</label>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--full">Зарегистрировать</button>
+            </form>
+            <p id="create-msg" style="text-align:center;margin-top:16px;font-size:0.95rem;font-weight: 500;"></p>
+        </div>
+
+        <!-- Users table -->
+        <h3 style="margin-bottom: 20px; text-align: center; font-weight: 700; font-size: 1.5rem;">Список пользователей</h3>
+        <div class="table-responsive">
+            <table class="users-table" id="users-table">
+                <thead>
+                    <tr>
+                        <th>Логин</th>
+                        <th>Роль</th>
+                        <th>Дата регистрации</th>
+                        <th>Управление</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr data-username="{{ u.username }}">
+                        <td><strong>{{ u.username }}</strong></td>
+                        <td>
+                            {% if u.role == 'admin' %}
+                                <span class="pill" style="border-color: #9b59b6; color: #9b59b6;">Админ</span>
+                            {% else %}
+                                <span class="pill">{{ u.role }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="color: #666; font-size: 0.9em;">{{ u.created_at[:10] }} в {{ u.created_at[11:16] }}</td>
+                        <td>
+                            {% if u.created_by == user.username %}
+                            <button class="btn btn--small btn--outline btn-delete" data-username="{{ u.username }}" style="border-color: #e74c3c; color: #e74c3c;">Удалить</button>
+                            {% elif u.username != 'admin' %}
+                            <span style="color: #ccc; font-size: 0.85em;">Нет прав</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div> <!-- /tab-users -->
+
 </div>
 {% endblock %}
 
 {% block scripts %}
 <script type="module">
     import { api } from '/static/js/api.js';
+
+    // Вкладки
+    const tabs = document.querySelectorAll('.admin-tab');
+    const contents = document.querySelectorAll('.admin-tab-content');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+            
+            tab.classList.add('active');
+            document.getElementById(tab.dataset.tab).classList.add('active');
+        });
+    });
+
+    // Обработка полей формы заданий
+    const tplSelect = document.getElementById('task-template-type');
+    const updateFileFields = () => {
+        const val = tplSelect.value;
+        const fileLabel = document.getElementById('task-file-label');
+
+        if (val === '2') {
+            fileLabel.innerHTML = 'Прикрепить файл <span style="color:#e74c3c">*обязательно</span>';
+        } else {
+            fileLabel.innerHTML = 'Прикрепить файл <span style="color:#999; font-weight: normal;">(опционально)</span>';
+        }
+    };
+    tplSelect.addEventListener('change', updateFileFields);
+    updateFileFields(); // Init
 
     // Create user
     document.getElementById('create-user-form').addEventListener('submit', async (e) => {
@@ -78,19 +317,58 @@
         try {
             await api.post('/users/', { username, password, role });
             msg.style.color = 'var(--color-green)';
-            msg.textContent = `Пользователь "${username}" создан`;
-            location.reload();
+            msg.textContent = `Ученик "${username}" успешно зарегистрирован`;
+            setTimeout(() => location.reload(), 800);
         } catch (err) {
             msg.style.color = '#c0392b';
             msg.textContent = err.message;
         }
     });
 
+    // Create Task
+    document.getElementById('create-task-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('task-create-msg');
+        msg.textContent = '';
+        
+        try {
+            const formData = new FormData(e.target);
+            const res = await fetch('/api/v1/tasks/', {
+                method: 'POST',
+                body: formData
+            });
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.detail || 'Произошла ошибка при создании задания');
+            }
+            msg.style.color = 'var(--color-green)';
+            msg.textContent = `Задание успешно сохранено в базу!`;
+            setTimeout(() => location.reload(), 800);
+        } catch (err) {
+            msg.style.color = '#c0392b';
+            msg.textContent = err.message;
+        }
+    });
+
+    // Delete task
+    document.querySelectorAll('.btn-task-delete').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.taskId;
+            if (!confirm(`Вы уверены, что хотите удалить это задание навсегда?`)) return;
+            try {
+                await api.delete(`/tasks/${encodeURIComponent(id)}`);
+                location.reload();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+    });
+
     // Delete user
     document.querySelectorAll('.btn-delete').forEach(btn => {
         btn.addEventListener('click', async () => {
             const username = btn.dataset.username;
-            if (!confirm(`Удалить пользователя "${username}"?`)) return;
+            if (!confirm(`Вы уверены, что хотите удалить пользователя "${username}"?`)) return;
             try {
                 await api.delete(`/users/${encodeURIComponent(username)}`);
                 location.reload();

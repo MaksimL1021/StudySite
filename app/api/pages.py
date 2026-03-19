@@ -92,10 +92,13 @@ async def page_content_type(request: Request, number: str, content_type: str):
     from app.core.template_routing import get_template_for_number
     template_name = get_template_for_number(number, content_type)
     
+    from app.core.tasks_db import get_tasks_by_number
+    tasks = get_tasks_by_number(number, content_type)
+    
     label = "КР" if content_type == "kr" else "ДЗ"
     return templates.TemplateResponse(
         template_name,
-        {"request": request, "user": user, "number": number, "label": label},
+        {"request": request, "user": user, "number": number, "label": label, "tasks": tasks},
     )
 
 
@@ -148,5 +151,8 @@ async def page_admin(request: Request):
     if not user or user.role != "admin":
         return RedirectResponse("/login", status_code=302)
 
+    from app.core.tasks_db import list_tasks
     users = list_users()
-    return templates.TemplateResponse("admin.html", {"request": request, "user": user, "users": users})
+    tasks = list_tasks()
+    return templates.TemplateResponse("admin.html", {"request": request, "user": user, "users": users, "tasks": tasks})
+

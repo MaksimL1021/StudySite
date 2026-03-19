@@ -217,7 +217,8 @@
             </a>
             
             <div id="nav_items_container" class="task-nav-items-container">
-                {% for i in range(1, 21) %}
+                {% for task in tasks %}
+    {% set i = loop.index %}
                 <a href="#task_card_{{ i }}" class="task-nav-item {% if i == 1 %}active{% endif %}" data-nav-for="{{ i }}">{{ i }}</a>
                 {% endfor %}
             </div>
@@ -247,7 +248,8 @@
     </h1>
 
     <div class="task-list" style="display: flex; flex-direction: column; gap: 24px;">
-    {% for i in range(1, 21) %}
+    {% for task in tasks %}
+    {% set i = loop.index %}
     <div class="task-card" id="task_card_{{ i }}" data-task-id="{{ i }}">
         <div class="task-card__section-header">
             <span class="task-card__pill">Задача {{ i }}</span>
@@ -255,8 +257,17 @@
         
         <div class="task-card__body">
             <p class="task-text">
-                Текст задания №{{ number }}. Пример текста. (В файле приведён фрагмент базы данных «Рейсы». Используя информацию из приведённой базы данных, определите...)
-            </p>
+                {{ task.text }}</p>
+            {% if task.image_filename %}
+            <div style="margin-top: 15px;">
+                <img src="/static/uploads/{{ task.image_filename }}" alt="Изображение к заданию" style="max-width: 100%; border-radius: 8px;">
+            </div>
+            {% endif %}
+            {% if task.file_filename %}
+            <div style="margin-top: 15px;">
+                <a href="/static/uploads/{{ task.file_filename }}" download class="btn btn--outline btn--small">Скачать прикрепленный файл</a>
+            </div>
+            {% endif %}
         </div>
 
         <!-- Кнопки скачивания (А и Б), кнопка ответа и сам ответ -->

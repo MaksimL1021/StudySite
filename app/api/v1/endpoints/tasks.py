@@ -1,0 +1,62 @@
+import os
+import shutil
+import uuid
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Request, Form, UploadFile, File
+from pathlib import Path
+
+from app.core.tasks_db import create_task, delete_task, list_tasks
+from app.core.dependencies import require_admin
+
+router = APIRouter()
+
+UPLOAD_DIR = Path("app/static/uploads")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+@router.get("/")
+async def api_list_tasks(request: Request, admin=Depends(require_admin)):
+    return list_tasks()
+
+@router.post("/")
+async def api_create_task(
+    request: Request,
+    content_type: str = Form(...),
+    template_type: str = Form(...),
+    number: str = Form(...),
+    text: str = Form(...),
+    answer: str = Form(...),
+    image: Optional[UploadFile] = File(None),
+    attached_file: Optional[UploadFile] = File(None),
+    admin=Depends(require_admin)
+):
+    image_filename = None
+    if image and image.filename and image.filename.strip():
+        ext = os.path.splitext(image.filename)[1]
+        image_filename = f"{uuid.uuid4().hex}{ext}"
+        with open(UPLOAD_DIR / image_filename, "wb") as f:
+            shutil.copyfileobj(image.file, f)
+
+    file_filename = None
+    if attached_file and attached_file.filename and attached_file.filename.strip():
+        file_filename = f"{uuid.uuid4().hex}_{attached_file.filename}"
+        with open(UPLOAD_DIR / file_filename, "wb") as f:
+            shutil.copyfileobj(attached_file.file, f)
+
+    task = create_task(
+        content_type=content_type,
+        template_type=template_type,
+        number=number,
+        text=text,
+        answer=answer,
+        image_filename=image_filename,
+        file_filename=file_filename,
+        created_by=admin.username
+    )
+    return task
+
+@router.delete("/{task_id}")
+async def api_delete_task(task_id: str, request: Request, admin=Depends(require_admin)):
+    ok = delete_task(task_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return {"ok": True}
