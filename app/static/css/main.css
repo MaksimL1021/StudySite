@@ -32,15 +32,13 @@ body {
     color: var(--color-graphite);
     line-height: 1.6;
     min-height: 100vh;
-    /* Устанавливаем жесткую минимальную ширину, как у экрана Mac 13 дюймов.
-       Это отключит "съезжание" на любых других мониторах. */
-    min-width: 1440px; 
 }
 
 a { color: inherit; text-decoration: none; }
 
 .container {
-    width: 1200px;
+    width: 100%;
+    max-width: 1200px;
     margin: 0 auto;
     padding: 0 24px;
 }
@@ -489,7 +487,6 @@ a.card:hover, .card.interactive:hover {
 body {
     display: flex;
     flex-direction: column;
-    overflow-x: hidden;
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
