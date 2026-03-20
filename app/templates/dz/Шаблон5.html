@@ -330,9 +330,9 @@
         </div>
         
         <div class="task-card__body">
-            <p class="task-text">
-                Текст задания №25: Напишите программу, которая ищет среди целых чисел, принадлежащих числовому отрезку, числа, имеющие определённые делители. В ответе запишите найденные числа и их соответствующие делители или значения...
-            </p>
+            {% if task.text %}
+            <p class="task-text">{{ task.text }}</p>
+            {% endif %}
             {% if task.image_filename %}
             <div style="margin-top: 15px;">
                 <img src="/static/uploads/{{ task.image_filename }}" alt="Изображение к заданию" style="max-width: 100%; border-radius: 8px;">

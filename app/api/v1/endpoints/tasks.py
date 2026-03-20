@@ -24,7 +24,7 @@ async def api_create_task(
     template_type: str = Form(...),
     number: str = Form(...),
     problem_number: str = Form(""),
-    text: str = Form(...),
+    text: str = Form(""),
     answer: str = Form(...),
     image: Optional[UploadFile] = File(None),
     attached_file: Optional[UploadFile] = File(None),
