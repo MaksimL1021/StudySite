@@ -126,16 +126,18 @@ async def page_links(request: Request, category: str = "Ссылки для по
         return RedirectResponse("/login", status_code=302)
 
     # Категории
-    categories = ["Все ссылки", "Ссылки для подготовки к ЕГЭ"]
-    
+    categories = ["Ссылки для подготовки к ЕГЭ"]
+
     # Ресурсы
     resources = [
         {"title": "Stepik — python для ЕГЭ по информатике", "url": "https://stepik.org/course/207789/syllabus?auth=login", "type": "link", "category": "Ссылки для подготовки к ЕГЭ"},
         {"title": "Яндекс образование — основы python", "url": "https://education.yandex.ru/handbook/python", "type": "link", "category": "Ссылки для подготовки к ЕГЭ"},
         {"title": "Школково — каталог задач", "url": "https://3.shkolkovo.online/catalogs", "type": "link", "category": "Ссылки для подготовки к ЕГЭ"},
+        {"title": "Яндекс учебник — каталог задач", "url": "https://education.yandex.ru/ege/inf/tasks?task_id=f8246c3d-58ba-4311-8004-b84fd854b406&category_id=166a2ff9-a833-4c0f-a819-0fc523af941f&category_id=8b6cf4d7-5ec9-4e22-94d3-0f35301f76a2&sort_by=newFirst&level=0&source=all", "type": "link", "category": "Ссылки для подготовки к ЕГЭ"},
+        {"title": "КЕГЭ — каталог задач", "url": "https://kompege.ru", "type": "link", "category": "Ссылки для подготовки к ЕГЭ"},
     ]
 
-    if category != "all" and category != "Все ссылки":
+    if category != "all":
         resources = [r for r in resources if r["category"] == category]
 
     return templates.TemplateResponse(

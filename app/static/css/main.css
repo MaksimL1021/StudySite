@@ -289,6 +289,8 @@ a.card:hover, .card.interactive:hover {
     gap: 30px;
     padding: 40px 0;
     align-items: flex-start;
+    max-width: 900px;
+    margin: 0 auto;
 }
 
 .links-sidebar {
