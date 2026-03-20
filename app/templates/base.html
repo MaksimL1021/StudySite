@@ -1,4 +1,4 @@
-{# base.ht    <link rel="stylesheet" href="/static/css/main.css?v=21">l — Базовый шаблон. Определяет общую разметку: header, nav, footer. Все страницы наследуют этот файл. #}
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -8,7 +8,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/main.css?v=11">
+    <link rel="stylesheet" href="/static/css/main.css?v=25">
 
     {% block extra_css %}{% endblock %}
 </head>
@@ -21,11 +21,11 @@
             <a href="/" class="header__logo">Study App</a>
 
             <nav class="header__nav">
-                <a href="/numbers" class="header__link">Номера</a>
-                <a href="/variants" class="header__link">Варианты</a>
-                <a href="/links" class="header__link">Полезные ссылки</a>
+                <a href="/numbers" class="header__link {% if request.url.path.startswith('/numbers') %}header__link--active{% endif %}">Номера</a>
+                <a href="/variants" class="header__link {% if request.url.path.startswith('/variants') %}header__link--active{% endif %}">Варианты</a>
+                <a href="/links" class="header__link {% if request.url.path.startswith('/links') %}header__link--active{% endif %}">Полезные ссылки</a>
                 {% if user and user.role == "admin" %}
-                <a href="/admin" class="header__link">Админ-панель</a>
+                <a href="/admin" class="header__link {% if request.url.path.startswith('/admin') %}header__link--active{% endif %}">Админ-панель</a>
                 {% endif %}
             </nav>
 

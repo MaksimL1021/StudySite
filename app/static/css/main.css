@@ -129,14 +129,35 @@ a { color: inherit; text-decoration: none; }
 .header__nav {
     display: flex;
     gap: 28px;
+    align-items: center;
 }
 
 .header__link {
     font-weight: 500;
     font-size: 0.95rem;
+    position: relative;
     transition: color 0.2s;
 }
 .header__link:hover { color: var(--color-green); }
+
+.header__link--active {
+    color: var(--color-green);
+    font-weight: 600;
+}
+
+/* Элемент зеленой линии на уровне низа меню (высота header 70px, центрировано) */
+.header__link--active::after {
+    content: "";
+    position: absolute;
+    /* Центрированный текст высотой около 20px в 70px блоке. 
+       Значит вниз до границы шапки примерно 25px */
+    bottom: -25px;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background-color: var(--color-green);
+    border-radius: 3px 3px 0 0;
+}
 
 .header__user {
     display: flex;
@@ -203,6 +224,11 @@ a { color: inherit; text-decoration: none; }
     box-shadow: var(--shadow-soft);
     border: 1px solid #EAEAEA;
     padding: 28px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+a.card:hover, .card.interactive:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.08);
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
