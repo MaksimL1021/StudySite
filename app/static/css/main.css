@@ -32,12 +32,15 @@ body {
     color: var(--color-graphite);
     line-height: 1.6;
     min-height: 100vh;
+    /* Устанавливаем жесткую минимальную ширину, как у экрана Mac 13 дюймов.
+       Это отключит "съезжание" на любых других мониторах. */
+    min-width: 1440px; 
 }
 
 a { color: inherit; text-decoration: none; }
 
 .container {
-    max-width: 1200px;
+    width: 1200px;
     margin: 0 auto;
     padding: 0 24px;
 }
@@ -55,10 +58,11 @@ a { color: inherit; text-decoration: none; }
 .bg-layer::before {
     content: "";
     position: absolute;
-    left: -35vw;
-    top: -18vh;
-    width: 170vw;
-    height: 62vh;
+    left: 50%;
+    top: -160px;
+    width: 2450px;
+    height: 560px;
+    margin-left: -1224px;
     transform: translate3d(0, 0, 0) rotate(-12deg);
     -webkit-transform: translate3d(0, 0, 0) rotate(-12deg);
     will-change: transform;
@@ -74,11 +78,12 @@ a { color: inherit; text-decoration: none; }
 .bg-layer::after {
     content: "";
     position: absolute;
-    left: -30vw;
+    left: 50%;
     /* Уводим блок сильно вниз, чтобы опустить видимую верхнюю грань */
-    bottom: -45vh;
-    width: 150vw;
-    height: 70vh;
+    bottom: -400px;
+    width: 2160px;
+    height: 630px;
+    margin-left: -1152px;
     transform: translate3d(0, 0, 0) rotate(10deg);
     -webkit-transform: translate3d(0, 0, 0) rotate(10deg);
     will-change: transform;
