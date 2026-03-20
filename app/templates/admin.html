@@ -48,6 +48,12 @@
         overflow-x: auto;
         padding-bottom: 30px;
     }
+    
+    /* Drag & Drop ghost style */
+    .sortable-ghost {
+        opacity: 0.4;
+        background-color: #f9faf9;
+    }
 </style>
 {% endblock %}
 
@@ -113,6 +119,11 @@
                         <label for="task-number">Номер задания</label>
                         <input type="text" id="task-number" class="modern-input" name="number" required placeholder="Например: 1 или 19" />
                     </div>
+
+                    <div class="modern-form-group-f">
+                        <label for="task-problem-number">Номер задачи (внутри раздела)</label>
+                        <input type="text" id="task-problem-number" class="modern-input" name="problem_number" required placeholder="Например: 1, 2, 3..." />
+                    </div>
                 </div>
                 
                 <div class="modern-form-group-f" style="margin-bottom: 24px;">
@@ -164,6 +175,7 @@
                     <tr>
                         <th>Тип</th>
                         <th>Номер</th>
+                        <th>№ задачи</th>
                         <th>Шаблон</th>
                         <th>Текст</th>
                         <th style="min-width: 90px">Ответ</th>
@@ -171,9 +183,10 @@
                         <th></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="tasks-table-body">
                     {% for t in tasks %}
-                    <tr data-task-id="{{ t.id }}">
+                    <tr class="task-row" data-task-id="{{ t.id }}" style="background: white; border-bottom: 1px solid #eee;">
+                        
                         <td>
                             {% if t.content_type == 'dz' %}
                                 <span class="pill" style="border-color: var(--color-green); color: var(--color-green);">ДЗ</span>
@@ -182,6 +195,7 @@
                             {% endif %}
                         </td>
                         <td><strong>{{ t.number }}</strong></td>
+                        <td><span style="color: #444; font-size: 0.95em;">{{ t.problem_number or '' }}</span></td>
                         <td><span style="color: #666; font-size: 0.9em;">Ш-{{ t.template_type }}</span></td>
                         <td style="max-width:300px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="{{ t.text }}">{{ t.text }}</td>
                         <td><strong>{{ t.answer }}</strong></td>
@@ -196,7 +210,7 @@
                     {% endfor %}
                     {% if not tasks %}
                     <tr>
-                        <td colspan="7" style="text-align: center; color: #999; padding: 40px;">Заданий пока нет. Создайте первое задание.</td>
+                        <td colspan="8" style="text-align: center; color: #999; padding: 40px;">Заданий пока нет. Создайте первое задание.</td>
                     </tr>
                     {% endif %}
                 </tbody>
@@ -274,6 +288,7 @@
 {% endblock %}
 
 {% block scripts %}
+
 <script type="module">
     import { api } from '/static/js/api.js';
 

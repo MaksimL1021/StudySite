@@ -260,7 +260,7 @@
             <div id="nav_items_container" class="task-nav-items-container">
             {% for task in tasks %}
     {% set i = loop.index %}
-            <a href="#task_card_{{ i }}" class="task-nav-item {% if i == 1 %}active{% endif %}" data-nav-for="{{ i }}">{{ i }}</a>
+            <a href="#task_card_{{ i }}" class="task-nav-item {% if i == 1 %}active{% endif %}" data-nav-for="{{ i }}">{{ task.problem_number }}</a>
             {% endfor %}
             </div>
             
@@ -285,9 +285,20 @@
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
     {% for task in tasks %}
     {% set i = loop.index %}
-    <div class="task-card" id="task_card_{{ i }}" data-task-id="{{ i }}">
-        <div class="task-card__section-header">
-            <span class="task-card__pill">Задача {{ i }}</span>
+    <div class="task-card" data-real-id="{{ task.id }}" id="task_card_{{ i }}" data-task-id="{{ i }}">
+        <div class="task-card__section-header" style="display: flex; align-items: center;">
+
+            {% if user.role == 'admin' %}
+                <span class="admin-drag-handle" title="Переместить (Только для админов)">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="9" cy="5" r="1"></circle><circle cx="15" cy="5" r="1"></circle>
+                        <circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle>
+                        <circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="19" r="1"></circle>
+                    </svg>
+                </span>
+            {% endif %}
+
+            <span class="task-card__pill">Задача {{ task.problem_number }}</span>
         </div>
         
         <div class="task-card__body">
@@ -563,4 +574,58 @@ function navToNext(e) {
     }
 }
 </script>
+{% endblock %}
+
+{% block scripts %}
+{% if user.role == 'admin' %}
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const taskList = document.querySelector('.task-list');
+    if (taskList) {
+        new Sortable(taskList, {
+            animation: 150,
+            handle: '.admin-drag-handle',
+            ghostClass: 'sortable-ghost',
+            onEnd: async function () {
+                const taskCards = taskList.querySelectorAll('.task-card');
+                const taskIds = Array.from(taskCards).map(card => card.dataset.realId).filter(id => id !== undefined);
+                
+                try {
+                    const res = await fetch('/api/v1/tasks/reorder', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ task_ids: taskIds })
+                    });
+                    if (res.ok) {
+                        window.location.reload();
+                    } else {
+                        console.error('Failed to reorder tasks');
+                        alert('Ошибка при сохранении порядка заданий. Попробуйте обновить страницу.');
+                    }
+                } catch (e) {
+                    console.error('Error reordering files:', e);
+                }
+            }
+        });
+    }
+});
+</script>
+<style>
+.sortable-ghost {
+    opacity: 0.4;
+    background-color: #f9f9f9;
+}
+.admin-drag-handle {
+    cursor: grab;
+    margin-right: 12px;
+    color: #999;
+}
+.admin-drag-handle:active {
+    cursor: grabbing;
+}
+</style>
+{% endif %}
 {% endblock %}

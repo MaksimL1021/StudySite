@@ -13,6 +13,7 @@ class TaskRecord:
     content_type: str = "dz" # "dz" или "kr"
     template_type: str = "1"
     number: str = "1"
+    problem_number: str = ""
     text: str = ""
     answer: str = ""
     image_filename: str | None = None
@@ -47,13 +48,15 @@ def create_task(
     answer: str,
     image_filename: str | None = None,
     file_filename: str | None = None,
-    created_by: str = ""
+    created_by: str = "",
+    problem_number: str = ""
 ) -> TaskRecord:
     tasks = _load_tasks()
     task = TaskRecord(
         content_type=content_type,
         template_type=template_type,
         number=number,
+        problem_number=problem_number,
         text=text,
         answer=answer,
         image_filename=image_filename,
@@ -79,3 +82,17 @@ def list_tasks() -> list[TaskRecord]:
 def get_tasks_by_number(number: str, content_type: str) -> list[TaskRecord]:
     tasks = list_tasks()
     return [t for t in tasks if t.number == number and t.content_type == content_type]
+
+
+def reorder_tasks(task_ids: list[str]) -> bool:
+    tasks = _load_tasks()
+    new_tasks = {}
+    for idx, tid in enumerate(task_ids, start=1):
+        if tid in tasks:
+            tasks[tid].problem_number = str(idx)
+            new_tasks[tid] = tasks[tid]
+    for tid, task in tasks.items():
+        if tid not in new_tasks:
+            new_tasks[tid] = task
+    _save_tasks(new_tasks)
+    return True

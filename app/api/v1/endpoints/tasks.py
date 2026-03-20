@@ -23,6 +23,7 @@ async def api_create_task(
     content_type: str = Form(...),
     template_type: str = Form(...),
     number: str = Form(...),
+    problem_number: str = Form(""),
     text: str = Form(...),
     answer: str = Form(...),
     image: Optional[UploadFile] = File(None),
@@ -46,6 +47,7 @@ async def api_create_task(
         content_type=content_type,
         template_type=template_type,
         number=number,
+        problem_number=problem_number,
         text=text,
         answer=answer,
         image_filename=image_filename,
@@ -59,4 +61,15 @@ async def api_delete_task(task_id: str, request: Request, admin=Depends(require_
     ok = delete_task(task_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Task not found")
+    return {"ok": True}
+
+
+from pydantic import BaseModel
+class ReorderRequest(BaseModel):
+    task_ids: list[str]
+
+@router.post("/reorder")
+async def api_reorder_tasks(req: ReorderRequest, admin=Depends(require_admin)):
+    from app.core.tasks_db import reorder_tasks
+    reorder_tasks(req.task_ids)
     return {"ok": True}
