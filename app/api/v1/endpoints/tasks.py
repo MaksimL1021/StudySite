@@ -30,6 +30,14 @@ async def api_create_task(
     attached_file: Optional[UploadFile] = File(None),
     admin=Depends(require_admin)
 ):
+    has_text = bool(text and text.strip())
+    has_image = bool(image and image.filename and image.filename.strip())
+
+    if has_text and has_image:
+        raise HTTPException(status_code=400, detail="Укажите либо текст задания, либо фотографию. Оба варианта одновременно прикреплять нельзя.")
+    if not has_text and not has_image:
+        raise HTTPException(status_code=400, detail="Необходимо указать текст задания или прикрепить фотографию.")
+
     image_filename = None
     if image and image.filename and image.filename.strip():
         ext = os.path.splitext(image.filename)[1]
