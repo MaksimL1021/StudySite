@@ -1,9 +1,23 @@
 import json
 import os
 
+from app.core.variants_data import REAL_VARIANTS, YANDEX_VARIANTS, AUTHOR_VARIANTS
+
 DB_PATH = "data/variants.json"
 
 def _load():
+    if not os.path.exists(DB_PATH):
+        # Create default data if file doesn't exist
+        os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+        default_data = {
+            "real": REAL_VARIANTS,
+            "yandex": YANDEX_VARIANTS,
+            "author": AUTHOR_VARIANTS
+        }
+        with open(DB_PATH, "w", encoding="utf-8") as f:
+            json.dump(default_data, f, ensure_ascii=False, indent=4)
+        return default_data
+
     with open(DB_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
