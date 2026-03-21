@@ -459,10 +459,18 @@ a.card:hover, .card.interactive:hover {
     background: var(--color-white);
     padding: 16px;
     font-size: 0.95rem;
+    border-top: 1px solid #EAEAEA;
+    border-bottom: 1px solid #EAEAEA;
 }
 
-.users-table tr td:first-child { border-radius: var(--radius-card) 0 0 var(--radius-card); }
-.users-table tr td:last-child  { border-radius: 0 var(--radius-card) var(--radius-card) 0; }
+.users-table tr td:first-child {
+    border-radius: var(--radius-card) 0 0 var(--radius-card);
+    border-left: 1px solid #EAEAEA;
+}
+.users-table tr td:last-child  {
+    border-radius: 0 var(--radius-card) var(--radius-card) 0;
+    border-right: 1px solid #EAEAEA;
+}
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Page title
