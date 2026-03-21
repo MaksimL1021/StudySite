@@ -10,16 +10,6 @@
 </div>
 
 <div class="links-layout">
-    <!-- Sidebar -->
-    <aside class="links-sidebar">
-        {% for cat in categories %}
-        <a href="/links?category={{ cat }}"
-           class="links-sidebar__item {% if active_category == cat or (active_category == 'all' and cat == 'Все') %}links-sidebar__item--active{% endif %}">
-            {{ cat }}
-        </a>
-        {% endfor %}
-    </aside>
-
     <!-- Content -->
     <div class="links-content">
         {% if resources %}
