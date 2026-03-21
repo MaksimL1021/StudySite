@@ -4,9 +4,9 @@ v1/__init__.py — Роутер API версии 1.
 """
 
 from fastapi import APIRouter
-from app.api.v1.endpoints import users, tasks
+from app.api.v1.endpoints import users, tasks, variants
 
 router = APIRouter(tags=["v1"])
 router.include_router(users.router, prefix="/users", tags=["users"])
 router.include_router(tasks.router, prefix="/tasks", tags=["tasks"])
-
+router.include_router(variants.router, prefix="/variants", tags=["variants"])

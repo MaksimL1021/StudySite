@@ -1,0 +1,424 @@
+<style>
+/* CSS для режима редактирования */
+.admin-drag-handle {
+    display: none !important;
+}
+body.edit-mode-active .admin-drag-handle {
+    display: inline-block !important;
+}
+
+.inline-delete-btn {
+    display: none !important;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
+    background: #fde8e8;
+    color: #c0392b;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+}
+body.edit-mode-active .inline-delete-btn {
+    display: flex !important;
+}
+.inline-delete-btn:hover {
+    background: #c0392b;
+    color: white;
+    transform: scale(1.05);
+}
+
+/* Make sure task cards have relative positioning for absolute delete button */
+.task-card {
+    position: relative;
+}
+.task-card.add-task-card {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    min-height: 140px;
+    border: 3px dashed #d1dbd4;
+    background: rgba(249, 250, 249, 0.5);
+    transition: all 0.3s ease;
+    box-shadow: none;
+    border-radius: var(--radius-card);
+    margin-top: 20px;
+    gap: 16px;
+    color: #8e9e94;
+}
+body.edit-mode-active .task-card.add-task-card {
+    display: flex;
+}
+.task-card.add-task-card:hover {
+    background: #f4f8f5;
+    border-color: var(--color-green);
+    color: var(--color-green);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(47, 90, 67, 0.08);
+}
+.add-task-card svg {
+    width: 48px;
+    height: 48px;
+    stroke: currentColor;
+    transition: transform 0.3s ease;
+}
+.task-card.add-task-card:hover svg {
+    transform: scale(1.1);
+}
+.add-task-card-text {
+    font-size: 1.3rem;
+    font-weight: 700;
+    font-family: var(--font-family);
+}
+
+/* Модальное окно для добавления задачи */
+.inline-admin-modal-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 9999;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.inline-admin-modal-overlay.active {
+    display: flex;
+    opacity: 1;
+}
+.inline-admin-modal-content {
+    background: #fff;
+    padding: 30px;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 800px;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+.inline-admin-modal-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: #f1f4f2;
+    border: none;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: #555;
+    transition: all 0.2s;
+}
+.inline-admin-modal-close:hover {
+    background: #e4ebe6; color: #000;
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+<div class="inline-admin-modal-overlay" id="inlineAdminModal">
+    <div class="inline-admin-modal-content">
+        <button type="button" class="inline-admin-modal-close" onclick="closeInlineAdminModal()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+        </button>
+        
+        <h3 style="margin: 0 0 20px; font-weight: 800; font-size: 1.5rem;">Добавление новой задачи</h3>
+        
+        <form id="inline-create-task-form" enctype="multipart/form-data">
+            <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+                <div class="modern-form-group-f" style="display:none;">
+                    <input type="hidden" id="inline-task-content-type" name="content_type" />
+                    <input type="hidden" id="inline-task-number" name="number" />
+                </div>
+                
+                <div class="modern-form-group-f">
+                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Позиция новой задачи (номер)</label>
+                    <select id="inline-task-problem-number" style="width:100%;padding:10px 14px;border:2px solid #eee;border-radius:10px;" name="problem_number" required></select>
+                </div>
+
+                <div class="modern-form-group-f">
+                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Шаблон оформления</label>
+                    <select id="inline-task-template-type" style="width:100%;padding:10px 14px;border:2px solid #eee;border-radius:10px;" name="template_type" required>
+                        <option value="1">Шаблон 1 (Обычный текст)</option>
+                        <option value="2">Шаблон 2 (+ Файл)</option>
+                        <option value="3">Шаблон 3 (+ Изображение)</option>
+                        <option value="4">Шаблон 4 (Особый 19-21)</option>
+                        <option value="5">Шаблон 5</option>
+                        <option value="6">Шаблон 6</option>
+                        <option value="7">Шаблон 7</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="modern-form-group-f" style="margin-bottom: 20px;">
+                <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Текст задания</label>
+                <textarea id="inline-task-text" name="text" rows="5" style="width:100%;padding:10px 14px;border:2px solid #eee;border-radius:10px;resize:vertical;" required></textarea>
+            </div>
+            
+            <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+                <div class="modern-form-group-f" style="flex:1;">
+                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Фотография (опционально)</label>
+                    <input type="file" name="image" accept="image/*" style="width:100%;">
+                </div>
+                <div class="modern-form-group-f" style="flex:1;">
+                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл (опционально)</label>
+                    <input type="file" name="attached_file" style="width:100%;">
+                </div>
+            </div>
+            
+            <div class="modern-form-group-f" style="margin-bottom: 25px;">
+                <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Правильный ответ</label>
+                <input type="text" name="answer" style="width:100%;padding:10px 14px;border:2px solid #eee;border-radius:10px;" required />
+            </div>
+            
+            <button type="submit" style="background: var(--color-green); color: white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer;">
+                Сохранить задание
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+
+let taskSortable = null;
+
+function enableDragAndDrop() {
+    const taskList = document.querySelector('.task-list');
+    if (!taskList) return;
+    
+    if (typeof Sortable !== 'undefined') {
+        taskSortable = new Sortable(taskList, {
+            handle: '.admin-drag-handle',
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+            onEnd: async function () {
+                const cards = Array.from(taskList.querySelectorAll('.task-card:not(.add-task-card)'));
+                const newIds = cards.map(c => c.getAttribute('data-real-id')).filter(id => id);
+                
+                try {
+                    const res = await fetch('/api/v1/tasks/reorder', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ task_ids: newIds })
+                    });
+                    if (!res.ok) {
+                        alert('Ошибка сохранения нового порядка!');
+                    } else {
+                        window.location.reload();
+                    }
+                } catch(err) {
+                    console.error('Ошибка сети при сортировке', err);
+                }
+            }
+        });
+    }
+}
+
+function disableDragAndDrop() {
+    if (taskSortable) {
+        taskSortable.destroy();
+        taskSortable = null;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const taskList = document.querySelector('.task-list');
+    
+    if (!taskList) { console.log("Missing DOM elements taskList for inline editing"); return; }
+    
+    // Слушаем глобальное событие переключения режима из base.html
+    document.addEventListener('editModeToggled', () => {
+        if (document.body.classList.contains('edit-mode-active')) {
+            enableDragAndDrop();
+        } else {
+            disableDragAndDrop();
+        }
+    });
+
+    // Из-за того, что при навигации мы хотим отключать edit mode (чистый старт всегда), 
+    // sessionStorage убрано. Если изначально у body стоит этот класс, запустим:
+    if (document.body.classList.contains('edit-mode-active')) {
+        enableDragAndDrop();
+    }
+
+    // Создаем блок-заглушку "+"
+    const addCard = document.createElement('div');
+    addCard.className = 'task-card add-task-card';
+    addCard.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+            <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span class="add-task-card-text">Добавить новую задачу</span>
+    `;
+    taskList.appendChild(addCard);
+
+    // Securely loaded from backend
+    let cType = '{{ content_type | default("") }}';
+    let currNum = '{{ number | default("") }}';
+    
+    // Добавляем крестики удаления ко всем текущим задачам
+    const allCards = taskList.querySelectorAll('.task-card:not(.add-task-card)');
+    allCards.forEach(card => {
+        const taskId = card.dataset.realId;
+        if (!taskId) return;
+        
+        
+
+const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'inline-delete-btn';
+        deleteBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>';
+        deleteBtn.title = "Удалить задачу";
+        
+        deleteBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!confirm('Вы уверены, что хотите безвозвратно удалить эту задачу?')) return;
+            
+            try {
+                const res = await fetch(`/api/v1/tasks/${taskId}`, {
+                    method: 'DELETE'
+                });
+                if (res.ok) {
+                    card.style.transition = 'all 0.3s ease';
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 300);
+                } else {
+                    alert('Ошибка при удалении задачи');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Сетевая ошибка при удалении');
+            }
+        });
+        
+        card.appendChild(deleteBtn);
+    });
+
+    addCard.addEventListener('click', () => {
+        const count = taskList.querySelectorAll('.task-card:not(.add-task-card)').length;
+        
+        // Populate the select down with options from 1 to count + 1
+        const positionSelect = document.getElementById('inline-task-problem-number');
+        positionSelect.innerHTML = '';
+        for (let i = 1; i <= count + 1; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = i;
+            positionSelect.appendChild(opt);
+        }
+        // Default to the last position
+        positionSelect.value = count + 1;
+
+        document.getElementById('inline-task-content-type').value = cType;
+        document.getElementById('inline-task-number').value = currNum;
+        
+        document.getElementById('inlineAdminModal').classList.add('active');
+    });
+
+    const form = document.getElementById('inline-create-task-form');
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.innerText = 'Сохранение...';
+
+        const formData = new FormData(form);
+        const position = parseInt(document.getElementById('inline-task-problem-number').value, 10);
+        
+        try {
+            // Сначала создаём задачу
+            const res = await fetch('/api/v1/tasks/', {
+                method: 'POST',
+                body: formData
+            });
+            if (res.ok) {
+                const newTask = await res.json();
+                
+                // Бэкенд теперь сам сдвигает номера задач безопасно
+
+                window.location.reload();
+            } else {
+                const data = await res.json();
+                alert('Ошибка: ' + (data.detail || 'Не удалось создать задачу'));
+                btn.disabled = false;
+                btn.innerText = 'Сохранить задание';
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Сетевая ошибка при создании задачи');
+            btn.disabled = false;
+            btn.innerText = 'Сохранить задание';
+        }
+    });
+
+});
+
+function closeInlineAdminModal() {
+    document.getElementById('inlineAdminModal').classList.remove('active');
+}
+</script>
+
+<!-- Edit Task Modal -->
+<div id="editTaskModal" class="inline-admin-modal-overlay">
+    <div class="inline-admin-modal-content">
+                <form id="editTaskForm">
+            <input type="hidden" id="editTaskId" name="task_id" value="">
+            
+            <div class="form-group">
+                <label>Текст (необязательно, если есть фото)</label>
+                <textarea id="editTaskText" name="text" rows="5"></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Ответ</label>
+                <input type="text" id="editTaskAnswer" name="answer">
+            </div>
+            
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeEditTaskModal()">Отмена</button>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+
+
+function closeEditTaskModal() {
+    document.getElementById('editTaskModal').classList.remove('active');
+    document.getElementById('editTaskForm').reset();
+}
+
+document.getElementById('editTaskForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const taskId = document.getElementById('editTaskId').value;
+    
+    try {
+        const res = await fetch('/api/v1/tasks/' + taskId, {
+            method: 'PUT',
+            body: formData
+        });
+        
+        if(res.ok) {
+            window.location.reload();
+        } else {
+            const data = await res.json();
+            alert('Ошибка сервера: ' + (data.detail || 'Неизвестная ошибка'));
+        }
+    } catch(err) {
+        console.error(err);
+        alert('Ошибка сети при сохранении задачи');
+    }
+});
+</script>

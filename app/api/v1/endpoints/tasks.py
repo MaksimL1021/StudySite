@@ -81,3 +81,25 @@ async def api_reorder_tasks(req: ReorderRequest, admin=Depends(require_admin)):
     from app.core.tasks_db import reorder_tasks
     reorder_tasks(req.task_ids)
     return {"ok": True}
+
+@router.put("/{task_id}")
+async def api_update_task(
+    task_id: str,
+    request: Request,
+    text: str = Form(None),
+    answer: str = Form(None),
+    admin=Depends(require_admin)
+):
+    from app.core.tasks_db import update_task
+    
+    update_data = {}
+    if text is not None:
+        update_data["text"] = text
+    if answer is not None:
+        update_data["answer"] = answer
+        
+    updated = update_task(task_id, **update_data)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Task not found")
+        
+    return updated
