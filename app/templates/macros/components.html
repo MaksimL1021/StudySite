@@ -22,28 +22,44 @@
 {% endmacro %}
 
 {# ── Variant card for variants page ── #}
-{% macro variant_card(v) %}
-<div class="number-card">
-    <span class="number-card__title">{{ v.title }}</span>
+{% macro variant_card(v, index=none) %}
+<div class="number-card draggable-variant" {% if index is not none %}data-index="{{ index }}"{% endif %}>
+    <span class="drag-handle admin-edit-only" title="Переместить (Только для админов)" style="cursor: grab; position: absolute; top: 12px; left: 12px; color: #999; z-index: 10;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="5" r="1"></circle><circle cx="15" cy="5" r="1"></circle>
+            <circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle>
+            <circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="19" r="1"></circle>
+        </svg>
+    </span>
+    <button class="delete-variant-btn admin-edit-only inline-delete-btn" onclick="deleteVariant(this, event)" title="Удалить вариант" style="cursor: pointer; position: absolute; top: 12px; right: 12px; z-index: 10; background: none; border: none; padding: 4px; border-radius: 4px; color: #ff4d4f; display: flex; align-items: center; justify-content: center; transition: all 0.2s;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>
+    </button>
+    <span class="number-card__title" style="padding: 8px 10px; min-width: 60%; max-width: 80%;">{{ v.title }}</span>
     {% set link_url = v.url if v.url else "/variants/" ~ v.number %}
     <a href="{{ link_url }}" class="btn btn--small" {% if v.url %}target="_blank" rel="noopener noreferrer"{% endif %}>Открыть</a>
 </div>
 {% endmacro %}
 
 {# ── Variant grid ── #}
-{% macro variants_grid(variants) %}
-<div class="numbers-grid">
+{% macro variants_grid(variants, add_btn=none) %}
+<div class="numbers-grid variant-sortable-container" {% if add_btn %}data-tab="{{ add_btn.tab_type }}" data-group="{{ add_btn.group_idx }}" data-author="{{ add_btn.get('author_idx', '-1') }}"{% endif %}>
     {% for v in variants %}
-    {{ variant_card(v) }}
+    {{ variant_card(v, loop.index0) }}
     {% endfor %}
+    {% if add_btn and add_btn.is_admin %}
+    <div class="number-card hover-add admin-edit-only no-drag" style="border: 3px dashed #d1dbd4; background: rgba(249, 250, 249, 0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; box-shadow: none; min-height: 100px; transition: all 0.3s ease; color: #8e9e94;" onclick="openAddVariantModal('{{ add_btn.tab_type }}', {{ add_btn.group_idx }}, {{ add_btn.get('author_idx', '-1') }})">
+        <span style="font-size: 1.5rem; line-height: 1;">+</span>
+        <span style="font-weight: 600; margin-top: 4px; font-size: 0.95rem; color: inherit;">Добавить</span>
+    </div>
+    {% endif %}
 </div>
 {% endmacro %}
 
 {# ── Variant group (title + grid) ── #}
-{% macro variants_group(title, variants) %}
+{% macro variants_group(title, variants, add_btn=none) %}
 <div class="variants-group">
     <h2 class="variants-group__title">{{ title }}</h2>
-    {{ variants_grid(variants) }}
+    {{ variants_grid(variants, add_btn) }}
 </div>
 {% endmacro %}
 

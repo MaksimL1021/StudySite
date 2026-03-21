@@ -33,30 +33,56 @@
 
 <div id="real" role="tabpanel" aria-labelledby="tab-real" class="tab-panel tab-panel--active">
     {% for group in real_variants %}
-    {{ variants_group(group.group_title, group.variants) }}
+    {% set g_idx = loop.index0 %}
+    {{ variants_group(group.group_title, group.variants, {'is_admin': user and user.role == 'admin', 'tab_type': 'real', 'group_idx': g_idx}) }}
     {% endfor %}
 </div>
 
 <div id="yandex" role="tabpanel" aria-labelledby="tab-yandex" aria-hidden="true" class="tab-panel">
     {% for group in yandex_variants %}
-    {{ variants_group(group.group_title, group.variants) }}
+    {% set g_idx = loop.index0 %}
+    {{ variants_group(group.group_title, group.variants, {'is_admin': user and user.role == 'admin', 'tab_type': 'yandex', 'group_idx': g_idx}) }}
     {% endfor %}
 </div>
 
 <div id="author" role="tabpanel" aria-labelledby="tab-author" aria-hidden="true" class="tab-panel">
     {% for year_block in author_variants %}
+    {% set g_idx = loop.index0 %}
     <div class="variants-group">
         <h2 class="variants-group__title">{{ year_block.year }}</h2>
         
         {% for author in year_block.authors %}
+        {% set a_idx = loop.index0 %}
         <div class="variants-author-section">
             <h3 class="variants-author__title">{{ author.author_name }}</h3>
-            {{ variants_grid(author.variants) }}
+            {{ variants_grid(author.variants, {'is_admin': user and user.role == 'admin', 'tab_type': 'author', 'group_idx': g_idx, 'author_idx': a_idx}) }}
         </div>
         {% endfor %}
     </div>
     {% endfor %}
 </div>
+
+<style>
+.number-card {
+    position: relative;
+}
+.inline-delete-btn:hover {
+    background-color: #fff1f0 !important;
+}
+.drag-handle:active {
+    cursor: grabbing !important;
+}
+.hover-add:hover {
+    background: #f4f8f5 !important;
+    border-color: var(--color-green) !important;
+    color: var(--color-green) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(47, 90, 67, 0.08) !important;
+}
+.hover-add span {
+    transition: all 0.3s ease;
+}
+</style>
 
 <script>
 function switchTab(event, tabId) {
@@ -80,4 +106,173 @@ function switchTab(event, tabId) {
     event.currentTarget.setAttribute('aria-selected', 'true');
 }
 </script>
+
+{% if user and user.role == 'admin' %}
+<div class="inline-admin-modal-overlay" id="addVariantModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;">
+    <div class="inline-admin-modal-content" style="background: white; padding: 30px; border-radius: 12px; width: 400px; max-width: 90%;">
+        <h3 style="margin-top: 0; margin-bottom: 20px;">Добавить вариант</h3>
+        <form id="add-variant-form">
+            <input type="hidden" name="tab_type" id="var-tab-type">
+            <input type="hidden" name="group_idx" id="var-group-idx">
+            <input type="hidden" name="author_idx" id="var-author-idx">
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: bold;">Название варианта</label>
+                <input type="text" name="title" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px;">
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: bold;">Ссылка на вариант</label>
+                <input type="url" name="url" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px;">
+            </div>
+            
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" onclick="closeAddVariantModal()" style="padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer;">Отмена</button>
+                <button type="submit" style="padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; background: var(--color-green, #4CAF50); color: white;">Добавить</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openAddVariantModal(tab, group, author) {
+    const modal = document.getElementById('addVariantModal');
+    modal.style.display = 'flex';
+    // Small timeout to allow display:flex to apply before animating opacity
+    setTimeout(() => {
+        modal.style.opacity = '1';
+    }, 10);
+    document.getElementById('var-tab-type').value = tab;
+    document.getElementById('var-group-idx').value = group;
+    document.getElementById('var-author-idx').value = author;
+}
+
+function closeAddVariantModal() {
+    const modal = document.getElementById('addVariantModal');
+    modal.style.opacity = '0';
+    setTimeout(() => { modal.style.display = 'none'; document.getElementById('add-variant-form').reset(); }, 300);
+}
+
+document.getElementById('add-variant-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+        const res = await fetch('/api/v1/variants/', { method: 'POST', body: fd });
+        if (res.ok) {
+            window.location.reload();
+        } else {
+            alert('Ошибка добавления варианта');
+        }
+    } catch(err) {
+        console.error(err);
+        alert('Сетевая ошибка');
+    }
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        let sortables = [];
+        
+        function initSortables() {
+            if (sortables.length) return; // already initialized
+            const containers = document.querySelectorAll('.variant-sortable-container');
+            containers.forEach((container, i) => {
+                const s = new Sortable(container, {
+                    group: 'isolated-group-' + i, // Защита от перетаскивания между разными блоками
+                    animation: 150,
+                    handle: '.drag-handle',
+                    draggable: '.draggable-variant',
+                    disabled: !document.body.classList.contains('edit-mode-active'),
+                    onEnd: async function(evt) {
+                        // Используем индексы ТОЛЬКО среди перетаскиваемых элементов,
+                        // чтобы на них не влияла неперетаскиваемая карточка "+ Добавить"
+                        const oIdx = evt.oldDraggableIndex !== undefined ? evt.oldDraggableIndex : evt.oldIndex;
+                        const nIdx = evt.newDraggableIndex !== undefined ? evt.newDraggableIndex : evt.newIndex;
+                        
+                        // Возвращаем кнопку добавления визуально в самый конец
+                        const addBtn = container.querySelector('.hover-add');
+                        if (addBtn) container.appendChild(addBtn);
+
+                        if (oIdx === nIdx) return;
+                        
+                        const tabType = container.getAttribute('data-tab');
+                        const groupIdx = parseInt(container.getAttribute('data-group'), 10);
+                        const authorIdx = parseInt(container.getAttribute('data-author'), 10);
+                        
+                        try {
+                            const res = await fetch('/api/v1/variants/reorder', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    tab_type: tabType,
+                                    group_idx: groupIdx,
+                                    author_idx: authorIdx,
+                                    old_index: oIdx,
+                                    new_index: nIdx
+                                })
+                            });
+                            if (!res.ok) {
+                                alert('Ошибка при сохранении порядка');
+                                window.location.reload();
+                            }
+                        } catch (e) {
+                            console.error(e);
+                            alert('Сетевая ошибка');
+                        }
+                    }
+                });
+                sortables.push(s);
+            });
+        }
+
+        // We run it initially in case edit mode is forced on start, but usually it's not.
+        if (typeof Sortable !== 'undefined') {
+            initSortables();
+        }
+        
+        // Listen to toggle events
+        document.addEventListener('editModeToggled', () => {
+            const isActive = document.body.classList.contains('edit-mode-active');
+            sortables.forEach(s => s.option("disabled", !isActive));
+        });
+    });
+
+async function deleteVariant(btn, event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!confirm('Вы уверены, что хотите удалить этот вариант?')) return;
+    
+    const card = btn.closest('.draggable-variant');
+    const container = btn.closest('.variant-sortable-container');
+    
+    const tabType = container.getAttribute('data-tab');
+    const groupIdx = parseInt(container.getAttribute('data-group'), 10);
+    const authorIdx = parseInt(container.getAttribute('data-author'), 10);
+    
+    const allCards = Array.from(container.querySelectorAll('.draggable-variant'));
+    const index = allCards.indexOf(card);
+    
+    try {
+        const res = await fetch('/api/v1/variants/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                tab_type: tabType,
+                group_idx: groupIdx,
+                author_idx: authorIdx,
+                index: index
+            })
+        });
+        if (res.ok) {
+            window.location.reload();
+        } else {
+            alert('Ошибка удаления');
+        }
+    } catch (e) {
+        console.error(e);
+        alert('Сетевая ошибка');
+    }
+}
+</script>
+{% endif %}
 {% endblock %}
