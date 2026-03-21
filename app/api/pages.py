@@ -9,7 +9,7 @@ from starlette.responses import RedirectResponse
 
 from app.core.auth import authenticate, list_users
 from app.core.dependencies import get_current_user, require_auth, require_admin
-from app.core.variants_data import REAL_VARIANTS, YANDEX_VARIANTS, AUTHOR_VARIANTS
+from app.core.variants_db import get_variants
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
@@ -98,7 +98,7 @@ async def page_content_type(request: Request, number: str, content_type: str):
     label = "КР" if content_type == "kr" else "ДЗ"
     return templates.TemplateResponse(
         template_name,
-        {"request": request, "user": user, "number": number, "label": label, "tasks": tasks},
+        {"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": content_type},
     )
 
 
@@ -112,9 +112,9 @@ async def page_variants(request: Request):
     return templates.TemplateResponse("variants.html", {
         "request": request, 
         "user": user, 
-        "real_variants": REAL_VARIANTS,
-        "yandex_variants": YANDEX_VARIANTS,
-        "author_variants": AUTHOR_VARIANTS
+        "real_variants": get_variants()['real'],
+        "yandex_variants": get_variants()['yandex'],
+        "author_variants": get_variants()['author'],
     })
 
 

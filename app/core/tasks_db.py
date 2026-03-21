@@ -52,17 +52,37 @@ def create_task(
     problem_number: str = ""
 ) -> TaskRecord:
     tasks = _load_tasks()
+    
+    group_tasks = []
+    for t in tasks.values():
+        if t.content_type == content_type and t.number == number:
+            group_tasks.append(t)
+            
+    group_tasks.sort(key=lambda x: int(x.problem_number) if x.problem_number.isdigit() else 999)
+    
+    if not problem_number:
+        problem_number = str(len(group_tasks) + 1)
+        
+    target_pos = int(problem_number)
+    
     task = TaskRecord(
         content_type=content_type,
         template_type=template_type,
         number=number,
-        problem_number=problem_number,
+        problem_number=str(target_pos),
         text=text,
         answer=answer,
         image_filename=image_filename,
         file_filename=file_filename,
         created_by=created_by
     )
+    
+    for t in group_tasks:
+        cur_pos = int(t.problem_number) if t.problem_number.isdigit() else 999
+        if cur_pos >= target_pos:
+            t.problem_number = str(cur_pos + 1)
+            tasks[t.id] = t
+            
     tasks[task.id] = task
     _save_tasks(tasks)
     return task
@@ -71,7 +91,20 @@ def delete_task(task_id: str) -> bool:
     tasks = _load_tasks()
     if task_id not in tasks:
         return False
+        
+    task_to_delete = tasks[task_id]
+    content_type = task_to_delete.content_type
+    number = task_to_delete.number
+    deleted_pos = int(task_to_delete.problem_number) if task_to_delete.problem_number.isdigit() else 999
+    
     del tasks[task_id]
+    
+    for t in tasks.values():
+        if t.content_type == content_type and t.number == number:
+            cur_pos = int(t.problem_number) if t.problem_number.isdigit() else 999
+            if cur_pos > deleted_pos:
+                t.problem_number = str(cur_pos - 1)
+                
     _save_tasks(tasks)
     return True
 
@@ -82,7 +115,6 @@ def list_tasks() -> list[TaskRecord]:
 def get_tasks_by_number(number: str, content_type: str) -> list[TaskRecord]:
     tasks = list_tasks()
     return [t for t in tasks if t.number == number and t.content_type == content_type]
-
 
 def reorder_tasks(task_ids: list[str]) -> bool:
     tasks = _load_tasks()
@@ -96,3 +128,17 @@ def reorder_tasks(task_ids: list[str]) -> bool:
             new_tasks[tid] = task
     _save_tasks(new_tasks)
     return True
+
+def update_task(task_id: str, **kwargs) -> TaskRecord | None:
+    tasks = _load_tasks()
+    if task_id not in tasks:
+        return None
+    
+    task = tasks[task_id]
+    for k, v in kwargs.items():
+        if hasattr(task, k) and v is not None:
+            setattr(task, k, v)
+            
+    tasks[task_id] = task
+    _save_tasks(tasks)
+    return task
