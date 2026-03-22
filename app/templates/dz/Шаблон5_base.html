@@ -361,7 +361,7 @@
                 {% for row in range(1, 11) %}
                 <div class="task-matrix-row">
                     {% for col in range(1, current_cols + 1) %}
-                    <input type="text" class="task-input" id="answer_{{ i }}_{{ row }}_{{ col }}" data-task-id="{{ i }}" placeholder="">
+                    <input type="text" class="task-input" id="answer_{{ i }}_{{ row }}_{{ col }}" data-task-id="{{ i }}" placeholder="" autocomplete="off">
                     {% if not loop.last %}
                     <div class="task-input-divider"></div>
                     {% endif %}
