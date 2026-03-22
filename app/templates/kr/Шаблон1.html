@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}КР — Задание №{{ number }} — Study App{% endblock %}
+{% block title %}КР — №{{ number }} {{ desc }} — Study App{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -222,37 +222,7 @@
 {% block content %}
 <div class="task-container">
     <h1 style="margin-bottom: 24px; color: var(--color-graphite); font-weight: 800; font-size: 1.8rem;">
-        {% if number|string == '1' %}
-            №1 Графы и матрицы
-        {% elif number|string == '2' %}
-            №2 Таблицы истинности
-        {% elif number|string == '4' %}
-            №4 Условие Фано
-        {% elif number|string == '5' %}
-            №5 Алгоритмы исполнителей
-        {% elif number|string == '6' %}
-            №6 Черепаха
-        {% elif number|string == '7' %}
-            №7 Кодирование изображений и звука
-        {% elif number|string == '8' %}
-            №8 Комбинаторика
-        {% elif number|string == '11' %}
-            №11 Кодирование информации
-        {% elif number|string == '12' %}
-            №12 Исполнитель Редактор
-        {% elif number|string == '13' %}
-            №13 IP-адреса
-        {% elif number|string == '14' %}
-            №14 Системы счисления
-        {% elif number|string == '15' %}
-            №15 Отрезки, делимость и логика
-        {% elif number|string == '16' %}
-            №16 Рекурсивные алгоритмы
-        {% elif number|string == '23' %}
-            №23 Динамическое программирование
-        {% else %}
-            №{{ number }} Задание
-        {% endif %}
+        №{{ number }} {{ desc }}
     </h1>
 
     <div class="task-list" style="display: flex; flex-direction: column; gap: 24px;">

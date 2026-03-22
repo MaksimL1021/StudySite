@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}ДЗ — Задание №{{ number }} — Study App{% endblock %}
+{% block title %}ДЗ — №{{ number }} {{ desc }} — Study App{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -288,7 +288,9 @@
 {% block content %}
 <div class="task-container">
     {% if number|string == '19-21' %}
-        <h1 style="margin-bottom: 24px; color: var(--color-graphite); font-weight: 800; font-size: 1.8rem;">№19-21 Теория игр</h1>
+        <h1 style="margin-bottom: 24px; color: var(--color-graphite); font-weight: 800; font-size: 1.8rem;">
+        №{{ number }} {{ desc }}
+    </h1>
     {% endif %}
 
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">

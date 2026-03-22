@@ -14,6 +14,42 @@ from app.core.links_db import get_links
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
+descs = {
+    1: "Анализ информационных моделей",
+    2: "Таблицы истинности логических выражений",
+    3: "Поиск и сортировка в базах данных",
+    4: "Кодирование и декодирование данных. Условие Фано",
+    5: "Анализ алгоритмов для исполнителей",
+    6: "Циклические алгоритмы для Исполнителя",
+    7: "Кодирование графической и звуковой информации",
+    8: "Комбинаторика",
+    9: "Обработка числовой информации в электронных таблицах",
+    10: "Поиск слова в текстовом документе",
+    11: "Вычисление количества информации",
+    12: "Машина Тьюринга",
+    13: "IP адреса и маски",
+    14: "Позиционные системы счисления",
+    15: "Истинность логического выражения",
+    16: "Вычисление значения рекурсивной функции",
+    17: "Обработка целочисленных данных. Проверка делимости",
+    18: "Динамическое программирование в электронных таблицах",
+    19: "Теория игр",
+    22: "Многопоточные вычисления",
+    23: "Динамическое программирование (количество программ)",
+    24: "Обработка символьных строк",
+    25: "Обработка целочисленных данных. Поиск делителей",
+    26: "Обработка данных с помощью сортировки",
+    27: "Анализ данных"
+}
+
+def get_desc(num_str: str) -> str:
+    if num_str in ("19-21", "19", "20", "21"):
+        return "Теория игр"
+    try:
+        return descs.get(int(num_str), "Задание")
+    except ValueError:
+        return "Задание"
+
 
 
 # ── Home ──
@@ -59,14 +95,15 @@ async def page_numbers(request: Request):
         return RedirectResponse("/login", status_code=302)
 
     # Stub data — will come from DB later
+
     numbers = []
     for i in range(1, 28):
         if i in [20, 21]:
             continue
         if i == 19:
-            numbers.append({"number": "19-21", "description": "Задания №19-21"})
+            numbers.append({"number": "19-21", "description": "Теория игр"})
         else:
-            numbers.append({"number": str(i), "description": f"Задание №{i}"})
+            numbers.append({"number": str(i), "description": descs.get(i, '')})
     return templates.TemplateResponse("numbers.html", {"request": request, "user": user, "numbers": numbers})
 
 
@@ -79,7 +116,7 @@ async def page_number_detail(request: Request, number: str):
 
     return templates.TemplateResponse(
         "number_detail.html",
-        {"request": request, "user": user, "number": number},
+        {"request": request, "user": user, "number": number, "desc": get_desc(number)},
     )
 
 
@@ -99,7 +136,7 @@ async def page_content_type(request: Request, number: str, content_type: str):
     label = "КР" if content_type == "kr" else "ДЗ"
     return templates.TemplateResponse(
         template_name,
-        {"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": content_type},
+        {"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": content_type, "desc": get_desc(number)},
     )
 
 
