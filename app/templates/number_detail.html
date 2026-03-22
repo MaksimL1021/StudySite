@@ -1,10 +1,10 @@
 {# number_detail.html — Страница отдельного номера. Карточки КР и ДЗ для перехода. #}
 {% extends "base.html" %}
-{% block title %}Задание №{{ number }} — Study App{% endblock %}
+{% block title %}№{{ number }} {{ desc }} — Study App{% endblock %}
 
 {% block content %}
 <div style="text-align: center; padding: 80px 0;">
-    <h1 class="pill" style="font-size: 1.3rem; margin-bottom: 40px;">Задание №{{ number }}</h1>
+    <h1 class="pill" style="font-size: 1.3rem; margin-bottom: 40px;">№{{ number }} {{ desc }}</h1>
 
     <div style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap;">
         <a href="/numbers/{{ number }}/kr" class="card" style="width: 280px; text-align: center; text-decoration: none; ">

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}КР — Задание №{{ number }} — Study App{% endblock %}
+{% block title %}КР — №{{ number }} {{ desc }} — Study App{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -247,19 +247,7 @@
 {% block content %}
 <div class="task-container">
     <h1 style="margin-bottom: 24px; color: var(--color-graphite); font-weight: 800; font-size: 1.8rem;">
-        {% if number|string == '3' %}
-            №3 Базы данных
-        {% elif number|string == '9' %}
-            №9 Электронные таблицы
-        {% elif number|string == '10' %}
-            №10 Поиск слова в текстовом документе
-        {% elif number|string == '22' %}
-            №22 Многопроцессорные системы
-        {% elif number|string == '24' %}
-            №24 Обработка символьных строк
-        {% else %}
-            №{{ number }} Задание
-        {% endif %}
+        №{{ number }} {{ desc }}
     </h1>
 
     <div class="task-list" style="display: flex; flex-direction: column; gap: 24px;">
