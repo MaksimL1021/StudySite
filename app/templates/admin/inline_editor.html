@@ -177,7 +177,8 @@ body.edit-mode-active .task-card.add-task-card {
             
             <div class="modern-form-group-f" style="margin-bottom: 25px;">
                 <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Правильный ответ</label>
-                <input type="text" name="answer" style="width:100%;padding:10px 14px;border:2px solid #eee;border-radius:10px;" required />
+                <div id="inline-dynamic-answer-ui"></div>
+                <input type="hidden" name="answer" id="inline-task-answer" />
             </div>
             
             <button type="submit" style="background: var(--color-green); color: white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer;">
@@ -228,6 +229,222 @@ function disableDragAndDrop() {
         taskSortable.destroy();
         taskSortable = null;
     }
+}
+
+const templateOptions = [
+    {value: "1", text: "Шаблон 1 (Обычный текст)"},
+    {value: "2", text: "Шаблон 2 (+ Файл)"},
+    {value: "3", text: "Шаблон 3 (+ Изображение)"},
+    {value: "4", text: "Шаблон 4 (Особый 19-21)"},
+    {value: "5.1", text: "Шаблон 5.1 (Матрица 10х1)"},
+    {value: "5.2", text: "Шаблон 5.2 (Матрица 10х2)"},
+    {value: "5.3", text: "Шаблон 5.3 (Матрица 10х3)"},
+    {value: "5.4", text: "Шаблон 5.4 (Матрица 10х4)"},
+    {value: "6", text: "Шаблон 6"},
+    {value: "7", text: "Шаблон 7"}
+];
+
+function autoSelectTemplates(cType, currNum) {
+    const templateSelect = document.getElementById('inline-task-template-type')
+    templateSelect.innerHTML = '';
+
+    const mapDZ = {
+        "1": ["1"], "2": ["1"], "3": ["1"], "4": ["1"], "5": ["1"], "6": ["1"], "7": ["1"], "8": ["1"],
+        "9": ["2"], "10": ["2"], "11": ["1"], "12": ["1"], "13": ["1"], "14": ["1"], "15": ["1"], "16": ["1"],
+        "17": ["3"], "18": ["3"], "19": ["4"], "20": ["4"], "21": ["4"], "19-21": ["4"],
+        "22": ["1"], "23": ["1"], "24": ["1"],
+        "25": ["5.1", "5.2", "5.3", "5.4"],
+        "26": ["6"],
+        "27": ["7"]
+    };
+
+    let allowed = [];
+    if (cType && cType.toLowerCase().includes('dz')) {
+        allowed = mapDZ[currNum] || ["1"];
+    } else {
+        allowed = templateOptions.map(o => o.value);
+    }
+    
+    // Fallback: If not found, show all
+    if (allowed.length === 0) {
+        allowed = templateOptions.map(o => o.value);
+    }
+    
+    allowed.forEach(val => {
+        const optData = templateOptions.find(o => o.value === val);
+        if (optData) {
+            const opt = document.createElement('option');
+            opt.value = optData.value;
+            opt.textContent = optData.text;
+            templateSelect.appendChild(opt);
+        }
+    });
+
+    if (allowed.length === 1) {
+        templateSelect.style.pointerEvents = "none";
+        templateSelect.style.background = "#f1f4f2"; 
+    } else {
+        templateSelect.style.pointerEvents = "auto";
+        templateSelect.style.background = "#fff";
+    }
+
+    // Call dynamic answer rendering initially
+    if (templateSelect.options.length > 0) {
+        renderDynamicAnswerUI(templateSelect.value, 'inline-dynamic-answer-ui', 'inline-task-answer');
+    }
+    
+    // Bind change listener for dynamic updates
+    templateSelect.onchange = (e) => {
+        renderDynamicAnswerUI(e.target.value, 'inline-dynamic-answer-ui', 'inline-task-answer');
+    };
+}
+
+function renderDynamicAnswerUI(templateVal, uiContainerId, hiddenInputId, initialData = null) {
+    const container = document.getElementById(uiContainerId);
+    const hiddenInput = document.getElementById(hiddenInputId);
+    if (!container || !hiddenInput) return;
+    
+    let parsed = initialData || "";
+    try { 
+        if (typeof initialData === 'string' && initialData.trim().startsWith('[')) {
+            parsed = JSON.parse(initialData); 
+        }
+    } catch(e) {}
+    
+    const updateHidden = () => {
+        let res = "";
+        const inputs = Array.from(container.querySelectorAll('.ans-dynamic-input'));
+        
+        if (templateVal === '1' || templateVal === '2') {
+            res = inputs[0] ? inputs[0].value.trim() : "";
+        } else if (templateVal === '3') {
+            res = JSON.stringify([inputs[0]?.value.trim() || "", inputs[1]?.value.trim() || ""]);
+        } else if (templateVal === '4') {
+            const arr = [ [], [], [] ];
+            inputs.forEach(inp => {
+                const g = parseInt(inp.dataset.group);
+                if(!isNaN(g)) arr[g].push(inp.value.trim());
+            });
+            res = JSON.stringify(arr);
+        } else if (templateVal.startsWith('5.')) {
+            const cols = parseInt(templateVal.split('.')[1] || "1");
+            let arr = Array.from({length: 10}, () => []);
+            inputs.forEach(inp => {
+                const r = parseInt(inp.dataset.row);
+                if(!isNaN(r)) arr[r].push(inp.value.trim());
+            });
+            // Всегда сохраняем 10 строк (могут быть пустые)
+            res = JSON.stringify(arr);
+        } else if (templateVal === '6') {
+            res = JSON.stringify([inputs[0]?.value.trim() || "", inputs[1]?.value.trim() || ""]);
+        } else if (templateVal === '7') {
+            const arr = [ [], [] ];
+            inputs.forEach(inp => {
+                const g = parseInt(inp.dataset.group);
+                if(!isNaN(g)) arr[g].push(inp.value.trim());
+            });
+            res = JSON.stringify(arr);
+        }
+        hiddenInput.value = res;
+    };
+    
+    let html = '';
+    const defInput = (val, r, c, extra='', customStyle=null) => {
+        const defaultStyle = "width:100%;padding:10px;border:2px solid #eee;border-radius:10px;box-sizing:border-box;";
+        const st = customStyle || defaultStyle;
+        return `<input type="text" class="ans-dynamic-input" value="${val}" data-2d-row="${r}" data-2d-col="${c}" style="${st}" ${extra}>`;
+    };
+    
+    if (templateVal === '1' || templateVal === '2') {
+        const v = typeof parsed === 'string' ? parsed : '';
+        html = defInput(v.replace(/"/g, '&quot;'), 0, 0, 'placeholder="Ваш ответ" required');
+    } else if (templateVal === '3') {
+        const v1 = Array.isArray(parsed) ? (parsed[0] || '') : '';
+        const v2 = Array.isArray(parsed) ? (parsed[1] || '') : '';
+        html = `<div style="display:flex;gap:10px;">${defInput(v1, 0, 0, 'placeholder="Значение 1" required')}${defInput(v2, 0, 1, 'placeholder="Значение 2" required')}</div>`;
+    } else if (templateVal === '4') {
+        for(let i=0; i<3; i++) {
+            const rowArr = Array.isArray(parsed) && Array.isArray(parsed[i]) ? parsed[i] : [];
+            const v1 = rowArr[0] || '';
+            const v2 = rowArr[1] || '';
+            html += `<div style="margin-bottom:6px;font-weight:600;font-size:0.9rem;color:#555;">№ ${19+i}</div>
+                     <div style="display:flex;gap:10px;margin-bottom:12px;">
+                        ${defInput(v1, i, 0, `data-group="${i}" placeholder="Значение 1" required`)}
+                        ${defInput(v2, i, 1, `data-group="${i}" placeholder="Значение 2" required`)}
+                     </div>`;
+        }
+    } else if (templateVal.startsWith('5.')) {
+        const cols = parseInt(templateVal.split('.')[1] || "1");
+        html += `<div style="max-height:300px;overflow-y:auto;border:2px solid #eee;border-radius:10px;padding:5px;"><table style="width:100%; border-collapse: separate; border-spacing: 4px;">`;
+        for(let r=0; r<10; r++) {
+            html += `<tr><td style="width: 30px; text-align: center; color: #777; font-weight:bold; font-size:0.9rem;">${r+1}</td>`;
+            const rowArr = Array.isArray(parsed) && Array.isArray(parsed[r]) ? parsed[r] : [];
+            for(let c=0; c<cols; c++) {
+                const v = rowArr[c] || '';
+                html += `<td>${defInput(v, r, c, `data-row="${r}" data-col="${c}"`, "width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;text-align:center;box-sizing:border-box;")}</td>`;
+            }
+            html += `</tr>`;
+        }
+        html += `</table></div>`;
+    } else if (templateVal === '6') {
+        const v1 = Array.isArray(parsed) ? (parsed[0] || '') : '';
+        const v2 = Array.isArray(parsed) ? (parsed[1] || '') : '';
+        html = `<div style="display:flex;flex-direction:column;gap:10px;">
+                    ${defInput(v1, 0, 0, 'placeholder="Строка 1" required')}
+                    ${defInput(v2, 1, 0, 'placeholder="Строка 2" required')}
+                </div>`;
+    } else if (templateVal === '7') {
+        for(let i=0; i<2; i++) {
+            const rowArr = Array.isArray(parsed) && Array.isArray(parsed[i]) ? parsed[i] : [];
+            const v1 = rowArr[0] || '';
+            const v2 = rowArr[1] || '';
+            html += `<div style="margin-bottom:6px;font-weight:600;font-size:0.9rem;color:#555;">Матрица ${i+1}</div>
+                     <div style="display:flex;gap:10px;margin-bottom:12px;">
+                        ${defInput(v1, i, 0, `data-group="${i}" placeholder="Значение 1" required`)}
+                        ${defInput(v2, i, 1, `data-group="${i}" placeholder="Значение 2" required`)}
+                     </div>`;
+        }
+    }
+    
+    container.innerHTML = html;
+    
+    const inps = container.querySelectorAll('.ans-dynamic-input');
+    inps.forEach(inp => {
+        inp.addEventListener('input', updateHidden);
+        inp.addEventListener('paste', (e) => {
+            const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+            if (!pastedText) return;
+            
+            if (!pastedText.includes('\n') && !pastedText.includes('\t') && !pastedText.includes(' ')) return;
+            if (templateVal === '1' || templateVal === '2') return;
+            
+            e.preventDefault();
+            const startRow = parseInt(e.target.getAttribute('data-2d-row'));
+            const startCol = parseInt(e.target.getAttribute('data-2d-col'));
+            if (isNaN(startRow) || isNaN(startCol)) {
+                e.target.value = pastedText;
+                updateHidden();
+                return;
+            }
+
+            const rows = pastedText.trim().split(/\r?\n/);
+            rows.forEach((rowStr, rIdx) => {
+                let cols = rowStr.split('\t');
+                if (cols.length === 1 && rowStr.includes(' ')) {
+                    cols = rowStr.trim().split(/\s+/);
+                }
+                cols.forEach((cellVal, cIdx) => {
+                    const targetInput = container.querySelector(`.ans-dynamic-input[data-2d-row="${startRow + rIdx}"][data-2d-col="${startCol + cIdx}"]`);
+                    if (targetInput) {
+                        targetInput.value = cellVal;
+                    }
+                });
+            });
+            updateHidden();
+        });
+    });
+    
+    updateHidden();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -323,6 +540,7 @@ const deleteBtn = document.createElement('button');
 
         document.getElementById('inline-task-content-type').value = cType;
         document.getElementById('inline-task-number').value = currNum;
+        autoSelectTemplates(cType, currNum);
         
         document.getElementById('inlineAdminModal').classList.add('active');
     });
@@ -383,7 +601,9 @@ function closeInlineAdminModal() {
             
             <div class="form-group">
                 <label>Ответ</label>
-                <input type="text" id="editTaskAnswer" name="answer">
+                <!-- For edit mode, we might need to know the template type, but it should be known by the time edit is opened -->
+                <div id="edit-dynamic-answer-ui"></div>
+                <input type="hidden" id="editTaskAnswer" name="answer">
             </div>
             
             <div class="form-actions">

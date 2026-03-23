@@ -1,0 +1,154 @@
+diff --git a/app/templates/admin/inline_editor.html b/app/templates/admin/inline
+--- a/app/templates/admin/inline_editor.html
++++ b/app/templates/admin/inline_editor.html
+@@ -177,7 +177,8 @@ body.edit-mode-active .task-card.add-task-card {
+             
+             <div class="modern-form-group-f" style="margin-bottom: 25px;">
+                 <label style="font-weight:600;font-size:0.9rem;margin-bottom:6p
+ 14px;border:2px solid #eee;border-radius:10px;" required />                    +                <textarea id="inline-task-answer" name="raw_answer" rows="3" st
+             
+             <button type="submit" style="background: var(--color-green); color:
+ white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer;">                               @@ -230,6 +231,74 @@ function disableDragAndDrop() {
+     }
+ }
+ 
++const templateOptions = [
++    {value: "1", text: "Шаблон 1 (Обычный текст)"},
++    {value: "2", text: "Шаблон 2 (+ Файл)"},
++    {value: "3", text: "Шаблон 3 (+ Изображение)"},
++    {value: "4", text: "Шаблон 4 (Особый 19-21)"},
++    {value: "5.1", text: "Шаблон 5.1 (Матрица 10х1)"},
++    {value: "5.2", text: "Шаблон 5.2 (Матрица 10х2)"},
++    {value: "5.3", text: "Шаблон 5.3 (Матрица 10х3)"},
++    {value: "5.4", text: "Шаблон 5.4 (Матрица 10х4)"},
++    {value: "6", text: "Шаблон 6"},
++    {value: "7", text: "Шаблон 7"}
++];
++
++function autoSelectTemplates(cType, currNum) {
++    const templateSelect = document.getElementById('inline-task-template-type')
++    templateSelect.innerHTML = '';
++
++    const mapDZ = {
++        "1": ["1"], "2": ["1"], "4": ["1"], "5": ["1"], "6": ["1"], "7": ["1"],
+ "8": ["1"],                                                                    +        "11": ["1"], "12": ["1"], "13": ["1"], "14": ["1"], "15": ["1"], "16": 
++        "17": ["3"], "18": ["3"],
++        "19-21": ["4"],
++        "25": ["5.1", "5.2", "5.3", "5.4"],
++        "26": ["6"],
++        "27": ["7"]
++    };
++
++    const mapKR = {
++        "1": ["1"], "2": ["1"], "4": ["1"], "5": ["1"], "6": ["1"], "7": ["1"],
+ "8": ["1"],                                                                    +        "11": ["1"], "12": ["1"], "13": ["1"], "14": ["1"], "15": ["1"], "16": 
++    };
++
++    let allowed = [];
++    if (cType && cType.toLowerCase().includes('dz')) {
++        allowed = mapDZ[currNum] || [];
++    } else {
++        // Fallback for KR logic or unknown
++        allowed = mapKR[currNum] || [];
++    }
++    
++    // Fallback: If not found, show all
++    if (allowed.length === 0) {
++        allowed = templateOptions.map(o => o.value);
++    }
++    
++    allowed.forEach(val => {
++        const optData = templateOptions.find(o => o.value === val);
++        if (optData) {
++            const opt = document.createElement('option');
++            opt.value = optData.value;
++            opt.textContent = optData.text;
++            templateSelect.appendChild(opt);
++        }
++    });
++
++    if (allowed.length === 1) {
++        templateSelect.style.pointerEvents = "none";
++        templateSelect.style.background = "#f1f4f2"; 
++    } else {
++        templateSelect.style.pointerEvents = "auto";
++        templateSelect.style.background = "#fff";
++    }
++}
++
+ document.addEventListener('DOMContentLoaded', () => {
+     const taskList = document.querySelector('.task-list');
+     
+@@ -323,6 +392,7 @@ const deleteBtn = document.createElement('button');
+ 
+         document.getElementById('inline-task-content-type').value = cType;
+         document.getElementById('inline-task-number').value = currNum;
++        autoSelectTemplates(cType, currNum);
+         
+         document.getElementById('inlineAdminModal').classList.add('active');
+     });
+@@ -334,6 +404,15 @@ const deleteBtn = document.createElement('button');
+         btn.disabled = true;
+         btn.innerText = 'Сохранение...';
+ 
++        // Парсинг ответа
++        const rawAns = document.getElementById('inline-task-answer').value || "
++        if (cType === 'dz' || cType.includes('dz')) {
++            const templateType = document.getElementById('inline-task-template-
++        }
++        document.getElementById('inline-task-answer-hidden').value = finalAnswe
+         const formData = new FormData(form);
+         const position = parseInt(document.getElementById('inline-task-problem-
+@@ -365,6 +444,30 @@ const deleteBtn = document.createElement('button');
+ 
+ });
+ 
++function formatAnswerDz(rawText, activeTemplateType) {
++    if (!rawText.trim()) return "";
++    try { JSON.parse(rawText); return rawText; } catch(e) {}
++    
++    const lines = rawText.trim().split('\n').map(l => l.trim()).filter(l => l !
++    
++    // Если передан шаблон 5 (матрица) - всегда один двумерный массив
++    if (activeTemplateType && activeTemplateType.startsWith('5.')) {
++        const matrix = lines.map(line => line.split(/\s+/));
++        return JSON.stringify(matrix);
++    }
++    
++    // Если передан шаблон 4 (Особый 19-21) - сохраняем строго как массив строк
++    if (activeTemplateType === '4') {
++        const answersList = lines; // просто массив строк-ответов: ["ответ1", "
++    }
++    
++    // Обычные шаблоны 1, 2, 3, 6, 7 (или fallback) - просто строка
++    return lines[0]; // берем первую строку, если ввели несколько
++}
++
+ function closeInlineAdminModal() {
+     document.getElementById('inlineAdminModal').classList.remove('active');
+ }
+@@ -383,7 +486,8 @@ function closeInlineAdminModal() {
+             
+             <div class="form-group">
+                 <label>Ответ</label>
+-                <input type="text" id="editTaskAnswer" name="answer">
++                <textarea id="editTaskAnswer" name="raw_answer" rows="3" style=
+             </div>
+             
+             <div class="form-actions">
+@@ -404,6 +508,18 @@ function closeEditTaskModal() {
+ 
+ document.getElementById('editTaskForm').addEventListener('submit', async (e) =>
+ {                                                                                   e.preventDefault();
++    
++    // Парсинг ответа
++    const rawAns = document.getElementById('editTaskAnswer').value || "";
++    const contentPathStr = window.location.pathname.toLowerCase();
++    let finalAnswer = rawAns;
++    if (contentPathStr.includes('/dz') || document.body.dataset.pageType === 'd
++        finalAnswer = formatAnswerDz(rawAns, templateType); // Для редактирован
++    document.getElementById('editTaskAnswerHidden').value = finalAnswer;
++
+     const formData = new FormData(e.target);
+     const taskId = document.getElementById('editTaskId').value;
+     
