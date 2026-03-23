@@ -37,6 +37,8 @@
         border: 1px solid #EAEAEA;
         overflow: hidden;
         scroll-margin-top: 100px; /* Отступ сверху при скролле к элементу (чтобы шапка не перекрывала) */
+        position: relative;
+        z-index: 10;
     }
     
     .task-card__section-header {
@@ -71,6 +73,8 @@
         flex-wrap: wrap;
         gap: 16px;
         padding: 20px 24px;
+        position: relative;
+        z-index: 2;
     }
     
     .task-icon-btn {
@@ -278,7 +282,7 @@
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
     {% for task in tasks %}
     {% set i = loop.index %}
-    <div class="task-card" data-real-id="{{ task.id }}" id="task_card_{{ i }}" data-task-id="{{ i }}">
+    <div class="task-card" data-real-id="{{ task.id }}" id="task_card_{{ i }}" data-task-id="{{ i }}" data-answer="{{ task.answer }}">
         <div class="task-card__section-header" style="display: flex; align-items: center;">
 
             {% if user.role == 'admin' %}
@@ -360,7 +364,21 @@ function checkTestAnswer(taskId, part) {
     }
     
     // Проверка логики
-    const isCorrect = (val === '123'); // Заглушка
+    let isCorrect = false;
+    const card = document.getElementById('task_card_' + taskId);
+    if (card) {
+        const rawAns = card.getAttribute('data-answer');
+        if (rawAns) {
+            try {
+                const parsed = JSON.parse(rawAns);
+                if (Array.isArray(parsed)) {
+                    isCorrect = (val === (parsed[part - 1] || ''));
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+    }
     
     statusDiv.style.display = 'flex';
     if (isCorrect) {
@@ -433,6 +451,36 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (statusDiv) {
                         statusDiv.className = 'task-status';
                         statusDiv.style.display = 'none';
+                    }
+                }
+            });
+
+            // Вставка скопированного ответа
+            input.addEventListener('paste', (e) => {
+                const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+                if (!pastedText) return;
+                
+                const values = pastedText.trim().split(/\n|\s+/);
+                if (values.length <= 1) return; // если одно значение, пусть вставляется по умолчанию
+                
+                e.preventDefault();
+                
+                let vIndex = 0;
+                for (let j = index; j < inputs.length; j++) {
+                    if (vIndex < values.length) {
+                        inputs[j].value = values[vIndex];
+                        vIndex++;
+                    }
+                }
+                
+                const taskId = input.getAttribute('data-task-id');
+                if (taskId) {
+                    for (let p of [1, 2]) {
+                        const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + p);
+                        if (statusDiv) {
+                            statusDiv.className = 'task-status';
+                            statusDiv.style.display = 'none';
+                        }
                     }
                 }
             });

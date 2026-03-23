@@ -326,7 +326,7 @@
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
     {% for task in tasks %}
     {% set i = loop.index %}
-    <div class="task-card" data-real-id="{{ task.id }}" id="task_card_{{ i }}" data-task-id="{{ i }}">
+    <div class="task-card" data-real-id="{{ task.id }}" id="task_card_{{ i }}" data-task-id="{{ i }}" data-answer="{{ task.answer }}">
         <div class="task-card__section-header" style="display: flex; align-items: center;">
 
             {% if user.role == 'admin' %}
@@ -434,7 +434,24 @@ function checkTestAnswer(taskId, part) {
     }
     
     // Проверка логики
-    const isCorrect = (val1 === '123' && val2 === '123');
+    let isCorrect = false;
+    const card = document.getElementById('task_card_' + taskId);
+    if (card) {
+        const rawAns = card.getAttribute('data-answer');
+        if (rawAns) {
+            try {
+                const parsed = JSON.parse(rawAns);
+                const idx = part === 'A' ? 0 : 1;
+                if (Array.isArray(parsed) && Array.isArray(parsed[idx])) {
+                    const c1 = parsed[idx][0] || '';
+                    const c2 = parsed[idx][1] || '';
+                    isCorrect = (val1 === c1 && val2 === c2);
+                }
+            } catch(e) {
+                console.error(e);
+            }
+        }
+    }
     
     if (isCorrect) {
         statusDiv.className = 'task-status ok';
@@ -504,6 +521,33 @@ document.addEventListener('DOMContentLoaded', () => {
                     const part = input.id.includes('_a') ? 'A' : 'B';
                     const statusDiv = document.getElementById('task_status_msg_' + part + '_' + taskId);
                     if (statusDiv) statusDiv.className = 'task-status';
+                }
+            });
+
+            // Вставка скопированного ответа
+            input.addEventListener('paste', (e) => {
+                const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+                if (!pastedText) return;
+                
+                const values = pastedText.trim().split(/\s+/);
+                if (values.length <= 1) return; // если одно значение, пусть вставляется по умолчанию
+                
+                e.preventDefault();
+                
+                let vIndex = 0;
+                for (let j = index; j < inputs.length; j++) {
+                    if (vIndex < values.length) {
+                        inputs[j].value = values[vIndex];
+                        vIndex++;
+                    }
+                }
+                
+                const taskId = input.getAttribute('data-task-id');
+                if (taskId) {
+                    for (let p of ['A', 'B']) {
+                        const statusDiv = document.getElementById('task_status_msg_' + p + '_' + taskId);
+                        if (statusDiv) statusDiv.className = 'task-status';
+                    }
                 }
             });
         });

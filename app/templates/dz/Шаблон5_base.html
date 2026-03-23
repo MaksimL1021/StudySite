@@ -353,7 +353,7 @@
         <div class="task-card__footer" style="flex-direction: column; align-items: stretch;">
             
             {% set current_cols = (task.template_type|string).split('.')[1]|int if (task.template_type|string).startswith('5.') else (matrix_columns|default(2)) %}
-            <div class="task-matrix-wrapper" data-cols="{{ current_cols }}" data-task-wrapper-id="{{ i }}">
+            <div class="task-matrix-wrapper" data-cols="{{ current_cols }}" data-task-wrapper-id="{{ i }}" data-answer="{{ task.answer }}">
                 {% for row in range(1, 11) %}
                 <div class="task-matrix-row">
                     {% for col in range(1, current_cols + 1) %}
@@ -400,21 +400,29 @@ function clearMatrix(taskId) {
 
 function checkTestAnswer(taskId) {
     const statusDiv = document.getElementById('task_status_msg_' + taskId);
+    const wrapper = document.querySelector(`.task-matrix-wrapper[data-task-wrapper-id="${taskId}"]`);
     let allEmpty = true;
-    let isCorrect = true;
+    let isCorrect = false;
     const cols = getColsForTask(taskId);
     
+    let enteredMatrix = [];
     // Проверяем 10 строк
     for (let r = 1; r <= 10; r++) {
+        let rowData = [];
+        let rowEmpty = true;
         for (let c = 1; c <= cols; c++) {
             const el = document.getElementById(`answer_${taskId}_${r}_${c}`);
+            let val = "";
             if (el) {
-                const val = el.value.trim();
+                val = el.value.trim();
                 if (val !== '') {
                     allEmpty = false;
+                    rowEmpty = false;
                 }
             }
+            rowData.push(val);
         }
+        enteredMatrix.push(rowData);
     }
     
     if (allEmpty) {
@@ -424,6 +432,36 @@ function checkTestAnswer(taskId) {
             Введите ответ
         `;
         return;
+    }
+    
+    if (wrapper) {
+        const rawAns = wrapper.getAttribute('data-answer');
+        if (rawAns) {
+            let correctAns;
+            try {
+                correctAns = JSON.parse(rawAns);
+                if (!Array.isArray(correctAns)) {
+                    throw new Error("Not an array");
+                }
+            } catch(e) {
+                const lines = rawAns.trim().split('\n').map(l => l.trim()).filter(l => l !== '');
+                correctAns = lines.map(line => line.split(/\s+/));
+            }
+            
+            const normalizeMatrix = (matrix) => {
+                let lastNonEmptyRow = -1;
+                for (let i = 0; i < matrix.length; i++) {
+                    if (matrix[i].some(cell => cell.trim() !== '')) {
+                        lastNonEmptyRow = i;
+                    }
+                }
+                if (lastNonEmptyRow === -1) return [];
+                return matrix.slice(0, lastNonEmptyRow + 1).map(row => row.map(c => c.trim()));
+            };
+            const normEntered = normalizeMatrix(enteredMatrix);
+            const normCorrect = normalizeMatrix(correctAns);
+            isCorrect = JSON.stringify(normEntered) === JSON.stringify(normCorrect);
+        }
     }
     
     if (isCorrect) {
