@@ -18,6 +18,7 @@ class TaskRecord:
     answer: str = ""
     image_filename: str | None = None
     file_filename: str | None = None
+    file_b_filename: str | None = None
     created_at: str = field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     created_by: str = ""
 
@@ -48,6 +49,7 @@ def create_task(
     answer: str,
     image_filename: str | None = None,
     file_filename: str | None = None,
+    file_b_filename: str | None = None,
     created_by: str = "",
     problem_number: str = ""
 ) -> TaskRecord:
@@ -74,6 +76,7 @@ def create_task(
         answer=answer,
         image_filename=image_filename,
         file_filename=file_filename,
+        file_b_filename=file_b_filename,
         created_by=created_by
     )
     

@@ -351,11 +351,6 @@
                 <img src="/static/uploads/{{ task.image_filename }}" alt="Изображение к заданию" style="max-width: 100%; border-radius: 8px;">
             </div>
             {% endif %}
-            {% if task.file_filename %}
-            <div style="margin-top: 15px;">
-                <a href="/static/uploads/{{ task.file_filename }}" download class="btn btn--outline btn--small">Скачать прикрепленный файл</a>
-            </div>
-            {% endif %}
         </div>
 
         <div class="task-card__footer" style="display: block;">
@@ -371,12 +366,14 @@
                         </div>
                     </div>
                     <div class="part-row" style="flex-wrap: wrap;">
-                        <button class="task-icon-btn" title="Скачать файл А">
+                        {% if task.file_filename %}
+                        <a href="/static/uploads/{{ task.file_filename }}" download class="task-icon-btn" title="Скачать файл А" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:inherit;">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
                                 <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
                             </svg>
-                        </button>
+                        </a>
+                        {% endif %}
                         <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'A')">Ответить</button>
                         <div class="task-status" id="task_status_msg_A_{{ i }}"></div>
                     </div>
@@ -393,12 +390,14 @@
                         </div>
                     </div>
                     <div class="part-row" style="flex-wrap: wrap;">
-                        <button class="task-icon-btn" title="Скачать файл Б">
+                        {% if task.file_b_filename %}
+                        <a href="/static/uploads/{{ task.file_b_filename }}" download class="task-icon-btn" title="Скачать файл Б" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:inherit;">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
                                 <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
                             </svg>
-                        </button>
+                        </a>
+                        {% endif %}
                         <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'B')">Ответить</button>
                         <div class="task-status" id="task_status_msg_B_{{ i }}"></div>
                     </div>
