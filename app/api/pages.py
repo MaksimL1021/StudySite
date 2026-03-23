@@ -101,9 +101,9 @@ async def page_numbers(request: Request):
         if i in [20, 21]:
             continue
         if i == 19:
-            numbers.append({"number": "19-21", "description": "Теория игр"})
+            numbers.append({"number": "19-21", "description": get_desc("19-21")})
         else:
-            numbers.append({"number": str(i), "description": descs.get(i, '')})
+            numbers.append({"number": str(i), "description": get_desc(str(i))})
     return templates.TemplateResponse("numbers.html", {"request": request, "user": user, "numbers": numbers})
 
 
