@@ -177,7 +177,7 @@ body.edit-mode-active .task-card.add-task-card {
             
             <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
                 <div class="modern-form-group-f" id="inline-image-group" style="flex:1; display:none;">
-                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Фотография (обязательно)</label>
+                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Фотография</label>
                     <input type="file" id="inline-task-image" name="image" accept="image/*" style="width:100%;">
                 </div>
                 <div class="modern-form-group-f" id="file_a_group" style="flex:1;">
@@ -282,6 +282,35 @@ const templateOptions = [
     {value: "7", text: "Шаблон 7"}
 ];
 
+function updateFileRequirements(templateValue) {
+    const reqTemplates = ['2', '3', '6', '7'];
+    const isFileRequired = reqTemplates.includes(templateValue);
+    const currNum = document.getElementById('inline-task-number') ? document.getElementById('inline-task-number').value : '';
+    const fileAGroup = document.getElementById('file_a_group');
+    const fileBGroup = document.getElementById('file_b_group');
+
+    // Для 27 номера (шаблон 7) — два файла, оба обязательны
+    if (currNum === '27') {
+        fileAGroup.style.display = 'block';
+        fileAGroup.querySelector('label').innerText = 'Файл А';
+        fileAGroup.querySelector('input').required = true;
+        fileBGroup.style.display = 'block';
+        fileBGroup.querySelector('label').innerText = 'Файл Б';
+        fileBGroup.querySelector('input').required = true;
+    } else if (isFileRequired) {
+        fileAGroup.style.display = 'block';
+        fileAGroup.querySelector('label').innerText = 'Файл';
+        fileAGroup.querySelector('input').required = true;
+        fileBGroup.style.display = 'none';
+        fileBGroup.querySelector('input').required = false;
+    } else {
+        fileAGroup.style.display = 'none';
+        fileAGroup.querySelector('input').required = false;
+        fileBGroup.style.display = 'none';
+        fileBGroup.querySelector('input').required = false;
+    }
+}
+
 function autoSelectTemplates(cType, currNum) {
     const templateSelect = document.getElementById('inline-task-template-type')
     templateSelect.innerHTML = '';
@@ -330,33 +359,6 @@ function autoSelectTemplates(cType, currNum) {
     // Call dynamic answer rendering initially
     if (templateSelect.options.length > 0) {
         renderDynamicAnswerUI(templateSelect.value, 'inline-dynamic-answer-ui', 'inline-task-answer');
-    }
-    
-    function updateFileRequirements(templateValue) {
-        const reqTemplates = ['2', '3', '6', '7'];
-        const isFileRequired = reqTemplates.includes(templateValue);
-        const currNum = document.getElementById('inline-task-number') ? document.getElementById('inline-task-number').value : '';
-        const fileAGroup = document.getElementById('file_a_group');
-        const fileBGroup = document.getElementById('file_b_group');
-
-        if (currNum === '27') {
-            fileAGroup.querySelector('label').innerText = 'Файл А (обязательно)';
-            fileAGroup.querySelector('input').required = true;
-            fileBGroup.style.display = 'block';
-            fileBGroup.querySelector('label').innerText = 'Файл Б (обязательно)';
-            fileBGroup.querySelector('input').required = true;
-        } else {
-            fileBGroup.style.display = 'none';
-            fileBGroup.querySelector('input').required = false;
-            
-            if (isFileRequired) {
-                fileAGroup.querySelector('label').innerText = 'Файл (обязательно)';
-                fileAGroup.querySelector('input').required = true;
-            } else {
-                fileAGroup.querySelector('label').innerText = 'Файл (опционально)';
-                fileAGroup.querySelector('input').required = false;
-            }
-        }
     }
 
     // Bind change listener for dynamic updates
@@ -608,34 +610,10 @@ const deleteBtn = document.createElement('button');
         document.getElementById('inline-task-content-type').value = cType;
         document.getElementById('inline-task-number').value = currNum;
         autoSelectTemplates(cType, currNum);
-        
+        // Гарантируем вызов updateFileRequirements для первого выбранного шаблона
         const templateInput = document.getElementById('inline-task-template-type');
-        const currentTemplate = templateInput ? templateInput.value : '';
-        const requiredTemplates = ['2', '3', '6', '7'];
-        const isFileRequired = requiredTemplates.includes(currentTemplate);
-
-        const fileAGroup = document.getElementById('file_a_group');
-        const fileBGroup = document.getElementById('file_b_group');
-
-        if (currNum === '27') {
-            fileAGroup.querySelector('label').innerText = 'Файл А (обязательно)';
-            fileAGroup.querySelector('input').required = true;
-            
-            fileBGroup.style.display = 'block';
-            fileBGroup.querySelector('input').value = '';
-            fileBGroup.querySelector('label').innerText = 'Файл Б (обязательно)';
-            fileBGroup.querySelector('input').required = true;
-        } else {
-            fileBGroup.style.display = 'none';
-            fileBGroup.querySelector('input').required = false;
-            
-            if (isFileRequired) {
-                fileAGroup.querySelector('label').innerText = 'Файл (обязательно)';
-                fileAGroup.querySelector('input').required = true;
-            } else {
-                fileAGroup.querySelector('label').innerText = 'Файл (опционально)';
-                fileAGroup.querySelector('input').required = false;
-            }
+        if (templateInput) {
+            updateFileRequirements(templateInput.value);
         }
 
         document.getElementById('inlineAdminModal').classList.add('active');
