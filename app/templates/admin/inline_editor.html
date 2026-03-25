@@ -288,26 +288,47 @@ function updateFileRequirements(templateValue) {
     const currNum = document.getElementById('inline-task-number') ? document.getElementById('inline-task-number').value : '';
     const fileAGroup = document.getElementById('file_a_group');
     const fileBGroup = document.getElementById('file_b_group');
+    const fileAInput = fileAGroup ? fileAGroup.querySelector('input') : null;
+    const fileBInput = fileBGroup ? fileBGroup.querySelector('input') : null;
 
     // Для 27 номера (шаблон 7) — два файла, оба обязательны
     if (currNum === '27') {
         fileAGroup.style.display = 'block';
         fileAGroup.querySelector('label').innerText = 'Файл А';
-        fileAGroup.querySelector('input').required = true;
+        if (fileAInput) {
+            fileAInput.required = true;
+        }
         fileBGroup.style.display = 'block';
         fileBGroup.querySelector('label').innerText = 'Файл Б';
-        fileBGroup.querySelector('input').required = true;
+        if (fileBInput) {
+            fileBInput.required = true;
+        }
     } else if (isFileRequired) {
         fileAGroup.style.display = 'block';
         fileAGroup.querySelector('label').innerText = 'Файл';
-        fileAGroup.querySelector('input').required = true;
+        if (fileAInput) {
+            fileAInput.required = true;
+        }
         fileBGroup.style.display = 'none';
-        fileBGroup.querySelector('input').required = false;
+        if (fileBInput) {
+            fileBInput.required = false;
+            // При скрытии поля сбрасываем выбранный файл,
+            // чтобы он не попал в FormData.
+            fileBInput.value = '';
+        }
     } else {
-        fileAGroup.style.display = 'block';
-        fileAGroup.querySelector('input').required = false;
+        fileAGroup.style.display = 'none';
+        if (fileAInput) {
+            fileAInput.required = false;
+            // При скрытии поля сбрасываем выбранный файл.
+            fileAInput.value = '';
+        }
         fileBGroup.style.display = 'none';
-        fileBGroup.querySelector('input').required = false;
+        if (fileBInput) {
+            fileBInput.required = false;
+            // При скрытии поля сбрасываем выбранный файл.
+            fileBInput.value = '';
+        }
     }
 }
 
