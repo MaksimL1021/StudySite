@@ -297,9 +297,9 @@
                 </svg>
             </button>
         
-            <button class="show-answer-btn" id="toggle_btn_{{ i }}" onclick="toggleAnswer({ i })">Показать ответ</button>
+            <button class="show-answer-btn" id="toggle_btn_{{ i }}" onclick="toggleAnswer({{ i }})">Показать ответ</button>
             <div class="task-answer-box" id="answer_box_{{ i }}">
-                123 123
+                {{ task.answer }}
             </div>
         </div>
 

@@ -318,7 +318,7 @@
     <div class="task-list" style="display: flex; flex-direction: column; gap: 32px;">
     {% for task in tasks %}
     {% set i = loop.index %}
-    <div class="task-card" data-real-id="{{ task.id }}" id="task_card_{{ i }}" data-task-id="{{ i }}">
+    <div class="task-card" data-real-id="{{ task.id }}" id="task_card_{{ i }}" data-task-id="{{ i }}" data-answer="{{ task.answer }}">
         <div class="task-card__section-header" style="display: flex; align-items: center;">
 
             {% if user.role == 'admin' %}

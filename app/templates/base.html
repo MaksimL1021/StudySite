@@ -130,6 +130,276 @@
             }
         });
     </script>
+    <div id="finishModal" class="modal-overlay">
+        <div class="modal-content" style="text-align: center;">
+            <h3 style="margin-bottom: 20px; font-size: 1.4rem; font-weight: 800; color: var(--color-graphite); line-height: 1.3;">Вы уверены, что хотите завершить?</h3>
+            <div style="display: flex; flex-wrap: nowrap; gap: 15px; justify-content: center; margin-top: 30px;">
+                <button class="btn btn--outline" style="white-space: nowrap; padding: 12px 24px;" onclick="closeFinishModal()">Я передумал</button>
+                <button class="btn" style="background-color: var(--color-green); color: white; white-space: nowrap; padding: 12px 24px;" onclick="confirmFinish()">Все равно завершаю</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(24, 35, 29, 0.4);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+    }
+    .modal-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+    .modal-content {
+        background: var(--color-white);
+        padding: 30px;
+        border-radius: 20px;
+        width: max-content;
+        max-width: 90%;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        transform: translateY(20px);
+        transition: transform 0.3s ease;
+    }
+    .modal-overlay.active .modal-content {
+        transform: translateY(0);
+    }
+    </style>
+
+    <script>
+        window.dzSessionStartTime = Date.now();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const finishBtns = document.querySelectorAll('.finish-btn');
+            finishBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const modal = document.getElementById('finishModal');
+                    if (modal) {
+                        modal.classList.add('active');
+                    }
+                });
+            });
+        });
+
+        function closeFinishModal() {
+            const modal = document.getElementById('finishModal');
+            if (modal) {
+                modal.classList.remove('active');
+            }
+        }
+
+        function formatTimeMs(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const s = totalSeconds % 60;
+            let res = [];
+            if (h > 0) res.push(h + ' ч');
+            if (m > 0 || h > 0) res.push(m + ' мин');
+            res.push(s + ' сек');
+            return res.join(' ');
+        }
+
+        function confirmFinish() {
+            closeFinishModal();
+
+            // Форсируем проверку всех ответов на странице
+            const submitBtns = document.querySelectorAll('.task-submit-btn');
+            submitBtns.forEach(btn => btn.click());
+
+            // Скрываем кнопку "Завершить", навигацию и заголовок
+            const mainFinishBtn = document.querySelector('.finish-btn');
+            if (mainFinishBtn) mainFinishBtn.style.display = 'none';
+
+            const navItemsContainer = document.getElementById('nav_items_container');
+            if (navItemsContainer && navItemsContainer.parentElement) {
+                navItemsContainer.parentElement.style.display = 'none';
+            }
+
+            const headerNav = document.querySelector('.header__nav');
+            if (headerNav) headerNav.style.display = 'none';
+            
+            const editBtn = document.getElementById('global-edit-btn');
+            if (editBtn) editBtn.style.display = 'none';
+
+            // Находим основной контейнер
+            const taskContainer = document.querySelector('.task-container');
+            if (!taskContainer) { 
+                window.location.href = '/numbers';
+                return;
+            }
+            
+            // Если есть h1 внутри контейнера (номер дз) — скрываем
+            const h1 = taskContainer.querySelector('h1');
+            if (h1) h1.style.display = 'none';
+
+            const timeTakenStr = formatTimeMs(Date.now() - window.dzSessionStartTime);
+            
+            const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
+            
+            let correctCount = 0;
+            let rowsHTML = '';
+            
+            cards.forEach((card, idx) => {
+                // Сбор пользовательского ответа
+                let userAnswer = [];
+                const inputs = card.querySelectorAll('input[type="text"]');
+                inputs.forEach(inp => {
+                    if (inp.value.trim() !== '') {
+                        userAnswer.push(inp.value.trim());
+                    }
+                });
+                let displayUserAnswer = userAnswer.join('; ') || '—';
+
+                // Сбор правильного ответа
+                let correctAnsRaw = card.getAttribute('data-answer');
+                let correctAns = correctAnsRaw ? correctAnsRaw.trim() : '—';
+                
+                try {
+                    let parsed = JSON.parse(correctAnsRaw);
+                    if (Array.isArray(parsed)) {
+                        if (parsed.length > 0 && Array.isArray(parsed[0])) {
+                            // Например [["1", "2"], ["3", "4"]]
+                            correctAns = parsed.map(arr => arr.join('; ')).join(' | ');
+                        } else {
+                            // Например ["1", "2"]
+                            correctAns = parsed.join('; ');
+                        }
+                    }
+                } catch (e) {}
+
+                if (correctAns === 'None' || correctAns === 'null' || !correctAns) correctAns = '—';
+
+                // Определение статуса
+                let cardHasOk = card.querySelectorAll('.task-status.ok').length > 0;
+                let cardHasBad = card.querySelectorAll('.task-status.bad').length > 0;
+                let cardHasEmpty = card.querySelectorAll('.task-status.empty').length > 0;
+                
+                let statusHtml = '';
+                let rowBg = 'transparent';
+
+                if (cardHasBad || (cardHasEmpty && !cardHasOk && userAnswer.length > 0) || (userAnswer.length === 0 && cardHasBad)) {
+                    statusHtml = '<span style="color: #e53e3e; font-weight: 700;">Неверно</span>';
+                    rowBg = '#fffafa';
+                } else if (cardHasOk && !cardHasBad) {
+                    statusHtml = '<span style="color: var(--color-green); font-weight: 700;">Верно</span>';
+                    rowBg = '#f4fbf7';
+                    correctCount++;
+                } else {
+                    statusHtml = '<span style="color: #999; font-weight: 600;">Нет ответа</span>';
+                }
+
+                const taskNumSpan = card.querySelector('.task-card__pill');
+                const taskNum = taskNumSpan ? taskNumSpan.textContent.replace('Задача ', '') : (idx + 1);
+
+                rowsHTML += `
+                    <tr style="border-bottom: 1px solid #EAEAEA; background-color: ${rowBg}; transition: background 0.2s;">
+                        <td style="padding: 16px 24px; text-align: center; font-weight: 700; color: var(--color-graphite);">${taskNum}</td>
+                        <td style="padding: 16px 24px; font-family: monospace; font-size: 1.05rem;">${displayUserAnswer}</td>
+                        <td style="padding: 16px 24px; text-align: center;">${statusHtml}</td>
+                    </tr>
+                `;
+            });
+
+            let tableHTML = `
+            <div style="max-width: 900px; margin: 0 auto; animation: fade-in 0.5s ease; padding: 20px 0;">
+                <h1 style="color: var(--color-graphite); margin-bottom: 8px; font-size: 2.2rem; font-weight: 800;">Результаты</h1>
+                <p style="color: #666; margin-bottom: 32px; font-size: 1.1rem;">
+                    Время выполнения: <span style="font-weight: 700; color: var(--color-graphite);">${timeTakenStr}</span> 
+                    <span style="margin: 0 10px; color: #CCC;">|</span> 
+                    Верных ответов: <span style="font-weight: 700; color: var(--color-green);">${correctCount}</span> из <span style="font-weight: 700; color: var(--color-graphite);">${cards.length}</span>
+                </p>
+                
+                <div style="background: var(--color-white); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid #EAEAEA;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                        <thead style="background: #F9FAFB; border-bottom: 2px solid #EAEAEA;">
+                            <tr>
+                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); width: 60px; text-align: center;">№</th>
+                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite);">Ваш ответ</th>
+                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); width: 140px; text-align: center;">Статус</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rowsHTML}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div style="margin-top: 40px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                    <button class="btn btn--outline" style="padding: 14px 30px; font-size: 1.05rem;" onclick="returnToTasks()">Вернуться к задачам</button>
+                    <button class="btn" style="padding: 14px 30px; font-size: 1.05rem; box-shadow: 0 4px 12px rgba(43,69,52, 0.15);" onclick="window.location.href='/numbers'">Вернуться к заданиям</button>
+                </div>
+            </div>
+            <style>
+                @keyframes fade-in {
+                    from { opacity: 0; transform: translateY(15px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+            </style>
+            `;
+
+            Array.from(taskContainer.children).forEach(child => {
+                if (child.id !== 'results-screen') {
+                    child.setAttribute('data-original-display', child.style.display || '');
+                    child.style.display = 'none';
+                    child.classList.add('hidden-by-results');
+                }
+            });
+
+            let resultsDiv = document.getElementById('results-screen');
+            if (resultsDiv) resultsDiv.remove();
+
+            resultsDiv = document.createElement('div');
+            resultsDiv.id = 'results-screen';
+            resultsDiv.innerHTML = tableHTML;
+            taskContainer.appendChild(resultsDiv);
+
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function returnToTasks() {
+            const resultsDiv = document.getElementById('results-screen');
+            if (resultsDiv) resultsDiv.remove();
+
+            const taskContainer = document.querySelector('.task-container');
+            if (taskContainer) {
+                Array.from(taskContainer.children).forEach(child => {
+                    if (child.classList.contains('hidden-by-results')) {
+                        child.style.display = child.getAttribute('data-original-display') || '';
+                        child.classList.remove('hidden-by-results');
+                    }
+                });
+            }
+
+            const mainFinishBtn = document.querySelector('.finish-btn');
+            if (mainFinishBtn) mainFinishBtn.style.display = '';
+
+            const navItemsContainer = document.getElementById('nav_items_container');
+            if (navItemsContainer && navItemsContainer.parentElement) {
+                navItemsContainer.parentElement.style.display = '';
+            }
+
+            const headerNav = document.querySelector('.header__nav');
+            if (headerNav) headerNav.style.display = '';
+
+            const editBtn = document.getElementById('global-edit-btn');
+            if (editBtn) editBtn.style.display = '';
+
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+    </script>
+    
     {% block scripts %}{% endblock %}
     {% if user and user.role == 'admin' %}
     {% include 'admin/inline_editor.html' %}
