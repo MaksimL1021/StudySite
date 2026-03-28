@@ -142,7 +142,7 @@ body.edit-mode-active .task-card.add-task-card {
                     <select id="inline-task-problem-number" style="width:100%;padding:10px 14px;border:2px solid #eee;border-radius:10px;" name="problem_number" required></select>
                 </div>
 
-                <div class="modern-form-group-f">
+                <div class="modern-form-group-f" style="display: none;">
                     <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Шаблон оформления</label>
                     <select id="inline-task-template-type" style="width:100%;padding:10px 14px;border:2px solid #eee;border-radius:10px;" name="template_type" required>
                         <option value="1">Шаблон 1 (Обычный текст)</option>
@@ -347,9 +347,21 @@ function autoSelectTemplates(cType, currNum) {
         "27": ["7"]
     };
 
+    const mapKR = {
+        "1": ["1"], "2": ["1"], "4": ["1"], "5": ["1"], "6": ["1"], "7": ["1"], "8": ["1"],
+        "11": ["1"], "12": ["1"], "13": ["1"], "14": ["1"], "15": ["1"], "16": ["1"], 
+        "19-21": ["1"], "19": ["1"], "20": ["1"], "21": ["1"], "23": ["1"], "25": ["1"],
+        
+        "3": ["2"], "9": ["2"], "10": ["2"], "17": ["2"], "18": ["2"], "22": ["2"], "24": ["2"], "26": ["2"],
+        
+        "27": ["3"]
+    };
+
     let allowed = [];
     if (cType && cType.toLowerCase().includes('dz')) {
         allowed = mapDZ[currNum] || ["1"];
+    } else if (cType && cType.toLowerCase() === 'kr') {
+        allowed = mapKR[currNum] || ["1"];
     } else {
         allowed = templateOptions.map(o => o.value);
     }
