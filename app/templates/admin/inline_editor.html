@@ -199,6 +199,9 @@ body.edit-mode-active .task-card.add-task-card {
             <button type="submit" style="background: var(--color-green); color: white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer;">
                 Сохранить задание
             </button>
+            <button type="button" id="inline-delete-file-btn" style="background: #e74c3c; color: white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer; margin-top: 10px; display: none;">
+                Удалить файл
+            </button>
         </form>
     </div>
 </div>
@@ -584,6 +587,26 @@ document.addEventListener('DOMContentLoaded', () => {
     let cType = '{{ content_type | default("") }}';
     let currNum = '{{ number | default("") }}';
     
+    // Скрываем загрузку файлов для тех номеров ЕГЭ, где файлы не требуются
+    const tasksWithFiles = ['3', '9', '10', '17', '18', '22', '24', '26', '27'];
+    if (currNum && !tasksWithFiles.includes(String(currNum))) {
+        const fileContainer = document.getElementById('file_a_group');
+        if (fileContainer) fileContainer.style.display = 'none';
+
+        const templateSelect = document.getElementById('inline-task-template-type');
+        if (templateSelect) {
+            const fileOption = templateSelect.querySelector('option[value="2"]');
+            if (fileOption) {
+                fileOption.style.display = 'none';
+                fileOption.disabled = true;
+                // Убедимся, что Шаблон 2 не выбран по умолчанию
+                if (templateSelect.value === '2') {
+                    templateSelect.value = '1';
+                }
+            }
+        }
+    }
+
     // Добавляем крестики удаления ко всем текущим задачам
     const allCards = taskList.querySelectorAll('.task-card:not(.add-task-card)');
     allCards.forEach(card => {
@@ -705,7 +728,7 @@ function closeInlineAdminModal() {
             <input type="hidden" id="editTaskId" name="task_id" value="">
             
             <div class="form-group">
-                <label>Текст (необязательно, если есть фото)</label>
+                <label>Текст</label>
                 <textarea id="editTaskText" name="text" rows="5"></textarea>
             </div>
             
