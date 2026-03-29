@@ -181,11 +181,11 @@ body.edit-mode-active .task-card.add-task-card {
                     <input type="file" id="inline-task-image" name="image" accept="image/*" style="width:100%;">
                 </div>
                 <div class="modern-form-group-f" id="file_a_group" style="flex:1;">
-                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл А (опционально)</label>
+                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл А</label>
                     <input type="file" name="attached_file" style="width:100%;">
                 </div>
                 <div class="modern-form-group-f" id="file_b_group" style="flex:1; display:none;">
-                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл Б (опционально)</label>
+                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл Б</label>
                     <input type="file" name="attached_file_b" style="width:100%;">
                 </div>
             </div>
@@ -586,26 +586,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Securely loaded from backend
     let cType = '{{ content_type | default("") }}';
     let currNum = '{{ number | default("") }}';
-    
-    // Скрываем загрузку файлов для тех номеров ЕГЭ, где файлы не требуются
-    const tasksWithFiles = ['3', '9', '10', '17', '18', '22', '24', '26', '27'];
-    if (currNum && !tasksWithFiles.includes(String(currNum))) {
-        const fileContainer = document.getElementById('file_a_group');
-        if (fileContainer) fileContainer.style.display = 'none';
-
-        const templateSelect = document.getElementById('inline-task-template-type');
-        if (templateSelect) {
-            const fileOption = templateSelect.querySelector('option[value="2"]');
-            if (fileOption) {
-                fileOption.style.display = 'none';
-                fileOption.disabled = true;
-                // Убедимся, что Шаблон 2 не выбран по умолчанию
-                if (templateSelect.value === '2') {
-                    templateSelect.value = '1';
-                }
-            }
-        }
-    }
 
     // Добавляем крестики удаления ко всем текущим задачам
     const allCards = taskList.querySelectorAll('.task-card:not(.add-task-card)');
@@ -775,6 +755,48 @@ document.getElementById('editTaskForm').addEventListener('submit', async (e) => 
     } catch(err) {
         console.error(err);
         alert('Ошибка сети при сохранении задачи');
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Логика для кнопки удаления файла (очистка input type=file)
+    const deleteBtn = document.getElementById('inline-delete-file-btn');
+    if (deleteBtn) {
+        const attachFileA = document.querySelector('input[name="attached_file"]');
+        const attachFileB = document.querySelector('input[name="attached_file_b"]');
+        const attachImage = document.querySelector('input[name="image"]');
+
+        const fileInputs = [attachFileA, attachFileB, attachImage].filter(Boolean);
+
+        // Функция обновления видимости кнопки
+        const updateBtnVisibility = () => {
+            const hasFiles = fileInputs.some(input => input.value !== '');
+            deleteBtn.style.display = hasFiles ? 'block' : 'none';
+        };
+
+        fileInputs.forEach(input => {
+            input.addEventListener('change', updateBtnVisibility);
+        });
+
+        // Также вызываем при открытии окна на всякий случай
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.attributeName === 'class') {
+                    if (document.getElementById('inlineAdminModal').classList.contains('active')) {
+                        updateBtnVisibility();
+                    }
+                }
+            });
+        });
+        observer.observe(document.getElementById('inlineAdminModal'), { attributes: true });
+
+        deleteBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            fileInputs.forEach(input => {
+                input.value = '';
+            });
+            updateBtnVisibility();
+        });
     }
 });
 </script>
