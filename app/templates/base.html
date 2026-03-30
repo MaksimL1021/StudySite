@@ -211,21 +211,68 @@
             submitBtns.forEach(btn => {
                 btn.addEventListener('click', function(e) {
                     // Если сейчас идет завершение теста, не показываем эффект
-                    if (window.isFinishingDZ) return;
+                    if (window.isFinishingDZ || this.disabled) return;
                     
-                    const origText = this.innerHTML;
+                    const origText = this.dataset.origText || this.innerHTML;
+                    this.dataset.origText = origText;
+                    
                     this.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;vertical-align:text-bottom;margin-right:6px;"><path d="M20 6L9 17l-5-5"></path></svg>Сохранено';
                     this.style.backgroundColor = '#f4fbf7';
                     this.style.color = 'var(--color-green)';
                     this.style.borderColor = '#cce8d1';
+                    this.disabled = true;
                     
                     setTimeout(() => {
-                        this.innerHTML = origText;
-                        this.style.backgroundColor = '';
-                        this.style.color = '';
-                        this.style.borderColor = '';
+                        if (this.disabled) {
+                            this.innerHTML = origText;
+                            this.style.backgroundColor = '';
+                            this.style.color = '';
+                            this.style.borderColor = '';
+                            this.style.opacity = '0.5';
+                            this.style.cursor = 'not-allowed';
+                        }
                     }, 1500);
                 });
+            });
+
+            // Нажатие Enter для сохранения ответа
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    if (e.target.matches('input[type="text"], input[type="number"]')) {
+                        e.preventDefault();
+                        // Ищем логический блок с текущим полем и его кнопкой
+                        let btnWrapper = e.target.closest('.part-column, .task-card__footer, div[style*="flex-direction: column"]') || 
+                                         e.target.closest('.task-card');
+                        if (btnWrapper) {
+                            const btn = btnWrapper.querySelector('.task-submit-btn');
+                            if (btn && !btn.disabled) {
+                                btn.click();
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Разблокировка кнопки при наборе текста
+            document.addEventListener('input', (e) => {
+                if (e.target.matches('input[type="text"], input[type="number"], textarea')) {
+                    // Разблокируем все кнопки в текущей карточке (чтобы наверняка)
+                    let btnWrapper = e.target.closest('.task-card') || document;
+                    if (btnWrapper) {
+                        const btns = btnWrapper.querySelectorAll('.task-submit-btn');
+                        btns.forEach(btn => {
+                            if (btn.disabled) {
+                                btn.disabled = false;
+                                btn.innerHTML = btn.dataset.origText || 'Сохранить ответ';
+                                btn.style.backgroundColor = '';
+                                btn.style.color = '';
+                                btn.style.borderColor = '';
+                                btn.style.opacity = '1';
+                                btn.style.cursor = '';
+                            }
+                        });
+                    }
+                }
             });
         });
 
@@ -273,7 +320,10 @@
 
             // Форсируем проверку всех ответов на странице
             const submitBtns = document.querySelectorAll('.task-submit-btn');
-            submitBtns.forEach(btn => btn.click());
+            submitBtns.forEach(btn => {
+                if (btn.disabled) btn.disabled = false; // Включаем обратно, чтобы сработало программное нажатие
+                btn.click();
+            });
 
             // Скрываем кнопку "Завершить", навигацию и заголовок
             const mainFinishBtn = document.querySelector('.finish-btn');
