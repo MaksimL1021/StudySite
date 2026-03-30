@@ -220,18 +220,9 @@
                     this.style.backgroundColor = '#f4fbf7';
                     this.style.color = 'var(--color-green)';
                     this.style.borderColor = '#cce8d1';
+                    this.style.opacity = '0.9';
+                    this.style.cursor = 'not-allowed';
                     this.disabled = true;
-                    
-                    setTimeout(() => {
-                        if (this.disabled) {
-                            this.innerHTML = origText;
-                            this.style.backgroundColor = '';
-                            this.style.color = '';
-                            this.style.borderColor = '';
-                            this.style.opacity = '0.5';
-                            this.style.cursor = 'not-allowed';
-                        }
-                    }, 1500);
                 });
             });
 
