@@ -316,8 +316,6 @@
             <div style="max-width: 900px; margin: 0 auto; animation: fade-in 0.5s ease; padding: 20px 0;">
                 <h1 style="color: var(--color-graphite); margin-bottom: 8px; font-size: 2.2rem; font-weight: 800;">Результаты</h1>
                 <p style="color: #666; margin-bottom: 32px; font-size: 1.1rem;">
-                    Время выполнения: <span style="font-weight: 700; color: var(--color-graphite);">${timeTakenStr}</span> 
-                    <span style="margin: 0 10px; color: #CCC;">|</span> 
                     Верных ответов: <span style="font-weight: 700; color: var(--color-green);">${correctCount}</span> из <span style="font-weight: 700; color: var(--color-graphite);">${cards.length}</span>
                 </p>
                 
@@ -338,7 +336,7 @@
                 
                 <div style="margin-top: 40px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
                     <button class="btn btn--outline" style="padding: 14px 30px; font-size: 1.05rem;" onclick="returnToTasks()">Вернуться к задачам</button>
-                    <button class="btn" style="padding: 14px 30px; font-size: 1.05rem; box-shadow: 0 4px 12px rgba(43,69,52, 0.15);" onclick="window.location.href='/numbers'">Вернуться к заданиям</button>
+                    <button class="btn" style="padding: 14px 30px; font-size: 1.05rem; box-shadow: 0 4px 12px rgba(43,69,52, 0.15);" onclick="restartVariant()">Решать подборку заново</button>
                 </div>
             </div>
             <style>
@@ -398,6 +396,84 @@
 
             window.scrollTo({top: 0, behavior: 'smooth'});
         }
+
+        function restartVariant() {
+            const pageKey = 'dz_answers_' + window.location.pathname;
+            localStorage.removeItem(pageKey);
+            window.location.reload();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const pageKey = 'dz_answers_' + window.location.pathname;
+
+            // Load saved answers
+            const savedAnswersJSON = localStorage.getItem(pageKey);
+            if (savedAnswersJSON) {
+                try {
+                    const savedAnswers = JSON.parse(savedAnswersJSON);
+                    const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
+                    cards.forEach((card, idx) => {
+                        if (savedAnswers[idx]) {
+                            const inputs = card.querySelectorAll('input[type="text"], input[type="number"], textarea');
+                            inputs.forEach((inp, i) => {
+                                if (savedAnswers[idx][i] !== undefined) {
+                                    inp.value = savedAnswers[idx][i];
+                                }
+                            });
+                            if (savedAnswers[idx].statusHtml) {
+                                const statusDiv = card.querySelector('.task-status');
+                                if (statusDiv) {
+                                    statusDiv.innerHTML = savedAnswers[idx].statusHtml;
+                                    statusDiv.className = savedAnswers[idx].statusClass || 'task-status';
+                                }
+                            }
+                        }
+                    });
+                } catch(e) {
+                    console.error("Failed to parse saved answers", e);
+                }
+            }
+
+            // Save answers on change/input
+            const saveAnswers = () => {
+                const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
+                const answersToSave = {};
+                cards.forEach((card, idx) => {
+                    const inputs = card.querySelectorAll('input[type="text"], input[type="number"], textarea');
+                    const cardAnswers = {};
+                    let hasAnswers = false;
+                    inputs.forEach((inp, i) => {
+                        if (inp.value !== '') {
+                            cardAnswers[i] = inp.value;
+                            hasAnswers = true;
+                        }
+                    });
+                    const statusDiv = card.querySelector('.task-status');
+                    if (statusDiv && statusDiv.innerHTML.trim() !== '') {
+                        cardAnswers.statusHtml = statusDiv.innerHTML;
+                        cardAnswers.statusClass = statusDiv.className;
+                        hasAnswers = true;
+                    }
+                    if (hasAnswers) {
+                        answersToSave[idx] = cardAnswers;
+                    }
+                });
+                localStorage.setItem(pageKey, JSON.stringify(answersToSave));
+            };
+
+            document.addEventListener('input', (e) => {
+                if (e.target.matches('input[type="text"], input[type="number"], textarea')) {
+                    saveAnswers();
+                }
+            });
+
+            // Save after checking answers
+            document.addEventListener('click', (e) => {
+                if (e.target.matches('.task-submit-btn')) {
+                    setTimeout(saveAnswers, 100);
+                }
+            });
+        });
     </script>
     
     {% block scripts %}{% endblock %}
