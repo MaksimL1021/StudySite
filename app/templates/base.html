@@ -533,6 +533,29 @@
                 }
             }
 
+            // Восстанавливаем заблокированное состояние кнопок для заполненных ответов
+            const allSubmitBtns = document.querySelectorAll('.task-submit-btn');
+            allSubmitBtns.forEach(btn => {
+                let btnWrapper = btn.closest('.part-column, .task-card__footer, div[style*="flex-direction: column"]') || btn.closest('.task-card');
+                if (btnWrapper) {
+                    const inputs = btnWrapper.querySelectorAll('input[type="text"], input[type="number"], textarea');
+                    let hasValue = false;
+                    inputs.forEach(inp => {
+                        if (inp.value.trim() !== '') hasValue = true;
+                    });
+                    if (hasValue && !btn.disabled) {
+                        btn.dataset.origText = btn.innerHTML;
+                        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;vertical-align:text-bottom;margin-right:6px;"><path d="M20 6L9 17l-5-5"></path></svg>Сохранено';
+                        btn.style.backgroundColor = '#f4fbf7';
+                        btn.style.color = 'var(--color-green)';
+                        btn.style.borderColor = '#cce8d1';
+                        btn.style.opacity = '0.9';
+                        btn.style.cursor = 'not-allowed';
+                        btn.disabled = true;
+                    }
+                }
+            });
+
             // Save answers on change/input
             const saveAnswers = () => {
                 const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
