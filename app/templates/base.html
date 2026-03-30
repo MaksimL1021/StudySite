@@ -232,7 +232,8 @@
                     if (e.target.matches('input[type="text"], input[type="number"]')) {
                         e.preventDefault();
                         // Ищем логический блок с текущим полем и его кнопкой
-                        let btnWrapper = e.target.closest('.part-column, .task-card__footer, div[style*="flex-direction: column"]') || 
+                        let btnWrapper = e.target.closest('.task-part, .part-column, div[style*="min-width: 250px"], div[style*="flex-direction: column"]') || 
+                                         e.target.closest('.task-card__footer') || 
                                          e.target.closest('.task-card');
                         if (btnWrapper) {
                             const btn = btnWrapper.querySelector('.task-submit-btn');
@@ -247,8 +248,10 @@
             // Разблокировка кнопки при наборе текста
             document.addEventListener('input', (e) => {
                 if (e.target.matches('input[type="text"], input[type="number"], textarea')) {
-                    // Разблокируем все кнопки в текущей карточке (чтобы наверняка)
-                    let btnWrapper = e.target.closest('.task-card') || document;
+                    // Разблокируем только кнопку, относящуюся к текущему блоку ввода
+                    let btnWrapper = e.target.closest('.task-part, .part-column, div[style*="min-width: 250px"], div[style*="flex-direction: column"]') || 
+                                     e.target.closest('.task-card__footer') || 
+                                     e.target.closest('.task-card');
                     if (btnWrapper) {
                         const btns = btnWrapper.querySelectorAll('.task-submit-btn');
                         btns.forEach(btn => {
@@ -536,7 +539,9 @@
             // Восстанавливаем заблокированное состояние кнопок для заполненных ответов
             const allSubmitBtns = document.querySelectorAll('.task-submit-btn');
             allSubmitBtns.forEach(btn => {
-                let btnWrapper = btn.closest('.part-column, .task-card__footer, div[style*="flex-direction: column"]') || btn.closest('.task-card');
+                let btnWrapper = btn.closest('.task-part, .part-column, div[style*="min-width: 250px"], div[style*="flex-direction: column"]') || 
+                                 btn.closest('.task-card__footer') || 
+                                 btn.closest('.task-card');
                 if (btnWrapper) {
                     const inputs = btnWrapper.querySelectorAll('input[type="text"], input[type="number"], textarea');
                     let hasValue = false;
