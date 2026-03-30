@@ -342,7 +342,7 @@
                 <input type="text" class="task-input" id="answer_part2_{{ i }}" data-task-id="{{ i }}" placeholder="">
             </div>
             
-            <button class="task-submit-btn" onclick="checkTestAnswer({{ i }})">Ответить</button>
+            <button class="task-submit-btn" onclick="checkTestAnswer({{ i }})" onclick="showSaved(this)">Сохранить ответ</button>
             <div class="task-status" id="task_status_msg_{{ i }}"></div>
         </div>
     </div>

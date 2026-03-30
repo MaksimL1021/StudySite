@@ -375,7 +375,7 @@
                             </svg>
                         </a>
                         {% endif %}
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'A')">Ответить</button>
+                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'A')" onclick="showSaved(this)">Сохранить ответ</button>
                         <div class="task-status" id="task_status_msg_A_{{ i }}"></div>
                     </div>
                 </div>
@@ -399,7 +399,7 @@
                             </svg>
                         </a>
                         {% endif %}
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'B')">Ответить</button>
+                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'B')" onclick="showSaved(this)">Сохранить ответ</button>
                         <div class="task-status" id="task_status_msg_B_{{ i }}"></div>
                     </div>
                 </div>

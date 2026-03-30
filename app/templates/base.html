@@ -184,6 +184,11 @@
     .modal-overlay.active .modal-content {
         transform: translateY(0);
     }
+    
+    /* Скрываем старые статусы проверки (Верно/Неверно/Введите ответ) по всему сайту */
+    .task-status {
+        display: none !important;
+    }
     </style>
 
     <script>
@@ -198,6 +203,28 @@
                     if (modal) {
                         modal.classList.add('active');
                     }
+                });
+            });
+
+            // Добавляем эффект "Сохранено" для кнопок "Сохранить ответ"
+            const submitBtns = document.querySelectorAll('.task-submit-btn');
+            submitBtns.forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    // Если сейчас идет завершение теста, не показываем эффект
+                    if (window.isFinishingDZ) return;
+                    
+                    const origText = this.innerHTML;
+                    this.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;vertical-align:text-bottom;margin-right:6px;"><path d="M20 6L9 17l-5-5"></path></svg>Сохранено';
+                    this.style.backgroundColor = '#f4fbf7';
+                    this.style.color = 'var(--color-green)';
+                    this.style.borderColor = '#cce8d1';
+                    
+                    setTimeout(() => {
+                        this.innerHTML = origText;
+                        this.style.backgroundColor = '';
+                        this.style.color = '';
+                        this.style.borderColor = '';
+                    }, 1500);
                 });
             });
         });
@@ -242,6 +269,7 @@
 
         function confirmFinish() {
             closeFinishModal();
+            window.isFinishingDZ = true;
 
             // Форсируем проверку всех ответов на странице
             const submitBtns = document.querySelectorAll('.task-submit-btn');
@@ -396,6 +424,7 @@
         }
 
         function returnToTasks() {
+            window.isFinishingDZ = false;
             const resultsDiv = document.getElementById('results-screen');
             if (resultsDiv) resultsDiv.remove();
 
