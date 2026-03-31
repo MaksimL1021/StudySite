@@ -456,10 +456,10 @@
                             }
                         }
                         
-                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${partLabel}:</span>` : '';
-                        stBlocks.push(`<div style="display:inline-flex; align-items:center; gap:4px; margin-right: 12px; margin-bottom: 4px;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`);
+                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">Пункт ${partLabel.toLowerCase()}:</span>` : '';
+                        stBlocks.push(`<div style="display:flex; align-items:center; gap:4px; margin-bottom: 6px; justify-content:center; width: 100%;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`);
                     });
-                    statusHtml = `<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center;">${stBlocks.join('')}</div>`;
+                    statusHtml = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">${stBlocks.join('')}</div>`;
                 } else {
                     let allStatuses = card.querySelectorAll('.task-status');
                     if (allStatuses.length > 1) {
@@ -474,10 +474,10 @@
                                 sText = 'Неверно';
                                 sColor = '#e53e3e';
                             }
-                            let labelHtml = `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${i + 1}:</span>`;
-                            stBlocks.push(`<div style="display:inline-flex; align-items:center; gap:4px; margin-right: 12px; margin-bottom: 4px;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`);
+                            let labelHtml = `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">Пункт ${i + 1}:</span>`;
+                            stBlocks.push(`<div style="display:flex; align-items:center; gap:4px; margin-bottom: 6px; justify-content:center; width: 100%;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`);
                         });
-                        statusHtml = `<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center;">${stBlocks.join('')}</div>`;
+                        statusHtml = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">${stBlocks.join('')}</div>`;
                     } else {
                         if (isFullyOk) {
                             statusHtml = '<span style="color: var(--color-green); font-weight: 700;">Верно</span>';
