@@ -372,30 +372,32 @@
                             }
                         });
                         
-                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${partLabel}:</span>` : '';
+                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">Пункт ${partLabel.toLowerCase()}:</span>` : '';
                         if (innerAns.length > 0) {
-                            ansBlocks.push(`<div style="display:inline-flex; align-items:center; gap:6px; margin-right: 16px; margin-bottom: 4px;">${labelHtml}${innerAns.join('')}</div>`);
+                            ansBlocks.push(`<div style="display:flex; align-items:center; gap:6px; margin-bottom: 6px;">${labelHtml}${innerAns.join('')}</div>`);
                         } else {
-                            ansBlocks.push(`<div style="display:inline-flex; align-items:center; gap:6px; margin-right: 16px; margin-bottom: 4px;">${labelHtml}<span style="color:#9ca3af; font-weight:500;">—</span></div>`);
+                            ansBlocks.push(`<div style="display:flex; align-items:center; gap:6px; margin-bottom: 6px;">${labelHtml}<span style="color:#9ca3af; font-weight:500;">—</span></div>`);
                         }
                     });
                     
                     if (!hasAnyAns) {
                         displayUserAnswer = '<span style="color:#aaa; font-weight:500;">—</span>';
                     } else {
-                        displayUserAnswer = `<div style="display:flex; flex-wrap:wrap; align-items:center;">${ansBlocks.join('')}</div>`;
+                        displayUserAnswer = `<div style="display:flex; flex-direction:column; justify-content:center;">${ansBlocks.join('')}</div>`;
                         userAnswer = ['hasData']; // Для логики проверки, что есть ответ
                     }
                 } else {
                     let blocks = [];
                     const inputs = card.querySelectorAll('input[type="text"]');
-                    inputs.forEach(inp => {
+                    const hasMultipleInputs = inputs.length > 1;
+                    inputs.forEach((inp, i) => {
                         if (inp.value.trim() !== '') {
                             userAnswer.push(inp.value.trim());
-                            blocks.push(`<span style="background:#f1f4f2; border: 1px solid #e1e4e2; padding:4px 10px; border-radius:6px; font-family:monospace; color: var(--color-graphite); font-size:15px; display:inline-block;">${inp.value.trim()}</span>`);
+                            let prfx = hasMultipleInputs ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">Пункт ${i+1}:</span>` : '';
+                            blocks.push(`<div style="display:flex; align-items:center; gap:6px; margin-bottom: 6px;">${prfx}<span style="background:#f1f4f2; border: 1px solid #e1e4e2; padding:4px 10px; border-radius:6px; font-family:monospace; color: var(--color-graphite); font-size:15px; display:inline-block;">${inp.value.trim()}</span></div>`);
                         }
                     });
-                    displayUserAnswer = blocks.length > 0 ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">${blocks.join('')}</div>` : '<span style="color:#aaa; font-weight:500;">—</span>';
+                    displayUserAnswer = blocks.length > 0 ? `<div style="display:flex; flex-direction:column; justify-content:center;">${blocks.join('')}</div>` : '<span style="color:#aaa; font-weight:500;">—</span>';
                 }
 
                 // Сбор правильного ответа
