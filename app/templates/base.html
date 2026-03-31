@@ -355,13 +355,40 @@
             cards.forEach((card, idx) => {
                 // Сбор пользовательского ответа
                 let userAnswer = [];
-                const inputs = card.querySelectorAll('input[type="text"]');
-                inputs.forEach(inp => {
-                    if (inp.value.trim() !== '') {
-                        userAnswer.push(inp.value.trim());
+                let displayUserAnswer = '';
+                
+                const parts = card.querySelectorAll('.task-part');
+                if (parts.length > 0) {
+                    let ansParts = [];
+                    parts.forEach(part => {
+                        let innerAns = [];
+                        part.querySelectorAll('input[type="text"]').forEach(inp => {
+                            if (inp.value.trim() !== '') {
+                                innerAns.push(inp.value.trim());
+                            }
+                        });
+                        if (innerAns.length > 0) {
+                            ansParts.push(innerAns.join('; '));
+                        } else {
+                            ansParts.push('—');
+                        }
+                    });
+                    
+                    if (ansParts.every(item => item === '—')) {
+                        displayUserAnswer = '—';
+                    } else {
+                        displayUserAnswer = ansParts.join(' | ');
+                        userAnswer = ['hasData']; // Для логики проверки, что есть ответ
                     }
-                });
-                let displayUserAnswer = userAnswer.join('; ') || '—';
+                } else {
+                    const inputs = card.querySelectorAll('input[type="text"]');
+                    inputs.forEach(inp => {
+                        if (inp.value.trim() !== '') {
+                            userAnswer.push(inp.value.trim());
+                        }
+                    });
+                    displayUserAnswer = userAnswer.join('; ') || '—';
+                }
 
                 // Сбор правильного ответа
                 let correctAnsRaw = card.getAttribute('data-answer');
@@ -371,10 +398,8 @@
                     let parsed = JSON.parse(correctAnsRaw);
                     if (Array.isArray(parsed)) {
                         if (parsed.length > 0 && Array.isArray(parsed[0])) {
-                            // Например [["1", "2"], ["3", "4"]]
                             correctAns = parsed.map(arr => arr.join('; ')).join(' | ');
                         } else {
-                            // Например ["1", "2"]
                             correctAns = parsed.join('; ');
                         }
                     }
@@ -386,19 +411,25 @@
                 let cardHasOk = card.querySelectorAll('.task-status.ok').length > 0;
                 let cardHasBad = card.querySelectorAll('.task-status.bad').length > 0;
                 let cardHasEmpty = card.querySelectorAll('.task-status.empty').length > 0;
+                let allStatusesCount = card.querySelectorAll('.task-status').length;
+                let okStatusesCount = card.querySelectorAll('.task-status.ok').length;
                 
                 let statusHtml = '';
                 let rowBg = 'transparent';
 
-                if (cardHasBad || (cardHasEmpty && !cardHasOk && userAnswer.length > 0) || (userAnswer.length === 0 && cardHasBad)) {
-                    statusHtml = '<span style="color: #e53e3e; font-weight: 700;">Неверно</span>';
-                    rowBg = '#fffafa';
-                } else if (cardHasOk && !cardHasBad) {
+                let isFullyOk = cardHasOk && !cardHasBad && (okStatusesCount === allStatusesCount);
+                let isCompletelyEmpty = cardHasEmpty && !cardHasOk && !cardHasBad;
+
+                if (isFullyOk) {
                     statusHtml = '<span style="color: var(--color-green); font-weight: 700;">Верно</span>';
                     rowBg = '#f4fbf7';
                     correctCount++;
-                } else {
+                } else if (isCompletelyEmpty && userAnswer.length === 0) {
                     statusHtml = '<span style="color: #999; font-weight: 600;">Нет ответа</span>';
+                } else {
+                    // Частично или полностью неверно
+                    statusHtml = '<span style="color: #e53e3e; font-weight: 700;">Неверно</span>';
+                    rowBg = '#fffafa';
                 }
 
                 const taskNumSpan = card.querySelector('.task-card__pill');
