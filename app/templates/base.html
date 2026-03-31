@@ -359,35 +359,43 @@
                 
                 const parts = card.querySelectorAll('.task-part');
                 if (parts.length > 0) {
-                    let ansParts = [];
+                    let ansBlocks = [];
+                    let hasAnyAns = false;
                     parts.forEach(part => {
+                        let partLabelNode = part.querySelector('.part-label');
+                        let partLabel = partLabelNode ? partLabelNode.textContent.trim() : '';
                         let innerAns = [];
                         part.querySelectorAll('input[type="text"]').forEach(inp => {
                             if (inp.value.trim() !== '') {
-                                innerAns.push(inp.value.trim());
+                                innerAns.push(`<span style="background:#f1f4f2; border: 1px solid #e1e4e2; padding:4px 10px; border-radius:6px; font-family:monospace; color: var(--color-graphite); font-size:15px; display:inline-block;">${inp.value.trim()}</span>`);
+                                hasAnyAns = true;
                             }
                         });
+                        
+                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${partLabel}:</span>` : '';
                         if (innerAns.length > 0) {
-                            ansParts.push(innerAns.join('; '));
+                            ansBlocks.push(`<div style="display:inline-flex; align-items:center; gap:6px; margin-right: 16px; margin-bottom: 4px;">${labelHtml}${innerAns.join('')}</div>`);
                         } else {
-                            ansParts.push('—');
+                            ansBlocks.push(`<div style="display:inline-flex; align-items:center; gap:6px; margin-right: 16px; margin-bottom: 4px;">${labelHtml}<span style="color:#9ca3af; font-weight:500;">—</span></div>`);
                         }
                     });
                     
-                    if (ansParts.every(item => item === '—')) {
-                        displayUserAnswer = '—';
+                    if (!hasAnyAns) {
+                        displayUserAnswer = '<span style="color:#aaa; font-weight:500;">—</span>';
                     } else {
-                        displayUserAnswer = ansParts.join(' | ');
+                        displayUserAnswer = `<div style="display:flex; flex-wrap:wrap; align-items:center;">${ansBlocks.join('')}</div>`;
                         userAnswer = ['hasData']; // Для логики проверки, что есть ответ
                     }
                 } else {
+                    let blocks = [];
                     const inputs = card.querySelectorAll('input[type="text"]');
                     inputs.forEach(inp => {
                         if (inp.value.trim() !== '') {
                             userAnswer.push(inp.value.trim());
+                            blocks.push(`<span style="background:#f1f4f2; border: 1px solid #e1e4e2; padding:4px 10px; border-radius:6px; font-family:monospace; color: var(--color-graphite); font-size:15px; display:inline-block;">${inp.value.trim()}</span>`);
                         }
                     });
-                    displayUserAnswer = userAnswer.join('; ') || '—';
+                    displayUserAnswer = blocks.length > 0 ? `<div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">${blocks.join('')}</div>` : '<span style="color:#aaa; font-weight:500;">—</span>';
                 }
 
                 // Сбор правильного ответа
@@ -438,7 +446,7 @@
                 rowsHTML += `
                     <tr style="border-bottom: 1px solid #EAEAEA; background-color: ${rowBg}; transition: background 0.2s;">
                         <td style="padding: 16px 24px; text-align: center; font-weight: 700; color: var(--color-graphite);">${taskNum}</td>
-                        <td style="padding: 16px 24px; font-family: monospace; font-size: 1.05rem;">${displayUserAnswer}</td>
+                        <td style="padding: 16px 24px;">${displayUserAnswer}</td>
                         <td style="padding: 16px 24px; text-align: center;">${statusHtml}</td>
                     </tr>
                 `;
