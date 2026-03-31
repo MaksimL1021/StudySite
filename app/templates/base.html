@@ -372,7 +372,7 @@
                             }
                         });
                         
-                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">Пункт ${partLabel.toLowerCase()}:</span>` : '';
+                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${partLabel}:</span>` : '';
                         if (innerAns.length > 0) {
                             ansBlocks.push(`<div style="display:flex; align-items:center; gap:6px; margin-bottom: 6px;">${labelHtml}${innerAns.join('')}</div>`);
                         } else {
@@ -393,7 +393,7 @@
                     inputs.forEach((inp, i) => {
                         if (inp.value.trim() !== '') {
                             userAnswer.push(inp.value.trim());
-                            let prfx = hasMultipleInputs ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">Пункт ${i+1}:</span>` : '';
+                            let prfx = hasMultipleInputs ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${i+1}:</span>` : '';
                             blocks.push(`<div style="display:flex; align-items:center; gap:6px; margin-bottom: 6px;">${prfx}<span style="background:#f1f4f2; border: 1px solid #e1e4e2; padding:4px 10px; border-radius:6px; font-family:monospace; color: var(--color-graphite); font-size:15px; display:inline-block;">${inp.value.trim()}</span></div>`);
                         }
                     });
@@ -458,7 +458,7 @@
                             }
                         }
                         
-                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">Пункт ${partLabel.toLowerCase()}:</span>` : '';
+                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${partLabel}:</span>` : '';
                         stBlocks.push(`<div style="display:flex; align-items:center; gap:4px; margin-bottom: 6px; justify-content:center; width: 100%;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`);
                     });
                     statusHtml = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">${stBlocks.join('')}</div>`;
@@ -476,7 +476,7 @@
                                 sText = 'Неверно';
                                 sColor = '#e53e3e';
                             }
-                            let labelHtml = `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">Пункт ${i + 1}:</span>`;
+                            let labelHtml = `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${i + 1}:</span>`;
                             stBlocks.push(`<div style="display:flex; align-items:center; gap:4px; margin-bottom: 6px; justify-content:center; width: 100%;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`);
                         });
                         statusHtml = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">${stBlocks.join('')}</div>`;
