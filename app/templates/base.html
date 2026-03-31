@@ -429,15 +429,64 @@
                 let isCompletelyEmpty = cardHasEmpty && !cardHasOk && !cardHasBad;
 
                 if (isFullyOk) {
-                    statusHtml = '<span style="color: var(--color-green); font-weight: 700;">Верно</span>';
                     rowBg = '#f4fbf7';
                     correctCount++;
                 } else if (isCompletelyEmpty && userAnswer.length === 0) {
-                    statusHtml = '<span style="color: #999; font-weight: 600;">Нет ответа</span>';
+                    rowBg = 'transparent';
                 } else {
-                    // Частично или полностью неверно
-                    statusHtml = '<span style="color: #e53e3e; font-weight: 700;">Неверно</span>';
                     rowBg = '#fffafa';
+                }
+
+                if (parts.length > 0) {
+                    let stBlocks = [];
+                    parts.forEach(part => {
+                        let partLabelNode = part.querySelector('.part-label');
+                        let partLabel = partLabelNode ? partLabelNode.textContent.trim() : '';
+                        let pStatus = part.querySelector('.task-status');
+                        
+                        let sText = 'Нет ответа';
+                        let sColor = '#999';
+                        if (pStatus) {
+                            if (pStatus.classList.contains('ok')) {
+                                sText = 'Верно';
+                                sColor = 'var(--color-green)';
+                            } else if (pStatus.classList.contains('bad')) {
+                                sText = 'Неверно';
+                                sColor = '#e53e3e';
+                            }
+                        }
+                        
+                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${partLabel}:</span>` : '';
+                        stBlocks.push(`<div style="display:inline-flex; align-items:center; gap:4px; margin-right: 12px; margin-bottom: 4px;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`);
+                    });
+                    statusHtml = `<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center;">${stBlocks.join('')}</div>`;
+                } else {
+                    let allStatuses = card.querySelectorAll('.task-status');
+                    if (allStatuses.length > 1) {
+                        let stBlocks = [];
+                        allStatuses.forEach((pStatus, i) => {
+                            let sText = 'Нет ответа';
+                            let sColor = '#999';
+                            if (pStatus.classList.contains('ok')) {
+                                sText = 'Верно';
+                                sColor = 'var(--color-green)';
+                            } else if (pStatus.classList.contains('bad')) {
+                                sText = 'Неверно';
+                                sColor = '#e53e3e';
+                            }
+                            let labelHtml = `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${i + 1}:</span>`;
+                            stBlocks.push(`<div style="display:inline-flex; align-items:center; gap:4px; margin-right: 12px; margin-bottom: 4px;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`);
+                        });
+                        statusHtml = `<div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:center;">${stBlocks.join('')}</div>`;
+                    } else {
+                        if (isFullyOk) {
+                            statusHtml = '<span style="color: var(--color-green); font-weight: 700;">Верно</span>';
+                        } else if (isCompletelyEmpty && userAnswer.length === 0) {
+                            statusHtml = '<span style="color: #999; font-weight: 600;">Нет ответа</span>';
+                        } else {
+                            statusHtml = '<span style="color: #e53e3e; font-weight: 700;">Неверно</span>';
+                        }
+                    }
                 }
 
                 const taskNumSpan = card.querySelector('.task-card__pill');
