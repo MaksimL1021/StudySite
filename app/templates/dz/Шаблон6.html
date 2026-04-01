@@ -308,22 +308,21 @@
                 <img src="/static/uploads/{{ task.image_filename }}" alt="Изображение к заданию" style="max-width: 100%; border-radius: 8px;">
             </div>
             {% endif %}
-            {% if task.file_filename %}
-            <div style="margin-top: 15px;">
-                <a href="/static/uploads/{{ task.file_filename }}" download class="btn btn--outline btn--small">Скачать прикрепленный файл</a>
-            </div>
-            {% endif %}
+
         </div>
 
         <div class="task-card__footer" style="padding: 24px; align-items: flex-start; flex-wrap: wrap;">
             
             <!-- Left icon button -->
-            <button class="task-icon-btn" title="Скачать файл" style="flex-shrink: 0;">
+            {% if task.file_filename %}
+            <a href="/static/uploads/{{ task.file_filename }}" download class="task-icon-btn"  title="Скачать файл" style="flex-shrink: 0;">
+
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
                     <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
                 </svg>
-            </button>
+            </a>
+            {% endif %}
             
             <!-- Part 1 -->
             <div style="display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 250px;">
