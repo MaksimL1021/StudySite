@@ -58,13 +58,13 @@ async def api_create_task(
 
     file_filename = None
     if attached_file and attached_file.filename and attached_file.filename.strip():
-        file_filename = f"{uuid.uuid4().hex}_{attached_file.filename}"
+        file_filename = f"{uuid.uuid4().hex}_original_{attached_file.filename}"
         with open(UPLOAD_DIR / file_filename, "wb") as f:
             shutil.copyfileobj(attached_file.file, f)
 
     file_b_filename = None
     if attached_file_b and attached_file_b.filename and attached_file_b.filename.strip():
-        file_b_filename = f"{uuid.uuid4().hex}_{attached_file_b.filename}"
+        file_b_filename = f"{uuid.uuid4().hex}_original_{attached_file_b.filename}"
         with open(UPLOAD_DIR / file_b_filename, "wb") as f:
             shutil.copyfileobj(attached_file_b.file, f)
 
