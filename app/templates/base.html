@@ -184,6 +184,11 @@
     .modal-overlay.active .modal-content {
         transform: translateY(0);
     }
+    
+    /* Скрываем старые статусы проверки (Верно/Неверно/Введите ответ) по всему сайту */
+    .task-status {
+        display: none !important;
+    }
     </style>
 
     <script>
@@ -199,6 +204,69 @@
                         modal.classList.add('active');
                     }
                 });
+            });
+
+            // Добавляем эффект "Сохранено" для кнопок "Сохранить ответ"
+            const submitBtns = document.querySelectorAll('.task-submit-btn');
+            submitBtns.forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    // Если сейчас идет завершение теста, не показываем эффект
+                    if (window.isFinishingDZ || this.disabled) return;
+                    
+                    const origText = this.dataset.origText || this.innerHTML;
+                    this.dataset.origText = origText;
+                    
+                    this.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;vertical-align:text-bottom;margin-right:6px;"><path d="M20 6L9 17l-5-5"></path></svg>Сохранено';
+                    this.style.backgroundColor = '#f4fbf7';
+                    this.style.color = 'var(--color-green)';
+                    this.style.borderColor = '#cce8d1';
+                    this.style.opacity = '0.9';
+                    this.style.cursor = 'not-allowed';
+                    this.disabled = true;
+                });
+            });
+
+            // Нажатие Enter для сохранения ответа
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    if (e.target.matches('input[type="text"], input[type="number"]')) {
+                        e.preventDefault();
+                        // Ищем логический блок с текущим полем и его кнопкой
+                        let btnWrapper = e.target.closest('.task-part, .part-column, div[style*="min-width: 250px"], div[style*="flex-direction: column"]') || 
+                                         e.target.closest('.task-card__footer') || 
+                                         e.target.closest('.task-card');
+                        if (btnWrapper) {
+                            const btn = btnWrapper.querySelector('.task-submit-btn');
+                            if (btn && !btn.disabled) {
+                                btn.click();
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Разблокировка кнопки при наборе текста
+            document.addEventListener('input', (e) => {
+                if (e.target.matches('input[type="text"], input[type="number"], textarea')) {
+                    // Разблокируем только кнопку, относящуюся к текущему блоку ввода
+                    let btnWrapper = e.target.closest('.task-part, .part-column, div[style*="min-width: 250px"], div[style*="flex-direction: column"]') || 
+                                     e.target.closest('.task-card__footer') || 
+                                     e.target.closest('.task-card');
+                    if (btnWrapper) {
+                        const btns = btnWrapper.querySelectorAll('.task-submit-btn');
+                        btns.forEach(btn => {
+                            if (btn.disabled) {
+                                btn.disabled = false;
+                                btn.innerHTML = btn.dataset.origText || 'Сохранить ответ';
+                                btn.style.backgroundColor = '';
+                                btn.style.color = '';
+                                btn.style.borderColor = '';
+                                btn.style.opacity = '1';
+                                btn.style.cursor = '';
+                            }
+                        });
+                    }
+                }
             });
         });
 
@@ -242,10 +310,14 @@
 
         function confirmFinish() {
             closeFinishModal();
+            window.isFinishingDZ = true;
 
             // Форсируем проверку всех ответов на странице
             const submitBtns = document.querySelectorAll('.task-submit-btn');
-            submitBtns.forEach(btn => btn.click());
+            submitBtns.forEach(btn => {
+                if (btn.disabled) btn.disabled = false; // Включаем обратно, чтобы сработало программное нажатие
+                btn.click();
+            });
 
             // Скрываем кнопку "Завершить", навигацию и заголовок
             const mainFinishBtn = document.querySelector('.finish-btn');
@@ -283,13 +355,50 @@
             cards.forEach((card, idx) => {
                 // Сбор пользовательского ответа
                 let userAnswer = [];
-                const inputs = card.querySelectorAll('input[type="text"]');
-                inputs.forEach(inp => {
-                    if (inp.value.trim() !== '') {
-                        userAnswer.push(inp.value.trim());
+                let displayUserAnswer = '';
+                
+                const parts = card.querySelectorAll('.task-part');
+                if (parts.length > 0) {
+                    let ansBlocks = [];
+                    let hasAnyAns = false;
+                    parts.forEach(part => {
+                        let partLabelNode = part.querySelector('.part-label');
+                        let partLabel = partLabelNode ? partLabelNode.textContent.trim() : '';
+                        let innerAns = [];
+                        part.querySelectorAll('input[type="text"]').forEach(inp => {
+                            if (inp.value.trim() !== '') {
+                                innerAns.push(`<span style="font-weight:600; color: var(--color-graphite); font-size:15px;">${inp.value.trim()}</span>`);
+                                hasAnyAns = true;
+                            }
+                        });
+                        
+                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${partLabel}:</span>` : '';
+                        if (innerAns.length > 0) {
+                            ansBlocks.push(`<div style="display:flex; align-items:center; gap:6px; margin-bottom: 6px;">${labelHtml}${innerAns.join('')}</div>`);
+                        } else {
+                            ansBlocks.push(`<div style="display:flex; align-items:center; gap:6px; margin-bottom: 6px;">${labelHtml}<span style="color:#9ca3af; font-weight:500;">—</span></div>`);
+                        }
+                    });
+                    
+                    if (!hasAnyAns) {
+                        displayUserAnswer = '<span style="color:#aaa; font-weight:500;">—</span>';
+                    } else {
+                        displayUserAnswer = `<div style="display:flex; flex-direction:column; justify-content:center;">${ansBlocks.join('')}</div>`;
+                        userAnswer = ['hasData']; // Для логики проверки, что есть ответ
                     }
-                });
-                let displayUserAnswer = userAnswer.join('; ') || '—';
+                } else {
+                    let blocks = [];
+                    const inputs = card.querySelectorAll('input[type="text"]');
+                    const hasMultipleInputs = inputs.length > 1;
+                    inputs.forEach((inp, i) => {
+                        if (inp.value.trim() !== '') {
+                            userAnswer.push(inp.value.trim());
+                            let prfx = hasMultipleInputs ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${i+1}:</span>` : '';
+                            blocks.push(`<div style="display:flex; align-items:center; gap:6px; margin-bottom: 6px;">${prfx}<span style="font-weight:600; color: var(--color-graphite); font-size:15px;">${inp.value.trim()}</span></div>`);
+                        }
+                    });
+                    displayUserAnswer = blocks.length > 0 ? `<div style="display:flex; flex-direction:column; justify-content:center;">${blocks.join('')}</div>` : '<span style="color:#aaa; font-weight:500;">—</span>';
+                }
 
                 // Сбор правильного ответа
                 let correctAnsRaw = card.getAttribute('data-answer');
@@ -299,10 +408,8 @@
                     let parsed = JSON.parse(correctAnsRaw);
                     if (Array.isArray(parsed)) {
                         if (parsed.length > 0 && Array.isArray(parsed[0])) {
-                            // Например [["1", "2"], ["3", "4"]]
                             correctAns = parsed.map(arr => arr.join('; ')).join(' | ');
                         } else {
-                            // Например ["1", "2"]
                             correctAns = parsed.join('; ');
                         }
                     }
@@ -314,31 +421,185 @@
                 let cardHasOk = card.querySelectorAll('.task-status.ok').length > 0;
                 let cardHasBad = card.querySelectorAll('.task-status.bad').length > 0;
                 let cardHasEmpty = card.querySelectorAll('.task-status.empty').length > 0;
+                let allStatusesCount = card.querySelectorAll('.task-status').length;
+                let okStatusesCount = card.querySelectorAll('.task-status.ok').length;
                 
                 let statusHtml = '';
                 let rowBg = 'transparent';
+                let stBlocks = [];
 
-                if (cardHasBad || (cardHasEmpty && !cardHasOk && userAnswer.length > 0) || (userAnswer.length === 0 && cardHasBad)) {
-                    statusHtml = '<span style="color: #e53e3e; font-weight: 700;">Неверно</span>';
-                    rowBg = '#fffafa';
-                } else if (cardHasOk && !cardHasBad) {
-                    statusHtml = '<span style="color: var(--color-green); font-weight: 700;">Верно</span>';
+                let isFullyOk = cardHasOk && !cardHasBad && (okStatusesCount === allStatusesCount);
+                let isCompletelyEmpty = cardHasEmpty && !cardHasOk && !cardHasBad;
+
+                if (isFullyOk) {
                     rowBg = '#f4fbf7';
                     correctCount++;
+                } else if (isCompletelyEmpty && userAnswer.length === 0) {
+                    rowBg = 'transparent';
                 } else {
-                    statusHtml = '<span style="color: #999; font-weight: 600;">Нет ответа</span>';
+                    rowBg = '#fffafa';
+                }
+
+                if (parts.length > 0) {
+                    parts.forEach(part => {
+                        let partLabelNode = part.querySelector('.part-label');
+                        let partLabel = partLabelNode ? partLabelNode.textContent.trim() : '';
+                        let pStatus = part.querySelector('.task-status');
+                        
+                        let sText = 'Нет ответа';
+                        let sColor = '#999';
+                        if (pStatus) {
+                            if (pStatus.classList.contains('ok')) {
+                                sText = 'Верно';
+                                sColor = 'var(--color-green)';
+                            } else if (pStatus.classList.contains('bad')) {
+                                sText = 'Неверно';
+                                sColor = '#e53e3e';
+                            }
+                        }
+                        
+                        let labelHtml = partLabel ? `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${partLabel}:</span>` : '';
+                        stBlocks.push({html: `<div style="display:flex; align-items:center; gap:4px; margin-bottom: 6px; justify-content:center; width: 100%;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`, color: sColor});
+                    });
+                    
+                    statusHtml = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">${stBlocks.map(sb => sb.html).join('')}</div>`;
+                } else {
+                    let allStatuses = card.querySelectorAll('.task-status');
+                    if (allStatuses.length > 1) {
+                        allStatuses.forEach((pStatus, i) => {
+                            let sText = 'Нет ответа';
+                            let sColor = '#999';
+                            if (pStatus.classList.contains('ok')) {
+                                sText = 'Верно';
+                                sColor = 'var(--color-green)';
+                            } else if (pStatus.classList.contains('bad')) {
+                                sText = 'Неверно';
+                                sColor = '#e53e3e';
+                            }
+                            let labelHtml = `<span style="font-size:0.95rem; color:#6b7280; font-weight:700; margin-right:4px;">${i + 1}:</span>`;
+                            stBlocks.push({html: `<div style="display:flex; align-items:center; gap:4px; margin-bottom: 6px; justify-content:center; width: 100%;">${labelHtml}<span style="color: ${sColor}; font-weight: 700; font-size:0.95rem;">${sText}</span></div>`, color: sColor});
+                        });
+                        statusHtml = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">${stBlocks.map(sb => sb.html).join('')}</div>`;
+                    } else {
+                        if (isFullyOk) {
+                            statusHtml = '<span style="color: var(--color-green); font-weight: 700;">Верно</span>';
+                        } else if (isCompletelyEmpty && userAnswer.length === 0) {
+                            statusHtml = '<span style="color: #999; font-weight: 600;">Нет ответа</span>';
+                        } else {
+                            statusHtml = '<span style="color: #e53e3e; font-weight: 700;">Неверно</span>';
+                        }
+                    }
                 }
 
                 const taskNumSpan = card.querySelector('.task-card__pill');
                 const taskNum = taskNumSpan ? taskNumSpan.textContent.replace('Задача ', '') : (idx + 1);
+                const isLastCard = idx === cards.length - 1;
 
-                rowsHTML += `
-                    <tr style="border-bottom: 1px solid #EAEAEA; background-color: ${rowBg}; transition: background 0.2s;">
-                        <td style="padding: 16px 24px; text-align: center; font-weight: 700; color: var(--color-graphite);">${taskNum}</td>
-                        <td style="padding: 16px 24px; font-family: monospace; font-size: 1.05rem;">${displayUserAnswer}</td>
-                        <td style="padding: 16px 24px; text-align: center;">${statusHtml}</td>
-                    </tr>
-                `;
+                // Если есть подпункты или несколько статусов (как в 26/27 или 19-21)
+                // Разобьем на несколько строк с объединением столбца номера
+                if (parts.length > 0) {
+                    // Используем ansBlocksRaw (сделаем его доступным)
+                    let pRowsHTML = '';
+                    parts.forEach((part, pIdx) => {
+                        // Extract answers for this part
+                        let innerAnsRaw = [];
+                        part.querySelectorAll('input[type="text"]').forEach(inp => {
+                            if (inp.value.trim() !== '') {
+                                innerAnsRaw.push(`<span style="font-weight:600; color: var(--color-graphite); font-size:15px;">${inp.value.trim()}</span>`);
+                            }
+                        });
+                        let pAnsHtml = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
+                        
+                        let pStatusInfo = stBlocks[pIdx] || {html: 'Нет ответа', color: '#999'};
+                        let pStatusHtml = `<span style="color: ${pStatusInfo.color}; font-weight: 700; font-size:0.95rem;">${pStatusInfo.html.includes('Верно') ? 'Верно' : (pStatusInfo.html.includes('Неверно') ? 'Неверно' : 'Нет ответа')}</span>`;
+                        
+                        let pRowBg = pStatusInfo.html.includes('Верно') ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
+                        let btmBorder = (pIdx === parts.length - 1 && !isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
+                        let numBtmBorder = (!isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
+
+                        pRowsHTML += `
+                            <tr style="background-color: ${pRowBg}; transition: background 0.2s;">
+                                ${pIdx === 0 ? `<td rowspan="${parts.length}" style="padding: 16px 24px; text-align: center; font-weight: 700; color: var(--color-graphite); border: 1px solid #EAEAEA; ${numBtmBorder} vertical-align: middle;">${taskNum}</td>` : ''}
+                                <td style="padding: 16px 24px; border: 1px solid #EAEAEA; ${btmBorder} text-align: center;">${pAnsHtml}</td>
+                                <td style="padding: 16px 24px; text-align: center; border: 1px solid #EAEAEA; ${btmBorder}">${pStatusHtml}</td>
+                            </tr>
+                        `;
+                    });
+                    rowsHTML += pRowsHTML;
+                } else if (card.querySelectorAll('.task-status').length > 1) {
+                    let allStatuses = card.querySelectorAll('.task-status');
+                    let pRowsHTML = '';
+                    allStatuses.forEach((pStatus, pIdx) => {
+                        // Ищем родительский контейнер, который группирует подзадачу (матрицу) и ее кнопку/статус
+                        let container = pStatus.closest('div[style*="column"]') || pStatus.parentElement.parentElement;
+                        let innerAnsRaw = [];
+                        
+                        if (container) {
+                            container.querySelectorAll('input[type="text"], input[type="number"]').forEach(inp => {
+                                if (inp.value.trim() !== '') {
+                                    innerAnsRaw.push(`<span style="font-weight:600; color: var(--color-graphite); font-size:15px;">${inp.value.trim()}</span>`);
+                                }
+                            });
+                        } else {
+                            // Фоллбэк: если структура иная, берем по индексу (хотя для 19-21 сработает if выше)
+                            let inputs = card.querySelectorAll('input[type="text"], input[type="number"]');
+                            if (inputs[pIdx] && inputs[pIdx].value.trim() !== '') {
+                                innerAnsRaw.push(`<span style="font-weight:600; color: var(--color-graphite); font-size:15px;">${inputs[pIdx].value.trim()}</span>`);
+                            }
+                        }
+
+                        let pAnsHtml = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
+                        let pStatusInfo = stBlocks[pIdx] || {html: 'Нет ответа', color: '#999'};
+                        let pStatusHtml = `<span style="color: ${pStatusInfo.color}; font-weight: 700; font-size:0.95rem;">${pStatusInfo.html.includes('Верно') ? 'Верно' : (pStatusInfo.html.includes('Неверно') ? 'Неверно' : 'Нет ответа')}</span>`;
+                        
+                        let pRowBg = pStatusInfo.html.includes('Верно') ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
+                        let btmBorder = (pIdx === allStatuses.length - 1 && !isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
+                        let numBtmBorder = (!isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
+
+                        pRowsHTML += `
+                            <tr style="background-color: ${pRowBg}; transition: background 0.2s;">
+                                ${pIdx === 0 ? `<td rowspan="${allStatuses.length}" style="padding: 16px 24px; text-align: center; font-weight: 700; color: var(--color-graphite); border: 1px solid #EAEAEA; ${numBtmBorder} vertical-align: middle;">${taskNum}</td>` : ''}
+                                <td style="padding: 16px 24px; border: 1px solid #EAEAEA; ${btmBorder} text-align: center;">${pAnsHtml}</td>
+                                <td style="padding: 16px 24px; text-align: center; border: 1px solid #EAEAEA; ${btmBorder}">${pStatusHtml}</td>
+                            </tr>
+                        `;
+                    });
+                    rowsHTML += pRowsHTML;
+                } else {
+                    let btmBorder = (!isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
+                    
+                    // Собираем все инпуты (если их несколько, просто объединяем через пробел)
+                    let inputs = card.querySelectorAll('input[type="text"], input[type="number"]');
+                    let innerAnsRaw = [];
+                    inputs.forEach(inp => {
+                        if (inp.value.trim() !== '') {
+                            innerAnsRaw.push(`<span style="font-weight:600; color: var(--color-graphite); font-size:15px;">${inp.value.trim()}</span>`);
+                        }
+                    });
+                    let singleDisplayAns = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
+                    
+                    let stHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Нет ответа</span>';
+                    let statusDiv = card.querySelector('.task-status');
+                    let isCorrect = false;
+                    
+                    if (statusDiv && statusDiv.innerHTML.trim() !== '') {
+                        isCorrect = statusDiv.textContent.includes('Верно');
+                        stHtml = `<span style="color: ${statusDiv.style.color || (isCorrect ? 'var(--color-green)' : 'currentColor')}; font-weight: 700; font-size:0.95rem;">${isCorrect ? 'Верно' : 'Неверно'}</span>`;
+                    } else if (stBlocks.length > 0) {
+                        isCorrect = stBlocks[0].html.includes('Верно');
+                        stHtml = `<span style="color: ${stBlocks[0].color}; font-weight: 700; font-size:0.95rem;">${isCorrect ? 'Верно' : 'Неверно'}</span>`;
+                    }
+                    
+                    let singleRowBg = isCorrect ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
+
+                    rowsHTML += `
+                        <tr style="background-color: ${singleRowBg}; transition: background 0.2s;">
+                            <td style="padding: 16px 24px; text-align: center; font-weight: 700; color: var(--color-graphite); border: 1px solid #EAEAEA; ${btmBorder}">${taskNum}</td>
+                            <td style="padding: 16px 24px; border: 1px solid #EAEAEA; ${btmBorder} text-align: center;">${singleDisplayAns}</td>
+                            <td style="padding: 16px 24px; text-align: center; border: 1px solid #EAEAEA; ${btmBorder}">${stHtml}</td>
+                        </tr>
+                    `;
+                }
             });
 
             let tableHTML = `
@@ -349,23 +610,18 @@
                 </p>
                 
                 <div style="background: var(--color-white); border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid #EAEAEA;">
-                    <table style="width: 100%; border-collapse: collapse; text-align: left;">
-                        <thead style="background: #F9FAFB; border-bottom: 2px solid #EAEAEA;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; border-style: hidden;">
+                        <thead style="background: #F9FAFB; border-bottom: 1px solid #EAEAEA;">
                             <tr>
-                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); width: 60px; text-align: center;">№</th>
-                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite);">Ваш ответ</th>
-                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); width: 140px; text-align: center;">Статус</th>
+                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); width: 60px; text-align: center; border: 1px solid #EAEAEA; border-top: none; border-bottom: none;">№</th>
+                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); border: 1px solid #EAEAEA; border-top: none; border-bottom: none;">Ваш ответ</th>
+                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); width: 140px; text-align: center; border: 1px solid #EAEAEA; border-top: none; border-bottom: none;">Статус</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${rowsHTML}
                         </tbody>
                     </table>
-                </div>
-                
-                <div style="margin-top: 40px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
-                    <button class="btn btn--outline" style="padding: 14px 30px; font-size: 1.05rem;" onclick="returnToTasks()">Вернуться к задачам</button>
-                    <button class="btn" style="padding: 14px 30px; font-size: 1.05rem; box-shadow: 0 4px 12px rgba(43,69,52, 0.15);" onclick="restartVariant()">Решать подборку заново</button>
                 </div>
             </div>
             <style>
@@ -391,13 +647,34 @@
             resultsDiv.id = 'results-screen';
             resultsDiv.innerHTML = tableHTML;
             taskContainer.appendChild(resultsDiv);
+            
+            // Добавляем кнопочку в хедер к Решать заново
+            let headerRestartBtn = document.querySelector('.restart-btn');
+            if (headerRestartBtn && !document.getElementById('header-return-btn')) {
+                let returnBtn = document.createElement('button');
+                returnBtn.id = 'header-return-btn';
+                returnBtn.className = 'pill';
+                returnBtn.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 24px; box-sizing: border-box; font-size: 0.95rem; background: var(--color-background); color: var(--color-graphite); border: 1px solid #9ca3af; cursor: pointer; transition: background 0.2s; white-space: nowrap; margin-right: 12px;';
+                returnBtn.textContent = 'Вернуться к задачам';
+                returnBtn.onclick = returnToTasks;
+                headerRestartBtn.parentNode.insertBefore(returnBtn, headerRestartBtn);
+            } else if (document.getElementById('header-return-btn')) {
+                document.getElementById('header-return-btn').style.display = 'inline-flex';
+            }
 
             window.scrollTo({top: 0, behavior: 'smooth'});
         }
 
         function returnToTasks() {
+            window.isFinishingDZ = false;
             const resultsDiv = document.getElementById('results-screen');
             if (resultsDiv) resultsDiv.remove();
+
+            // Прячем кнопку из хедера
+            let headerReturnBtn = document.getElementById('header-return-btn');
+            if (headerReturnBtn) {
+                headerReturnBtn.style.display = 'none';
+            }
 
             const taskContainer = document.querySelector('.task-container');
             if (taskContainer) {
@@ -462,6 +739,31 @@
                     console.error("Failed to parse saved answers", e);
                 }
             }
+
+            // Восстанавливаем заблокированное состояние кнопок для заполненных ответов
+            const allSubmitBtns = document.querySelectorAll('.task-submit-btn');
+            allSubmitBtns.forEach(btn => {
+                let btnWrapper = btn.closest('.task-part, .part-column, div[style*="min-width: 250px"], div[style*="flex-direction: column"]') || 
+                                 btn.closest('.task-card__footer') || 
+                                 btn.closest('.task-card');
+                if (btnWrapper) {
+                    const inputs = btnWrapper.querySelectorAll('input[type="text"], input[type="number"], textarea');
+                    let hasValue = false;
+                    inputs.forEach(inp => {
+                        if (inp.value.trim() !== '') hasValue = true;
+                    });
+                    if (hasValue && !btn.disabled) {
+                        btn.dataset.origText = btn.innerHTML;
+                        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;vertical-align:text-bottom;margin-right:6px;"><path d="M20 6L9 17l-5-5"></path></svg>Сохранено';
+                        btn.style.backgroundColor = '#f4fbf7';
+                        btn.style.color = 'var(--color-green)';
+                        btn.style.borderColor = '#cce8d1';
+                        btn.style.opacity = '0.9';
+                        btn.style.cursor = 'not-allowed';
+                        btn.disabled = true;
+                    }
+                }
+            });
 
             // Save answers on change/input
             const saveAnswers = () => {

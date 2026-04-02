@@ -359,7 +359,6 @@
                 <!-- Блок А -->
                 <div class="task-part">
                     <div class="part-row">
-                        <div class="part-label">А</div>
                         <div class="task-input-group">
                             <input type="text" class="task-input" id="answer_a1_{{ i }}" data-task-id="{{ i }}">
                             <div class="task-input-divider"></div>
@@ -368,14 +367,14 @@
                     </div>
                     <div class="part-row" style="flex-wrap: wrap;">
                         {% if task.file_filename %}
-                        <a href="/static/uploads/{{ task.file_filename }}" download class="task-icon-btn" title="Скачать файл А" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:inherit;">
+                        <a href="/static/uploads/{{ task.file_filename }}" download="{{ task.file_filename.split('_original_', 1)[-1] }}" class="task-icon-btn" title="Скачать файл А" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:inherit;">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
                                 <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
                             </svg>
                         </a>
                         {% endif %}
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'A')">Ответить</button>
+                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'A')">Сохранить ответ</button>
                         <div class="task-status" id="task_status_msg_A_{{ i }}"></div>
                     </div>
                 </div>
@@ -383,7 +382,6 @@
                 <!-- Блок Б -->
                 <div class="task-part">
                     <div class="part-row">
-                        <div class="part-label">Б</div>
                         <div class="task-input-group">
                             <input type="text" class="task-input" id="answer_b1_{{ i }}" data-task-id="{{ i }}">
                             <div class="task-input-divider"></div>
@@ -392,14 +390,14 @@
                     </div>
                     <div class="part-row" style="flex-wrap: wrap;">
                         {% if task.file_b_filename %}
-                        <a href="/static/uploads/{{ task.file_b_filename }}" download class="task-icon-btn" title="Скачать файл Б" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:inherit;">
+                        <a href="/static/uploads/{{ task.file_b_filename }}" download="{{ task.file_b_filename.split('_original_', 1)[-1] }}" class="task-icon-btn" title="Скачать файл Б" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; color:inherit;">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
                                 <path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/>
                             </svg>
                         </a>
                         {% endif %}
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'B')">Ответить</button>
+                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 'B')">Сохранить ответ</button>
                         <div class="task-status" id="task_status_msg_B_{{ i }}"></div>
                     </div>
                 </div>
@@ -443,8 +441,8 @@ function checkTestAnswer(taskId, part) {
                 const parsed = JSON.parse(rawAns);
                 const idx = part === 'A' ? 0 : 1;
                 if (Array.isArray(parsed) && Array.isArray(parsed[idx])) {
-                    const c1 = parsed[idx][0] || '';
-                    const c2 = parsed[idx][1] || '';
+                    const c1 = String(parsed[idx][0] ?? '');
+                    const c2 = String(parsed[idx][1] ?? '');
                     isCorrect = (val1 === c1 && val2 === c2);
                 }
             } catch(e) {

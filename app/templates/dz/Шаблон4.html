@@ -322,11 +322,7 @@
                 <img src="/static/uploads/{{ task.image_filename }}" alt="Изображение к заданию" style="max-width: 100%; border-radius: 8px;">
             </div>
             {% endif %}
-            {% if task.file_filename %}
-            <div style="margin-top: 15px;">
-                <a href="/static/uploads/{{ task.file_filename }}" download class="btn btn--outline btn--small">Скачать прикрепленный файл</a>
-            </div>
-            {% endif %}
+
         </div>
 
         <div class="task-card__footer" style="padding: 24px;">
@@ -342,7 +338,7 @@
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 19)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Ответить</button>
+                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 19)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Сохранить ответ</button>
                         <div class="task-status" id="task_status_msg_{{ i }}_19" style="height: 40px; padding: 0 16px; white-space: nowrap;"></div>
                     </div>
                 </div>
@@ -358,7 +354,7 @@
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 20)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Ответить</button>
+                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 20)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Сохранить ответ</button>
                         <div class="task-status" id="task_status_msg_{{ i }}_20" style="height: 40px; padding: 0 16px; white-space: nowrap;"></div>
                     </div>
                 </div>
@@ -374,7 +370,7 @@
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 21)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Ответить</button>
+                        <button class="task-submit-btn" onclick="checkTestAnswer({{ i }}, 21)" style="width: auto; padding: 0 20px; height: 40px; flex-shrink: 0;">Сохранить ответ</button>
                         <div class="task-status" id="task_status_msg_{{ i }}_21" style="height: 40px; padding: 0 16px; white-space: nowrap;"></div>
                     </div>
                 </div>
@@ -412,8 +408,8 @@ function checkTestAnswer(taskId, subtaskId) {
                 const parsed = JSON.parse(rawAns);
                 const idx = parseInt(subtaskId) - 19;
                 if (Array.isArray(parsed) && Array.isArray(parsed[idx])) {
-                    const c1 = parsed[idx][0] || '';
-                    const c2 = parsed[idx][1] || '';
+                    const c1 = String(parsed[idx][0] ?? '');
+                    const c2 = String(parsed[idx][1] ?? '');
                     isCorrect = (val1 === c1 && val2 === c2);
                 }
             } catch(e) {
