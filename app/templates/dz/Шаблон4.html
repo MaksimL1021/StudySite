@@ -408,8 +408,8 @@ function checkTestAnswer(taskId, subtaskId) {
                 const parsed = JSON.parse(rawAns);
                 const idx = parseInt(subtaskId) - 19;
                 if (Array.isArray(parsed) && Array.isArray(parsed[idx])) {
-                    const c1 = parsed[idx][0] || '';
-                    const c2 = parsed[idx][1] || '';
+                    const c1 = String(parsed[idx][0] ?? '');
+                    const c2 = String(parsed[idx][1] ?? '');
                     isCorrect = (val1 === c1 && val2 === c2);
                 }
             } catch(e) {

@@ -372,7 +372,7 @@ function checkTestAnswer(taskId, part) {
             try {
                 const parsed = JSON.parse(rawAns);
                 if (Array.isArray(parsed)) {
-                    isCorrect = (val === (parsed[part - 1] || ''));
+                    isCorrect = (val === String(parsed[part - 1] ?? ''));
                 }
             } catch(e) {
                 console.error(e);

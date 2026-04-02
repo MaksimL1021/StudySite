@@ -441,8 +441,8 @@ function checkTestAnswer(taskId, part) {
                 const parsed = JSON.parse(rawAns);
                 const idx = part === 'A' ? 0 : 1;
                 if (Array.isArray(parsed) && Array.isArray(parsed[idx])) {
-                    const c1 = parsed[idx][0] || '';
-                    const c2 = parsed[idx][1] || '';
+                    const c1 = String(parsed[idx][0] ?? '');
+                    const c2 = String(parsed[idx][1] ?? '');
                     isCorrect = (val1 === c1 && val2 === c2);
                 }
             } catch(e) {
