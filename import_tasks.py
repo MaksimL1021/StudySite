@@ -124,6 +124,26 @@ def copy_file(src_path: pathlib.Path) -> str | None:
     shutil.copy2(src_path, dest_path)
     return unique_name
 
+def find_file_in_folder(filename: str, folder: pathlib.Path) -> pathlib.Path | None:
+    """
+    Ищет файл в папке и всех её подпапках (рекурсивно).
+    Возвращает путь к файлу или None, если не найдено.
+    """
+    if not filename:
+        return None
+    
+    # Сначала проверяем прямой путь
+    direct_path = folder / filename
+    if direct_path.exists():
+        return direct_path
+        
+    # Ищем рекурсивно по всем вложенным папкам
+    for p in folder.rglob("*"):
+        if p.is_file() and p.name == filename:
+            return p
+            
+    return None
+
 def process_folder(folder_path: str):
     folder = pathlib.Path(folder_path)
     if not folder.exists() or not folder.is_dir():
@@ -172,9 +192,9 @@ def process_folder(folder_path: str):
         if pd.isna(pic_name):
             continue
         
-        pic_path = folder / str(pic_name).strip()
-        if not pic_path.exists():
-            print(f"Внимание: картинка {pic_name} не найдена в папке. Пропуск строки {idx+2}.")
+        pic_path = find_file_in_folder(str(pic_name).strip(), folder)
+        if not pic_path:
+            print(f"Внимание: картинка {pic_name} не найдена в папке и подпапках. Пропуск строки {idx+2}.")
             continue
             
         # Копируем файлы
@@ -182,16 +202,16 @@ def process_folder(folder_path: str):
         
         file_a_filename = None
         if not pd.isna(file_a_name) and str(file_a_name).strip():
-            fa_path = folder / str(file_a_name).strip()
-            if fa_path.exists():
+            fa_path = find_file_in_folder(str(file_a_name).strip(), folder)
+            if fa_path:
                 file_a_filename = copy_file(fa_path)
             else:
                 print(f"Внимание: Файл А ({file_a_name}) не найден.")
 
         file_b_filename = None
         if not pd.isna(file_b_name) and str(file_b_name).strip():
-            fb_path = folder / str(file_b_name).strip()
-            if fb_path.exists():
+            fb_path = find_file_in_folder(str(file_b_name).strip(), folder)
+            if fb_path:
                 file_b_filename = copy_file(fb_path)
             else:
                 print(f"Внимание: Файл Б ({file_b_name}) не найден.")
