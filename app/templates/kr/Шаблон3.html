@@ -291,7 +291,7 @@
         <div class="task-card__footer">
             <div style="display: flex; gap: 12px;">
                 {% if task.file_filename %}
-            <a href="/static/uploads/{{ task.file_filename }}" download class="task-icon-btn"  title="Скачать файл А">
+            <a href="/static/uploads/{{ task.file_filename }}" download="{{ task.file_filename.split('_original_', 1)[-1] }}" class="task-icon-btn"  title="Скачать файл А">
 
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>
@@ -301,7 +301,7 @@
                 </a>
             {% endif %}
                 {% if task.file_b_filename %}
-            <a href="/static/uploads/{{ task.file_b_filename }}" download class="task-icon-btn"  title="Скачать файл Б">
+            <a href="/static/uploads/{{ task.file_b_filename }}" download="{{ task.file_b_filename.split('_original_', 1)[-1] }}" class="task-icon-btn"  title="Скачать файл Б">
 
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V8l-6-6z"/>

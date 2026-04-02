@@ -119,7 +119,7 @@ def copy_file(src_path: pathlib.Path) -> str | None:
     
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     ext = src_path.suffix
-    unique_name = f"{uuid.uuid4().hex}{ext}"
+    unique_name = f"{uuid.uuid4().hex}_original_{src_path.name}"
     dest_path = UPLOAD_DIR / unique_name
     shutil.copy2(src_path, dest_path)
     return unique_name
