@@ -133,7 +133,7 @@ async def page_content_type(request: Request, number: str, content_type: str):
     from app.core.tasks_db import get_tasks_by_number
     tasks = get_tasks_by_number(number, content_type)
     
-    label = "КР" if content_type == "kr" else "ДЗ"
+    label = "КР" if content_type.startswith("kr") else "ДЗ"
     return templates.TemplateResponse(
         template_name,
         {"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": content_type, "desc": get_desc(number)},

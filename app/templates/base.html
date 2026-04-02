@@ -623,11 +623,6 @@
                         </tbody>
                     </table>
                 </div>
-                
-                <div style="margin-top: 40px; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
-                    <button class="btn btn--outline" style="padding: 14px 30px; font-size: 1.05rem;" onclick="returnToTasks()">Вернуться к задачам</button>
-                    <button class="btn" style="padding: 14px 30px; font-size: 1.05rem; box-shadow: 0 4px 12px rgba(43,69,52, 0.15);" onclick="restartVariant()">Решать подборку заново</button>
-                </div>
             </div>
             <style>
                 @keyframes fade-in {
@@ -652,6 +647,20 @@
             resultsDiv.id = 'results-screen';
             resultsDiv.innerHTML = tableHTML;
             taskContainer.appendChild(resultsDiv);
+            
+            // Добавляем кнопочку в хедер к Решать заново
+            let headerRestartBtn = document.querySelector('.restart-btn');
+            if (headerRestartBtn && !document.getElementById('header-return-btn')) {
+                let returnBtn = document.createElement('button');
+                returnBtn.id = 'header-return-btn';
+                returnBtn.className = 'pill';
+                returnBtn.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 24px; box-sizing: border-box; font-size: 0.95rem; background: var(--color-background); color: var(--color-graphite); border: 1px solid #9ca3af; cursor: pointer; transition: background 0.2s; white-space: nowrap; margin-right: 12px;';
+                returnBtn.textContent = 'Вернуться к задачам';
+                returnBtn.onclick = returnToTasks;
+                headerRestartBtn.parentNode.insertBefore(returnBtn, headerRestartBtn);
+            } else if (document.getElementById('header-return-btn')) {
+                document.getElementById('header-return-btn').style.display = 'inline-flex';
+            }
 
             window.scrollTo({top: 0, behavior: 'smooth'});
         }
@@ -660,6 +669,12 @@
             window.isFinishingDZ = false;
             const resultsDiv = document.getElementById('results-screen');
             if (resultsDiv) resultsDiv.remove();
+
+            // Прячем кнопку из хедера
+            let headerReturnBtn = document.getElementById('header-return-btn');
+            if (headerReturnBtn) {
+                headerReturnBtn.style.display = 'none';
+            }
 
             const taskContainer = document.querySelector('.task-container');
             if (taskContainer) {

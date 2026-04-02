@@ -39,7 +39,7 @@ def get_template_for_number(number: str, content_type: str) -> str:
     Возвращает имя HTML-шаблона для данного номера и типа контента (kr/dz).
     В случае отсутствия запрашиваемого шаблона возвращает заглушку (task_detail.html).
     """
-    if content_type == "dz":
+    if content_type.startswith("dz"):
         template_id = NUMBER_TEMPLATE_MAP.get(number)
         if template_id:
             # Ищем шаблон в папке dz
@@ -49,7 +49,7 @@ def get_template_for_number(number: str, content_type: str) -> str:
             if os.path.exists(template_path):
                 return template_filename
 
-    elif content_type == "kr":
+    elif content_type.startswith("kr"):
         template_id = KR_NUMBER_TEMPLATE_MAP.get(number)
         if template_id:
             # Ищем шаблон в папке kr
