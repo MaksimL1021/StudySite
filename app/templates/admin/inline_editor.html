@@ -178,15 +178,30 @@ body.edit-mode-active .task-card.add-task-card {
             <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
                 <div class="modern-form-group-f" id="inline-image-group" style="flex:1; display:none;">
                     <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Фотография</label>
-                    <input type="file" id="inline-task-image" name="image" accept="image/*" style="width:100%;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="clear-file-btn" data-target="inline-task-image" style="display: none; background: #fde8e8; color: #e74c3c; border: none; border-radius: 8px; width: 34px; height: 34px; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s;" title="Очистить файл">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+                        </button>
+                        <input type="file" id="inline-task-image" name="image" accept="image/*" style="width:100%;">
+                    </div>
                 </div>
                 <div class="modern-form-group-f" id="file_a_group" style="flex:1;">
-                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл А</label>
-                    <input type="file" name="attached_file" style="width:100%;">
+                    <label id="label_file_a" style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл А</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="clear-file-btn" data-target="inline-task-attached_file" style="display: none; background: #fde8e8; color: #e74c3c; border: none; border-radius: 8px; width: 34px; height: 34px; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s;" title="Очистить файл">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+                        </button>
+                        <input type="file" id="inline-task-attached_file" name="attached_file" style="width:100%;">
+                    </div>
                 </div>
                 <div class="modern-form-group-f" id="file_b_group" style="flex:1; display:none;">
-                    <label style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл Б</label>
-                    <input type="file" name="attached_file_b" style="width:100%;">
+                    <label id="label_file_b" style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл Б</label>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="clear-file-btn" data-target="inline-task-attached_file_b" style="display: none; background: #fde8e8; color: #e74c3c; border: none; border-radius: 8px; width: 34px; height: 34px; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s;" title="Очистить файл">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+                        </button>
+                        <input type="file" id="inline-task-attached_file_b" name="attached_file_b" style="width:100%;">
+                    </div>
                 </div>
             </div>
             
@@ -198,9 +213,6 @@ body.edit-mode-active .task-card.add-task-card {
             
             <button type="submit" style="background: var(--color-green); color: white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer;">
                 Сохранить задание
-            </button>
-            <button type="button" id="inline-delete-file-btn" style="background: #e74c3c; color: white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer; margin-top: 10px; display: none;">
-                Удалить файл
             </button>
         </form>
     </div>
@@ -221,6 +233,7 @@ function toggleConditionType(val) {
         imageGroup.style.display = 'none';
         imageInput.required = false;
         imageInput.value = '';
+        imageInput.dispatchEvent(new Event('change'));
     } else {
         textGroup.style.display = 'none';
         textInput.required = false;
@@ -318,6 +331,7 @@ function updateFileRequirements(templateValue) {
             // При скрытии поля сбрасываем выбранный файл,
             // чтобы он не попал в FormData.
             fileBInput.value = '';
+            fileBInput.dispatchEvent(new Event('change'));
         }
     } else {
         fileAGroup.style.display = 'none';
@@ -325,12 +339,14 @@ function updateFileRequirements(templateValue) {
             fileAInput.required = false;
             // При скрытии поля сбрасываем выбранный файл.
             fileAInput.value = '';
+            fileAInput.dispatchEvent(new Event('change'));
         }
         fileBGroup.style.display = 'none';
         if (fileBInput) {
             fileBInput.required = false;
             // При скрытии поля сбрасываем выбранный файл.
             fileBInput.value = '';
+            fileBInput.dispatchEvent(new Event('change'));
         }
     }
 }
@@ -759,23 +775,31 @@ document.getElementById('editTaskForm').addEventListener('submit', async (e) => 
 });
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Логика для кнопки удаления файла (очистка input type=file)
-    const deleteBtn = document.getElementById('inline-delete-file-btn');
-    if (deleteBtn) {
-        const attachFileA = document.querySelector('input[name="attached_file"]');
-        const attachFileB = document.querySelector('input[name="attached_file_b"]');
-        const attachImage = document.querySelector('input[name="image"]');
-
-        const fileInputs = [attachFileA, attachFileB, attachImage].filter(Boolean);
-
+    // Логика для кнопок удаления каждого файла по отдельности
+    const clearFileBtns = document.querySelectorAll('.clear-file-btn');
+    
+    if (clearFileBtns.length > 0) {
         // Функция обновления видимости кнопки
-        const updateBtnVisibility = () => {
-            const hasFiles = fileInputs.some(input => input.value !== '');
-            deleteBtn.style.display = hasFiles ? 'block' : 'none';
+        const updateBtnVisibility = (inputElement) => {
+            const btn = document.querySelector(`.clear-file-btn[data-target="${inputElement.id}"]`);
+            if (btn) {
+                btn.style.display = inputElement.value ? 'flex' : 'none';
+            }
         };
 
-        fileInputs.forEach(input => {
-            input.addEventListener('change', updateBtnVisibility);
+        clearFileBtns.forEach(btn => {
+            const targetId = btn.getAttribute('data-target');
+            const targetInput = document.getElementById(targetId);
+            
+            if (targetInput) {
+                targetInput.addEventListener('change', () => updateBtnVisibility(targetInput));
+                
+                btn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    targetInput.value = '';
+                    updateBtnVisibility(targetInput);
+                });
+            }
         });
 
         // Также вызываем при открытии окна на всякий случай
@@ -783,20 +807,16 @@ document.addEventListener('DOMContentLoaded', () => {
             mutations.forEach((mutation) => {
                 if (mutation.attributeName === 'class') {
                     if (document.getElementById('inlineAdminModal').classList.contains('active')) {
-                        updateBtnVisibility();
+                        clearFileBtns.forEach(btn => {
+                            const targetId = btn.getAttribute('data-target');
+                            const targetInput = document.getElementById(targetId);
+                            if (targetInput) updateBtnVisibility(targetInput);
+                        });
                     }
                 }
             });
         });
         observer.observe(document.getElementById('inlineAdminModal'), { attributes: true });
-
-        deleteBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            fileInputs.forEach(input => {
-                input.value = '';
-            });
-            updateBtnVisibility();
-        });
     }
 });
 </script>
