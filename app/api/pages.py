@@ -7,10 +7,14 @@ from fastapi import APIRouter, Request, Depends, Form
 from fastapi.templating import Jinja2Templates
 from starlette.responses import RedirectResponse
 
+from app.application.tasks.queries import TaskPageQuery
+from app.application.tasks.services import TaskService
+from app.application.links.services import LinkService
+from app.application.variants.services import VariantService
 from app.core.auth import authenticate, list_users
 from app.core.dependencies import get_current_user, require_auth, require_admin
-from app.core.variants_db import get_variants
-from app.core.links_db import get_links
+from app.web.dependencies.services import get_link_service, get_task_service, get_variant_service
+from app.web.presenters.tasks import tasks_to_template_models
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
@@ -56,7 +60,7 @@ def get_desc(num_str: str) -> str:
 @router.get("/")
 async def page_home(request: Request):
     user = get_current_user(request)
-    return templates.TemplateResponse("home.html", {"request": request, "user": user})
+    return templates.TemplateResponse(request=request, name="home.html", context={"request": request, "user": user})
 
 
 # ── Login ──
@@ -65,16 +69,14 @@ async def page_login(request: Request):
     user = get_current_user(request)
     if user:
         return RedirectResponse("/", status_code=302)
-    return templates.TemplateResponse("login.html", {"request": request, "user": None, "error": None})
+    return templates.TemplateResponse(request=request, name="login.html", context={"request": request, "user": None, "error": None})
 
 
 @router.post("/login")
 async def page_login_post(request: Request, username: str = Form(...), password: str = Form(...)):
     user = authenticate(username, password)
     if not user:
-        return templates.TemplateResponse(
-            "login.html",
-            {"request": request, "user": None, "error": "Неверный логин или пароль"},
+        return templates.TemplateResponse(request=request, name="login.html", context={"request": request, "user": None, "error": "Неверный логин или пароль"},
         )
     request.session["username"] = user.username
     return RedirectResponse("/", status_code=302)
@@ -104,7 +106,7 @@ async def page_numbers(request: Request):
             numbers.append({"number": "19-21", "description": get_desc("19-21")})
         else:
             numbers.append({"number": str(i), "description": get_desc(str(i))})
-    return templates.TemplateResponse("numbers.html", {"request": request, "user": user, "numbers": numbers})
+    return templates.TemplateResponse(request=request, name="numbers.html", context={"request": request, "user": user, "numbers": numbers})
 
 
 # ── Number detail (КР / ДЗ) ──
@@ -114,15 +116,18 @@ async def page_number_detail(request: Request, number: str):
     if not user:
         return RedirectResponse("/login", status_code=302)
 
-    return templates.TemplateResponse(
-        "number_detail.html",
-        {"request": request, "user": user, "number": number, "desc": get_desc(number)},
+    return templates.TemplateResponse(request=request, name="number_detail.html", context={"request": request, "user": user, "number": number, "desc": get_desc(number)},
     )
 
 
 # ── КР / ДЗ page ──
 @router.get("/numbers/{number}/{content_type}")
-async def page_content_type(request: Request, number: str, content_type: str):
+async def page_content_type(
+    request: Request,
+    number: str,
+    content_type: str,
+    task_service: TaskService = Depends(get_task_service),
+):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
@@ -137,8 +142,10 @@ async def page_content_type(request: Request, number: str, content_type: str):
     from app.core.template_routing import get_template_for_number
     template_name = get_template_for_number(number, normalized_type)
     
-    from app.core.tasks_db import get_tasks_by_number
-    tasks = get_tasks_by_number(number, content_type)
+    page_dto = task_service.build_task_page_view(
+        TaskPageQuery(number=number, content_type=content_type)
+    )
+    tasks = tasks_to_template_models(page_dto.tasks)
     
     if content_type.startswith('kr'):
         num = content_type[2:]
@@ -149,31 +156,37 @@ async def page_content_type(request: Request, number: str, content_type: str):
     else:
         label = "КР" if content_type.startswith("kr") else "ДЗ"
 
-    return templates.TemplateResponse(
-        template_name,
-        {"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": normalized_type, "desc": get_desc(number)},
+    return templates.TemplateResponse(request=request, name=template_name, context={"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": normalized_type, "desc": get_desc(number)},
     )
 
 
 # ── Variants ──
 @router.get("/variants")
-async def page_variants(request: Request):
+async def page_variants(
+    request: Request,
+    variant_service: VariantService = Depends(get_variant_service),
+):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
 
-    return templates.TemplateResponse("variants.html", {
+    variants = variant_service.get_variants()
+    return templates.TemplateResponse(request=request, name="variants.html", context={
         "request": request, 
         "user": user, 
-        "real_variants": get_variants()['real'],
-        "yandex_variants": get_variants()['yandex'],
-        "author_variants": get_variants()['author'],
+        "real_variants": variants["real"],
+        "yandex_variants": variants["yandex"],
+        "author_variants": variants["author"],
     })
 
 
 # ── Links ──
 @router.get("/links")
-async def page_links(request: Request, category: str = "Ссылки для подготовки к ЕГЭ"):
+async def page_links(
+    request: Request,
+    category: str = "Ссылки для подготовки к ЕГЭ",
+    link_service: LinkService = Depends(get_link_service),
+):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
@@ -182,7 +195,7 @@ async def page_links(request: Request, category: str = "Ссылки для по
     categories = ["Ссылки для подготовки к ЕГЭ"]
 
     # Ресурсы
-    all_links = get_links()
+    all_links = link_service.list_links()
     for i, r in enumerate(all_links):
         r["_index"] = i
 
@@ -191,9 +204,7 @@ async def page_links(request: Request, category: str = "Ссылки для по
     else:
         resources = all_links
 
-    return templates.TemplateResponse(
-        "links.html",
-        {"request": request, "user": user, "categories": categories, "resources": resources, "active_category": category},
+    return templates.TemplateResponse(request=request, name="links.html", context={"request": request, "user": user, "categories": categories, "resources": resources, "active_category": category},
     )
 
 
@@ -207,5 +218,5 @@ async def page_admin(request: Request):
     from app.core.tasks_db import list_tasks
     users = list_users()
     tasks = list_tasks()
-    return templates.TemplateResponse("admin.html", {"request": request, "user": user, "users": users, "tasks": tasks})
+    return templates.TemplateResponse(request=request, name="admin.html", context={"request": request, "user": user, "users": users, "tasks": tasks})
 

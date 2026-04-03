@@ -1,0 +1,47 @@
+from app.common.enums import AnswerKind
+from app.domain.tasks.answer_schema import (
+    PairAnswerPayload,
+    SingleAnswerPayload,
+    parse_legacy_answer,
+    serialize_legacy_answer,
+    normalize_legacy_answer,
+)
+from app.domain.tasks.value_objects import ContentSelector
+
+
+def test_content_selector_parses_legacy_versioned_mode() -> None:
+    selector = ContentSelector.from_legacy("kr2")
+    assert selector.mode.value == "kr"
+    assert selector.mode_version == 2
+    assert selector.to_legacy() == "kr2"
+
+
+def test_single_answer_round_trip() -> None:
+    payload = parse_legacy_answer("1", "57")
+    assert isinstance(payload, SingleAnswerPayload)
+    assert payload.value == "57"
+    assert serialize_legacy_answer("1", payload) == "57"
+
+
+def test_pair_answer_round_trip_json() -> None:
+    payload = parse_legacy_answer("3", '["11", "100"]')
+    assert isinstance(payload, PairAnswerPayload)
+    assert payload.values == ["11", "100"]
+    assert serialize_legacy_answer("3", payload) == '["11", "100"]'
+
+
+def test_matrix_answer_from_new_lines() -> None:
+    kind, canonical, legacy = normalize_legacy_answer("5.2", "1 2\n3 4")
+    assert kind == AnswerKind.MATRIX
+    assert canonical["kind"] == "matrix"
+    assert canonical["values"][0] == ["1", "2"]
+    assert canonical["values"][1] == ["3", "4"]
+    assert legacy.startswith("[[")
+
+
+def test_blocks_ab_from_json() -> None:
+    kind, canonical, legacy = normalize_legacy_answer("7", '[["A", "B"], ["C", "D"]]')
+    assert kind == AnswerKind.BLOCKS_AB
+    assert canonical["block_a"] == ["A", "B"]
+    assert canonical["block_b"] == ["C", "D"]
+    assert legacy == '[["A", "B"], ["C", "D"]]'
