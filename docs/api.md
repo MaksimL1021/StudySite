@@ -25,6 +25,8 @@
 | POST | /users/ | Создание пользователя |
 | DELETE | /users/{username} | Удаление пользователя |
 
+Текущая реализация users endpoints проходит через auth/service/repository слой и поддерживает backend selector (json/db) без изменения внешнего API контракта.
+
 ### tasks
 
 | Method | Path | Описание |
@@ -35,6 +37,13 @@
 | DELETE | /tasks/{task_id} | Удаление задачи |
 | POST | /tasks/reorder | Переупорядочивание задач |
 
+Дополнение по контракту ответа (этап modular monolith):
+
+- tasks endpoints теперь возвращают дополнительно нормализованные поля:
+  - mode, mode_version
+  - answer_kind, answer_payload
+- legacy поля (content_type, answer, template_type и пр.) сохранены для обратной совместимости.
+
 ### variants
 
 | Method | Path | Описание |
@@ -43,6 +52,10 @@
 | POST | /variants/reorder | Смена порядка |
 | POST | /variants/delete | Удаление варианта |
 
+Важно: все mutation endpoints variants требуют admin-аутентификацию.
+
+Текущая реализация variants endpoints проходит через service/repository слой и поддерживает backend selector (json/db) без изменения внешнего API контракта.
+
 ### links
 
 | Method | Path | Описание |
@@ -50,6 +63,32 @@
 | POST | /links/ | Добавить ссылку |
 | POST | /links/reorder | Смена порядка |
 | POST | /links/delete | Удаление ссылки |
+
+Важно: все mutation endpoints links требуют admin-аутентификацию.
+
+Текущая реализация links endpoints проходит через service/repository слой и поддерживает backend selector (json/db) без изменения внешнего API контракта.
+
+### imports
+
+| Method | Path | Описание |
+|---|---|---|
+| POST | /imports/tasks | Preview/apply import pipeline для задач |
+
+Контракт:
+
+```json
+{
+  "folder": "import_data/17_kr",
+  "apply": false,
+  "created_by": "admin"
+}
+```
+
+Ограничения:
+
+- endpoint доступен только admin;
+- folder должен находиться внутри import_data или import_data_dz;
+- apply=false — preview режим, apply=true — выполняет запись.
 
 ## 3. Ключевые payload-форматы
 

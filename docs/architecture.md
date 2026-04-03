@@ -60,3 +60,93 @@ flowchart TD
 - Режим редактирования admin хранится в sessionStorage (ключ currentEditPage).
 
 Это означает, что часть поведения пользователя не синхронизируется с сервером до явного admin-действия.
+
+## 8. Инкремент Modular Monolith (этап 1)
+
+С 2026-04-03 в проекте добавлен новый архитектурный слой для контекста tasks без отключения legacy-кода:
+
+- domain: app/domain/tasks/*
+- application: app/application/tasks/*
+- repositories: app/repositories/tasks.py
+- infrastructure/json_store: app/infrastructure/json_store/tasks_repo.py
+- web presenters/dependencies: app/web/presenters/tasks.py, app/web/dependencies/services.py
+
+Текущий runtime использует стратегию совместимости:
+
+1. dual-read: если в задаче нет canonical полей answer_kind/answer_payload, они вычисляются из legacy answer/template_type;
+2. canonical-write: при создании/обновлении task сохраняются и legacy answer, и canonical answer поля.
+
+### Обновленный поток tasks
+
+```mermaid
+flowchart LR
+    R[Router endpoint/page] --> S[TaskService]
+    S --> D[Answer schema normalize]
+    S --> P[TaskRepository interface]
+    P --> J[JsonTaskRepository]
+    J --> L[core/tasks_db.py]
+    L --> F[data/tasks.json]
+```
+
+Важно: core/tasks_db.py пока остается адаптером хранения. Перенос на DB backend выполняется следующим этапом.
+
+## 9. DB-ready инкремент (этап 2)
+
+С 2026-04-03 добавлен dual-backend фундамент для tasks:
+
+1. STORAGE_BACKEND=json|db в конфигурации.
+2. SQLAlchemy ORM модель tasks + session factory.
+3. Alembic scaffold и первая миграция создания таблицы tasks.
+4. DB repository реализует тот же контракт, что JSON repository.
+
+### Поток при STORAGE_BACKEND=db
+
+```mermaid
+flowchart LR
+    R[Router endpoint/page] --> S[TaskService]
+    S --> P[TaskRepository interface]
+    P --> D[DbTaskRepository]
+    D --> O[SQLAlchemy ORM]
+    O --> DB[(SQLite/PostgreSQL)]
+```
+
+Сценарий миграции данных выполняется отдельно скриптом migrate_tasks_to_db.py с dry-run поддержкой.
+
+## 10. Imports subsystem (этап 3)
+
+Импорт задач переведен на pipeline-подход:
+
+1. parse: app/imports/task_import/parser.py
+2. normalize: app/imports/task_import/normalizer.py
+3. validate: app/imports/task_import/validator.py
+4. preview: app/imports/task_import/preview.py
+5. apply: app/imports/task_import/apply.py
+6. report: app/imports/task_import/report.py
+
+Оркестрация выполняется через app/application/imports/services.py.
+
+CLI-скрипт import_tasks.py теперь является thin entrypoint и использует сервисный слой вместо прямой записи в JSON internals.
+
+## 11. DB-ready расширение на links/variants (этап 4)
+
+С 2026-04-03 dual-backend модель распространена на links и variants:
+
+1. application services: app/application/links/services.py, app/application/variants/services.py
+2. repository contracts: app/repositories/links.py, app/repositories/variants.py
+3. JSON repositories: app/infrastructure/json_store/links_repo.py, app/infrastructure/json_store/variants_repo.py
+4. DB repositories: app/infrastructure/db/repositories/links_repo.py, app/infrastructure/db/repositories/variants_repo.py
+5. DB models: app/infrastructure/db/models/link.py, app/infrastructure/db/models/variant.py
+
+Pages и API теперь используют service layer для links/variants через app/web/dependencies/services.py, поэтому переключение STORAGE_BACKEND=db/json работает единообразно для tasks, links и variants.
+
+## 12. DB-ready расширение на auth/users (этап 5)
+
+С 2026-04-04 users/auth также работают в dual-backend режиме:
+
+1. domain/application слой: app/application/users/services.py
+2. repository contract: app/repositories/users.py
+3. JSON repository: app/infrastructure/json_store/users_repo.py
+4. DB repository: app/infrastructure/db/repositories/users_repo.py
+5. DB model: app/infrastructure/db/models/user.py
+
+Публичный API app/core/auth.py сохранен (authenticate/get_user/create_user/delete_user/list_users), но реализация выбирает backend по STORAGE_BACKEND. Это сохранило совместимость страниц login/admin и endpoint /api/v1/users без изменения контракта.

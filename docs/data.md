@@ -77,6 +77,18 @@
 - created_at: timestamp
 - created_by: username/источник импорта
 
+Новые поля (эволюционный этап modular monolith, совместимы с legacy):
+
+- mode: kr | dz
+- mode_version: integer, версия режима (1, 2, ...)
+- collection_id: строковый ключ коллекции (например, 17:dz:1)
+- order_index: целое значение порядка внутри коллекции
+- prompt_type: text | image | mixed
+- prompt_text: нормализованный текст условия
+- answer_kind: single | pair | pairs | matrix | blocks_ab
+- answer_payload: canonical JSON-структура ответа
+- updated_at: timestamp последнего изменения
+
 ## 4. Форматы поля answer
 
 - template 1, 2: plain string
@@ -84,6 +96,36 @@
 - template 4: JSON-массив из трех пар (для 19-21)
 - template 5.x: JSON-массив из 10 строк, каждая строка массив колонок
 - template 7: JSON-массив из двух блоков (A/B)
+
+## 4.1 Canonical answer schema (новый слой)
+
+В runtime действует dual-read + canonical-write:
+
+1. legacy `answer` продолжает храниться для совместимости шаблонов;
+2. при create/update дополнительно сохраняются `answer_kind` и `answer_payload`;
+3. при чтении старых записей canonical-структура вычисляется из legacy answer/template_type.
+
+Примеры canonical payload:
+
+```json
+{"kind": "single", "value": "57"}
+```
+
+```json
+{"kind": "pair", "values": ["11", "100"]}
+```
+
+```json
+{"kind": "pairs", "values": [["x", "y"], ["a", "b"], ["m", "n"]]}
+```
+
+```json
+{"kind": "matrix", "values": [["1", "2"], ["3", "4"]]}
+```
+
+```json
+{"kind": "blocks_ab", "block_a": ["A", "B"], "block_b": ["C", "D"]}
+```
 
 ## 5. links.json
 
@@ -118,3 +160,17 @@ author имеет уровень authors внутри year-блока.
 2. Нет валидации схемы на уровне файла.
 3. Порядок задач/ссылок/вариантов зависит от ручной логики reorder.
 4. Миграции форматов выполняются скриптами, не framework-ом.
+
+## 8. DB таблицы (этап 4)
+
+При STORAGE_BACKEND=db используются дополнительные таблицы:
+
+- links:
+  - id, title, url, link_type, category, order_index
+- variants:
+  - id, tab_type, group_idx, author_idx, order_index, title, url
+
+Для variants сохраняется совместимый UI-формат чтения (real/yandex/author), но в БД данные лежат в плоском виде по scope-группам.
+
+- users:
+  - username, password_hash, role, created_by, created_at

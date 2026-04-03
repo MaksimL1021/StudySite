@@ -7,10 +7,14 @@ from fastapi import APIRouter, Request, Depends, Form
 from fastapi.templating import Jinja2Templates
 from starlette.responses import RedirectResponse
 
+from app.application.tasks.queries import TaskPageQuery
+from app.application.tasks.services import TaskService
+from app.application.links.services import LinkService
+from app.application.variants.services import VariantService
 from app.core.auth import authenticate, list_users
 from app.core.dependencies import get_current_user, require_auth, require_admin
-from app.core.variants_db import get_variants
-from app.core.links_db import get_links
+from app.web.dependencies.services import get_link_service, get_task_service, get_variant_service
+from app.web.presenters.tasks import tasks_to_template_models
 
 router = APIRouter()
 templates = Jinja2Templates(directory="app/templates")
@@ -118,7 +122,12 @@ async def page_number_detail(request: Request, number: str):
 
 # ── КР / ДЗ page ──
 @router.get("/numbers/{number}/{content_type}")
-async def page_content_type(request: Request, number: str, content_type: str):
+async def page_content_type(
+    request: Request,
+    number: str,
+    content_type: str,
+    task_service: TaskService = Depends(get_task_service),
+):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
@@ -133,8 +142,10 @@ async def page_content_type(request: Request, number: str, content_type: str):
     from app.core.template_routing import get_template_for_number
     template_name = get_template_for_number(number, normalized_type)
     
-    from app.core.tasks_db import get_tasks_by_number
-    tasks = get_tasks_by_number(number, content_type)
+    page_dto = task_service.build_task_page_view(
+        TaskPageQuery(number=number, content_type=content_type)
+    )
+    tasks = tasks_to_template_models(page_dto.tasks)
     
     if content_type.startswith('kr'):
         num = content_type[2:]
@@ -151,23 +162,31 @@ async def page_content_type(request: Request, number: str, content_type: str):
 
 # ── Variants ──
 @router.get("/variants")
-async def page_variants(request: Request):
+async def page_variants(
+    request: Request,
+    variant_service: VariantService = Depends(get_variant_service),
+):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
 
+    variants = variant_service.get_variants()
     return templates.TemplateResponse(request=request, name="variants.html", context={
         "request": request, 
         "user": user, 
-        "real_variants": get_variants()['real'],
-        "yandex_variants": get_variants()['yandex'],
-        "author_variants": get_variants()['author'],
+        "real_variants": variants["real"],
+        "yandex_variants": variants["yandex"],
+        "author_variants": variants["author"],
     })
 
 
 # ── Links ──
 @router.get("/links")
-async def page_links(request: Request, category: str = "Ссылки для подготовки к ЕГЭ"):
+async def page_links(
+    request: Request,
+    category: str = "Ссылки для подготовки к ЕГЭ",
+    link_service: LinkService = Depends(get_link_service),
+):
     user = get_current_user(request)
     if not user:
         return RedirectResponse("/login", status_code=302)
@@ -176,7 +195,7 @@ async def page_links(request: Request, category: str = "Ссылки для по
     categories = ["Ссылки для подготовки к ЕГЭ"]
 
     # Ресурсы
-    all_links = get_links()
+    all_links = link_service.list_links()
     for i, r in enumerate(all_links):
         r["_index"] = i
 

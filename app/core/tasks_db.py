@@ -1,4 +1,5 @@
 import json
+import re
 import uuid
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
@@ -21,6 +22,28 @@ class TaskRecord:
     file_b_filename: str | None = None
     created_at: str = field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     created_by: str = ""
+    mode: str | None = None
+    mode_version: int | None = None
+    collection_id: str | None = None
+    order_index: int | None = None
+    prompt_type: str | None = None
+    prompt_text: str | None = None
+    answer_kind: str | None = None
+    answer_payload: dict | None = None
+    updated_at: str | None = None
+
+
+_CONTENT_TYPE_RE = re.compile(r"^(kr|dz)(?:[_v-]?(\d+))?$")
+
+
+def _derive_mode(content_type: str) -> tuple[str, int]:
+    match = _CONTENT_TYPE_RE.match((content_type or "").strip().lower())
+    if match:
+        mode, version = match.groups()
+        return mode, int(version) if version else 1
+    if str(content_type).lower().startswith("kr"):
+        return "kr", 1
+    return "dz", 1
 
 def _load_tasks() -> dict[str, TaskRecord]:
     if not TASKS_FILE.exists():
@@ -51,7 +74,15 @@ def create_task(
     file_filename: str | None = None,
     file_b_filename: str | None = None,
     created_by: str = "",
-    problem_number: str = ""
+    problem_number: str = "",
+    mode: str | None = None,
+    mode_version: int | None = None,
+    collection_id: str | None = None,
+    order_index: int | None = None,
+    prompt_type: str | None = None,
+    prompt_text: str | None = None,
+    answer_kind: str | None = None,
+    answer_payload: dict | None = None,
 ) -> TaskRecord:
     tasks = _load_tasks()
     
@@ -66,6 +97,7 @@ def create_task(
         problem_number = str(len(group_tasks) + 1)
         
     target_pos = int(problem_number)
+    derived_mode, derived_mode_version = _derive_mode(content_type)
     
     task = TaskRecord(
         content_type=content_type,
@@ -77,7 +109,16 @@ def create_task(
         image_filename=image_filename,
         file_filename=file_filename,
         file_b_filename=file_b_filename,
-        created_by=created_by
+        created_by=created_by,
+        mode=mode or derived_mode,
+        mode_version=mode_version or derived_mode_version,
+        collection_id=collection_id or f"{number}:{mode or derived_mode}:{mode_version or derived_mode_version}",
+        order_index=order_index or target_pos,
+        prompt_type=prompt_type or ("mixed" if text and image_filename else ("text" if text else "image")),
+        prompt_text=prompt_text if prompt_text is not None else text,
+        answer_kind=answer_kind,
+        answer_payload=answer_payload,
+        updated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     )
     
     for t in group_tasks:
@@ -141,6 +182,8 @@ def update_task(task_id: str, **kwargs) -> TaskRecord | None:
     for k, v in kwargs.items():
         if hasattr(task, k) and v is not None:
             setattr(task, k, v)
+
+    task.updated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             
     tasks[task_id] = task
     _save_tasks(tasks)

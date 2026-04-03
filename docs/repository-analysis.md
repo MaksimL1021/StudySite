@@ -114,3 +114,27 @@ drag&drop на клиенте -> /api/v1/*/reorder -> *_db.py -> запись н
 
 StudySite уже функционально богат и пригоден для учебного production-like использования в небольшой команде/классе.
 Главный технический вызов сейчас — управляемость роста: безопасность, единообразие данных и снижение дублирования в шаблонах.
+
+## 10. Progress delta (2026-04-03)
+
+Реализован первый архитектурный инкремент для bounded context tasks:
+
+1. Добавлены новые слои domain/application/repositories/infrastructure/web для tasks.
+2. Роуты tasks и page rendering задач переведены на service layer.
+3. Введен canonical answer schema с dual-read/canonical-write стратегией.
+4. Расширена storage-модель TaskRecord нормализованными полями (mode/mode_version/answer_kind/answer_payload).
+5. Усилен контроль доступа: mutation endpoints variants/links теперь требуют admin.
+
+Что еще не завершено:
+
+1. Расширение imports pipeline на API-preview endpoint и unified reports UI.
+2. Расширение DB backend (SQLAlchemy/Alembic) на users/variants/links и полные parity-тесты.
+3. Presentation cleanup (массовый вынос inline JS, унификация dz/kr).
+
+Дополнение по этапу DB-ready:
+
+1. Введен STORAGE_BACKEND selector (json/db) и DATABASE_URL.
+2. Реализован DbTaskRepository с контрактом TaskRepository.
+3. Добавлены Alembic scaffold и initial migration для tasks table.
+4. Добавлен migration script migrate_tasks_to_db.py (dry-run + apply).
+5. Импорт задач переведен на modular pipeline и подключен к TaskService boundary.

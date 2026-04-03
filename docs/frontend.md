@@ -4,6 +4,7 @@
 
 - Jinja2 templates
 - Vanilla JS (inline + /static/js/api.js)
+- Постепенный переход к модульному JS в /static/js/core
 - CSS: единый файл /static/css/main.css
 - SortableJS (CDN) для drag-and-drop
 
@@ -17,6 +18,11 @@ app/templates/base.html отвечает за:
 - глобальные модальные окна;
 - глобальные скрипты finish/restart/edit mode;
 - подключение /static/js/api.js.
+
+С этапа modularization:
+
+- edit-mode логика вынесена в /static/js/core/edit-mode.js;
+- base.html оставляет совместимость через window.toggleEditMode для существующих onclick в шаблонах.
 
 ## 3. Разделы UI
 
