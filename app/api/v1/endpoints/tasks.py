@@ -1,6 +1,7 @@
 import os
 import shutil
 import uuid
+import re
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, UploadFile, File
 from pathlib import Path
@@ -12,6 +13,14 @@ router = APIRouter()
 
 UPLOAD_DIR = Path("app/static/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+def secure_filename(filename: str) -> str:
+    filename = filename.replace("\\", "/").split("/")[-1]
+    filename = re.sub(r'[\x00-\x1f]', '', filename)
+    filename = re.sub(r'[^\w.\-]', '_', filename)
+    if not filename:
+        filename = "unnamed"
+    return filename
 
 @router.get("/")
 async def api_list_tasks(request: Request, admin=Depends(require_admin)):
@@ -51,20 +60,23 @@ async def api_create_task(
 
     image_filename = None
     if image and image.filename and image.filename.strip():
-        ext = os.path.splitext(image.filename)[1]
+        safe_image_name = secure_filename(image.filename)
+        ext = os.path.splitext(safe_image_name)[1]
         image_filename = f"{uuid.uuid4().hex}{ext}"
         with open(UPLOAD_DIR / image_filename, "wb") as f:
             shutil.copyfileobj(image.file, f)
 
     file_filename = None
     if attached_file and attached_file.filename and attached_file.filename.strip():
-        file_filename = f"{uuid.uuid4().hex}_original_{attached_file.filename}"
+        safe_name = secure_filename(attached_file.filename)
+        file_filename = f"{uuid.uuid4().hex}_original_{safe_name}"
         with open(UPLOAD_DIR / file_filename, "wb") as f:
             shutil.copyfileobj(attached_file.file, f)
 
     file_b_filename = None
     if attached_file_b and attached_file_b.filename and attached_file_b.filename.strip():
-        file_b_filename = f"{uuid.uuid4().hex}_original_{attached_file_b.filename}"
+        safe_name_b = secure_filename(attached_file_b.filename)
+        file_b_filename = f"{uuid.uuid4().hex}_original_{safe_name_b}"
         with open(UPLOAD_DIR / file_b_filename, "wb") as f:
             shutil.copyfileobj(attached_file_b.file, f)
 
