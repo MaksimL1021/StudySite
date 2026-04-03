@@ -88,13 +88,14 @@ flowchart LR
     L --> F[data/tasks.json]
 ```
 
-Важно: core/tasks_db.py пока остается адаптером хранения. Перенос на DB backend выполняется следующим этапом.
+Важно: core/tasks_db.py остается legacy-адаптером JSON-хранилища.
+Текущий runtime по умолчанию использует DB backend.
 
 ## 9. DB-ready инкремент (этап 2)
 
 С 2026-04-03 добавлен dual-backend фундамент для tasks:
 
-1. STORAGE_BACKEND=json|db в конфигурации.
+1. STORAGE_BACKEND=db|json в конфигурации (по умолчанию db).
 2. SQLAlchemy ORM модель tasks + session factory.
 3. Alembic scaffold и первая миграция создания таблицы tasks.
 4. DB repository реализует тот же контракт, что JSON repository.

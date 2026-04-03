@@ -112,7 +112,8 @@ require_admin проверяет role == "admin".
 - DB repository: app/infrastructure/db/repositories/tasks_repo.py
 - Alembic scaffold: alembic.ini, alembic/env.py, alembic/versions/20260403_0001_create_tasks_table.py
 
-Runtime по умолчанию остается JSON (STORAGE_BACKEND=json). Переключение на DB делается через ENV.
+Runtime по умолчанию использует DB backend (STORAGE_BACKEND=db).
+Для обратной совместимости можно переключить runtime на JSON через ENV: STORAGE_BACKEND=json.
 
 ## 8. Расширение DB-ready на links/variants (этап 4)
 
