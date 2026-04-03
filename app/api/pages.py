@@ -127,16 +127,23 @@ async def page_content_type(request: Request, number: str, content_type: str):
     if not user:
         return RedirectResponse("/login", status_code=302)
 
+    base_type = content_type.split('_')[0]
+    if base_type not in ("kr", "dz"):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=404, detail="Неверный тип контента")
+
+    normalized_type = base_type
+
     from app.core.template_routing import get_template_for_number
-    template_name = get_template_for_number(number, content_type)
+    template_name = get_template_for_number(number, normalized_type)
     
     from app.core.tasks_db import get_tasks_by_number
-    tasks = get_tasks_by_number(number, content_type)
+    tasks = get_tasks_by_number(number, normalized_type)
     
-    label = "КР" if content_type.startswith("kr") else "ДЗ"
+    label = "КР" if normalized_type == "kr" else "ДЗ"
     return templates.TemplateResponse(
         template_name,
-        {"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": content_type, "desc": get_desc(number)},
+        {"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": normalized_type, "desc": get_desc(number)},
     )
 
 
