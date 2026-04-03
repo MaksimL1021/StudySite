@@ -17,6 +17,7 @@ UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 def secure_filename(filename: str) -> str:
     filename = filename.replace("\\", "/").split("/")[-1]
     filename = re.sub(r'[\x00-\x1f]', '', filename)
+    filename = re.sub(r'[^\w.\-]', '_', filename)
     if not filename:
         filename = "unnamed"
     return filename

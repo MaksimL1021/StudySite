@@ -56,7 +56,7 @@ def get_desc(num_str: str) -> str:
 @router.get("/")
 async def page_home(request: Request):
     user = get_current_user(request)
-    return templates.TemplateResponse("home.html", {"request": request, "user": user})
+    return templates.TemplateResponse(request, "home.html", {"request": request, "user": user})
 
 
 # ── Login ──
@@ -65,7 +65,7 @@ async def page_login(request: Request):
     user = get_current_user(request)
     if user:
         return RedirectResponse("/", status_code=302)
-    return templates.TemplateResponse("login.html", {"request": request, "user": None, "error": None})
+    return templates.TemplateResponse(request, "login.html", {"request": request, "user": None, "error": None})
 
 
 @router.post("/login")
@@ -73,6 +73,7 @@ async def page_login_post(request: Request, username: str = Form(...), password:
     user = authenticate(username, password)
     if not user:
         return templates.TemplateResponse(
+            request,
             "login.html",
             {"request": request, "user": None, "error": "Неверный логин или пароль"},
         )
@@ -104,7 +105,7 @@ async def page_numbers(request: Request):
             numbers.append({"number": "19-21", "description": get_desc("19-21")})
         else:
             numbers.append({"number": str(i), "description": get_desc(str(i))})
-    return templates.TemplateResponse("numbers.html", {"request": request, "user": user, "numbers": numbers})
+    return templates.TemplateResponse(request, "numbers.html", {"request": request, "user": user, "numbers": numbers})
 
 
 # ── Number detail (КР / ДЗ) ──
@@ -115,7 +116,8 @@ async def page_number_detail(request: Request, number: str):
         return RedirectResponse("/login", status_code=302)
 
     return templates.TemplateResponse(
-        "number_detail.html",
+            request,
+            "number_detail.html",
         {"request": request, "user": user, "number": number, "desc": get_desc(number)},
     )
 
@@ -142,6 +144,7 @@ async def page_content_type(request: Request, number: str, content_type: str):
     
     label = "КР" if normalized_type == "kr" else "ДЗ"
     return templates.TemplateResponse(
+        request,
         template_name,
         {"request": request, "user": user, "number": number, "label": label, "tasks": tasks, "content_type": normalized_type, "desc": get_desc(number)},
     )
@@ -154,7 +157,7 @@ async def page_variants(request: Request):
     if not user:
         return RedirectResponse("/login", status_code=302)
 
-    return templates.TemplateResponse("variants.html", {
+    return templates.TemplateResponse(request, "variants.html", {
         "request": request, 
         "user": user, 
         "real_variants": get_variants()['real'],
@@ -184,7 +187,8 @@ async def page_links(request: Request, category: str = "Ссылки для по
         resources = all_links
 
     return templates.TemplateResponse(
-        "links.html",
+            request,
+            "links.html",
         {"request": request, "user": user, "categories": categories, "resources": resources, "active_category": category},
     )
 
@@ -199,5 +203,5 @@ async def page_admin(request: Request):
     from app.core.tasks_db import list_tasks
     users = list_users()
     tasks = list_tasks()
-    return templates.TemplateResponse("admin.html", {"request": request, "user": user, "users": users, "tasks": tasks})
+    return templates.TemplateResponse(request, "admin.html", {"request": request, "user": user, "users": users, "tasks": tasks})
 
