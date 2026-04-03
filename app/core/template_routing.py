@@ -37,9 +37,12 @@ KR_NUMBER_TEMPLATE_MAP = {
 def get_template_for_number(number: str, content_type: str) -> str:
     """
     Возвращает имя HTML-шаблона для данного номера и типа контента (kr/dz).
+    Поддерживает варианты с указанием версии (например, kr_v2, dz_v2 и т.д.), ориентируясь на базовый тип (до первого_).
     В случае отсутствия запрашиваемого шаблона возвращает заглушку (task_detail.html).
     """
-    if content_type.startswith("dz"):
+    base_type = content_type.split('_')[0]
+    
+    if base_type == "dz":
         template_id = NUMBER_TEMPLATE_MAP.get(number)
         if template_id:
             # Ищем шаблон в папке dz
@@ -49,7 +52,7 @@ def get_template_for_number(number: str, content_type: str) -> str:
             if os.path.exists(template_path):
                 return template_filename
 
-    elif content_type.startswith("kr"):
+    elif base_type == "kr":
         template_id = KR_NUMBER_TEMPLATE_MAP.get(number)
         if template_id:
             # Ищем шаблон в папке kr
