@@ -1,6 +1,6 @@
 from sqlalchemy import and_, select
 
-from app.core.variants_data import AUTHOR_VARIANTS, REAL_VARIANTS, YANDEX_VARIANTS
+from app.application.variants.seed_data import AUTHOR_VARIANTS, REAL_VARIANTS, YANDEX_VARIANTS
 from app.infrastructure.db.models.variant import VariantOrm
 from app.infrastructure.db.session import get_session_factory
 from app.repositories.variants import VariantRepository

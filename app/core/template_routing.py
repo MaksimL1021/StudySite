@@ -1,5 +1,7 @@
 import os
 
+from app.domain.tasks.value_objects import normalize_content_type
+
 # Получаем абсолютный путь до директории app/templates, чтобы роутинг не зависел от того, откуда запущен скрипт
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
@@ -40,7 +42,10 @@ def get_template_for_number(number: str, content_type: str) -> str:
     Поддерживает варианты с указанием версии (например, kr_v2, dz_v2 и т.д.), ориентируясь на базовый тип (до первого_).
     В случае отсутствия запрашиваемого шаблона возвращает заглушку (task_detail.html).
     """
-    base_type = content_type.split('_')[0]
+    try:
+        base_type = normalize_content_type(content_type)
+    except ValueError:
+        return "task_detail.html"
     
     if base_type == "dz":
         template_id = NUMBER_TEMPLATE_MAP.get(number)

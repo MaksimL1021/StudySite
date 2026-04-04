@@ -39,7 +39,7 @@
 
 require_admin проверяет role == "admin".
 
-## 3. HTML-слой (pages.py)
+## 3. HTML-слой (app/api/pages/*)
 
 Основные функции:
 
@@ -48,11 +48,23 @@ require_admin проверяет role == "admin".
 - variants/links
 - admin
 
+Структура HTML-роутов теперь модульная:
+
+- app/api/pages/home_auth.py
+- app/api/pages/numbers.py
+- app/api/pages/resources.py
+- app/api/pages/admin.py
+- app/api/pages/__init__.py (агрегация роутеров)
+
 Точка выбора шаблона контента:
 
 - app/core/template_routing.py -> get_template_for_number(number, content_type)
 
-Контентный тип может быть с суффиксами (kr2, dz2 и т.д.), но маршрутизация в базовый тип идет по split('_')[0] в pages.py.
+Контентный тип (kr/dz + версии: kr2, kr_v2, dz-3 и т.д.) нормализуется через domain helper
+app/domain/tasks/value_objects.py (normalize_content_type, build_content_label).
+
+Важно: /admin больше не тянет задачи отдельным legacy-путем. Страница отвечает за управление пользователями,
+а задачи управляются через профильные маршруты numbers/tasks.
 
 ## 4. Core-хранилища
 
@@ -75,6 +87,7 @@ require_admin проверяет role == "admin".
 - delete_variant
 
 Данные хранятся древовидно: real/yandex/author.
+Seed-структура вариантов находится в app/application/variants/seed_data.py.
 
 ### links_db.py
 

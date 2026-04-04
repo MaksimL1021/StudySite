@@ -1,4 +1,4 @@
-from app.repositories.links import LinkData, LinkRepository
+from app.repositories.links import LinkRepository
 
 
 class LinkService:

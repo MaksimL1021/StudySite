@@ -8,9 +8,9 @@
 
 ## 2. Средние риски
 
-1. Не все mutation-endpoint-ы имеют явную зависимость require_admin.
-2. Нет ограничений на размер/тип загружаемых файлов.
-3. DEBUG=True по умолчанию.
+1. Нет ограничений на размер/тип загружаемых файлов.
+2. DEBUG=True по умолчанию.
+3. Отсутствует централизованный rate limiting / brute-force защита для /login.
 
 ## 3. Операционные риски
 
@@ -22,10 +22,14 @@
 
 1. Вынести SECRET_KEY в .env и сделать обязательным для старта.
 2. Перейти с sha256 на bcrypt/argon2.
-3. Добавить require_admin для links/variants mutation API.
-4. Ввести валидацию upload по MIME/extension/size.
-5. Переключить DEBUG=False для production конфигурации.
+3. Ввести валидацию upload по MIME/extension/size.
+4. Переключить DEBUG=False для production конфигурации.
+5. Добавить rate limiting для login/auth mutation endpoints.
 6. Добавить smoke-тесты ключевых роутов и auth-flow.
+
+Примечание по статусу:
+
+- mutation endpoints links/variants/users/tasks уже закрыты require_admin.
 
 ## 5. Техдолг по архитектуре
 

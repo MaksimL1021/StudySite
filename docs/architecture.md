@@ -5,7 +5,7 @@
 ```mermaid
 flowchart TD
     U[Browser] -->|HTTP| APP[FastAPI app\nmain.py]
-    APP --> PAGES[HTML роуты\napp/api/pages.py]
+    APP --> PAGES[HTML роуты\napp/api/pages/*]
     APP --> API[JSON API\napp/api/v1/*]
     PAGES --> TPL[Jinja2 templates\napp/templates/*]
     API --> CORE[core/*_db.py и auth.py]
@@ -26,7 +26,7 @@ flowchart TD
 ## 3. Runtime pipeline
 
 1. Пользователь открывает страницу.
-2. pages.py проверяет сессию (если нужно).
+2. Соответствующий модуль app/api/pages/* проверяет сессию (если нужно).
 3. Для защищенных страниц пользователь перенаправляется на /login.
 4. Jinja2 рендерит шаблон с данными из core-модулей.
 5. Inline JS и /static/js/api.js вызывают JSON API для admin-операций.
@@ -37,7 +37,7 @@ flowchart TD
 - user: доступ к страницам обучения (после логина).
 - admin: плюс админ-панель, редактирование задач/вариантов/ссылок.
 
-Особенность: часть API (links/variants) не содержит явной server-side зависимости require_admin. На практике доступ ограничивается UI, но это риск (см. security.md).
+Mutation API для links/variants/users/tasks защищены server-side через require_admin.
 
 ## 5. Подсистемы
 
@@ -46,6 +46,12 @@ flowchart TD
 - Variants: app/core/variants_db.py + app/api/v1/endpoints/variants.py.
 - Links: app/core/links_db.py + app/api/v1/endpoints/links.py.
 - Template routing: app/core/template_routing.py (маппинг номера -> шаблон).
+
+Контентный тип в web/core нормализуется через domain value object: app/domain/tasks/value_objects.py
+(единый путь для kr/dz и versioned форматов).
+
+Seed-конфигурация variants вынесена в application слой: app/application/variants/seed_data.py
+(core/variants_data.py оставлен как compatibility re-export).
 
 ## 6. Шаблонная архитектура контента
 

@@ -22,6 +22,18 @@ def _save(data):
 def get_links():
     return _load()
 
+
+def _reorder_partial(items: list[dict], new_order: list[int]) -> list[dict] | None:
+    if any(index < 0 or index >= len(items) for index in new_order):
+        return None
+
+    reordered = list(items)
+    source_positions = sorted(new_order)
+    source_items = [items[index] for index in new_order]
+    for position, item in zip(source_positions, source_items, strict=False):
+        reordered[position] = item
+    return reordered
+
 def add_link(title: str, url: str, link_type: str, category: str):
     data = _load()
     data.append({
@@ -44,12 +56,17 @@ def delete_link(index: int):
 def reorder_links(old_index: int, new_index: int, new_order: list[int] = None):
     data = _load()
     if new_order is not None:
-        original_positions = sorted(new_order)
-        items = [data[i] for i in new_order]
-        for pos, item in zip(original_positions, items):
-            data[pos] = item
+        reordered = _reorder_partial(data, new_order)
+        if reordered is None:
+            return False
+        data = reordered
     elif 0 <= old_index < len(data) and 0 <= new_index < len(data):
-        item = data.pop(old_index)
-        data.insert(new_index, item)
+        reordered = list(data)
+        item = reordered.pop(old_index)
+        reordered.insert(new_index, item)
+        data = reordered
+    else:
+        return False
+
     _save(data)
     return True
