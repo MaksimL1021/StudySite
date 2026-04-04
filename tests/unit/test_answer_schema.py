@@ -6,7 +6,7 @@ from app.domain.tasks.answer_schema import (
     serialize_legacy_answer,
     normalize_legacy_answer,
 )
-from app.domain.tasks.value_objects import ContentSelector
+from app.domain.tasks.value_objects import ContentSelector, build_content_label, normalize_content_type
 
 
 def test_content_selector_parses_legacy_versioned_mode() -> None:
@@ -14,6 +14,20 @@ def test_content_selector_parses_legacy_versioned_mode() -> None:
     assert selector.mode.value == "kr"
     assert selector.mode_version == 2
     assert selector.to_legacy() == "kr2"
+
+
+def test_normalize_content_type_accepts_legacy_variants() -> None:
+    assert normalize_content_type("kr") == "kr"
+    assert normalize_content_type("kr2") == "kr"
+    assert normalize_content_type("kr_v2") == "kr"
+    assert normalize_content_type("dz-3") == "dz"
+
+
+def test_build_content_label_formats_versioned_variants() -> None:
+    assert build_content_label("kr") == "КР"
+    assert build_content_label("dz") == "ДЗ"
+    assert build_content_label("kr2") == "КР 2"
+    assert build_content_label("dz_v4") == "ДЗ 4"
 
 
 def test_single_answer_round_trip() -> None:

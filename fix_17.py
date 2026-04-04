@@ -7,5 +7,5 @@ for k, v in db.items():
         try:
             ans = json.loads(v['answer'])
             print(ans)
-        except Exception as e:
+        except Exception:
             pass

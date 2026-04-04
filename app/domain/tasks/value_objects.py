@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from app.common.enums import Mode
 
-_LEGACY_MODE_RE = re.compile(r"^(kr|dz)(?:[_v-]?(\d+))?$")
+_LEGACY_MODE_RE = re.compile(r"^(kr|dz)(?:(?:[_-]?v)?[_-]?(\d+))?$")
 
 
 @dataclass(frozen=True)
@@ -30,3 +30,17 @@ class ContentSelector:
         if self.mode_version <= 1:
             return self.mode.value
         return f"{self.mode.value}{self.mode_version}"
+
+
+def normalize_content_type(content_type: str) -> str:
+    """Return canonical base content type: kr or dz."""
+    return ContentSelector.from_legacy(content_type).mode.value
+
+
+def build_content_label(content_type: str) -> str:
+    """Return user-facing label for legacy/versioned content type."""
+    selector = ContentSelector.from_legacy(content_type)
+    prefix = "КР" if selector.mode == Mode.KR else "ДЗ"
+    if selector.mode_version <= 1:
+        return prefix
+    return f"{prefix} {selector.mode_version}"

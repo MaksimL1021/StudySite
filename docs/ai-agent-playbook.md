@@ -8,17 +8,17 @@
 
 - Backend: FastAPI
 - Frontend: Jinja2 + inline JS
-- Data layer: JSON files
+- Data layer: DB-first (SQLite by default) + JSON compatibility layer
 - Основные предметные сущности: users, tasks, variants, links
 
 ## 3. Где начинать анализ
 
 1. main.py
-2. app/api/pages.py
+2. app/api/pages/__init__.py и app/api/pages/*
 3. app/api/v1/endpoints/*
-4. app/core/*
+4. app/application/*, app/domain/*, app/infrastructure/*
 5. app/templates/base.html + нужный шаблон dz/kr
-6. data/*.json
+6. data/studysite.db (и data/*.json для legacy/миграций)
 
 ## 4. Правила безопасных правок
 

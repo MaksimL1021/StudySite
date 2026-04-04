@@ -38,3 +38,20 @@ StudySite — это FastAPI + Jinja2 приложение для подгото
 
 По умолчанию runtime использует SQLite БД в файле data/studysite.db (STORAGE_BACKEND=db).
 JSON-файлы в data/*.json сохранены для обратной совместимости и миграционных сценариев.
+
+## Quality Gates
+
+В репозитории добавлен базовый quality stack:
+
+- Ruff (lint baseline) через pyproject.toml.
+- MyPy baseline для app/domain и app/application.
+- pre-commit hooks в .pre-commit-config.yaml.
+- CI workflow в .github/workflows/ci.yml.
+
+Локальная проверка перед push:
+
+```bash
+ruff check --select F .
+mypy app/domain app/application --config-file pyproject.toml
+pytest -q
+```

@@ -1,7 +1,7 @@
 import json
 import os
 
-from app.core.variants_data import REAL_VARIANTS, YANDEX_VARIANTS, AUTHOR_VARIANTS
+from app.application.variants.seed_data import REAL_VARIANTS, YANDEX_VARIANTS, AUTHOR_VARIANTS
 
 DB_PATH = "data/variants.json"
 
@@ -28,6 +28,16 @@ def _save(data):
 def get_variants():
     return _load()
 
+
+def _reorder_items(items: list[dict], old_index: int, new_index: int) -> list[dict] | None:
+    if not (0 <= old_index < len(items) and 0 <= new_index <= len(items)):
+        return None
+
+    reordered = list(items)
+    moved = reordered.pop(old_index)
+    reordered.insert(new_index, moved)
+    return reordered
+
 def add_variant(tab_type: str, group_idx: int, title: str, url: str, author_idx: int = None):
     data = _load()
     new_var = {"title": title, "url": url}
@@ -48,11 +58,17 @@ def reorder_variants(tab_type: str, group_idx: int, author_idx: int, old_index: 
         v_list = data['author'][group_idx]['authors'][author_idx]['variants']
     else:
         return False
-        
-    if 0 <= old_index < len(v_list) and 0 <= new_index <= len(v_list):
-        item = v_list.pop(old_index)
-        v_list.insert(new_index, item)
-        _save(data)
+
+    reordered = _reorder_items(v_list, old_index, new_index)
+    if reordered is None:
+        return False
+
+    if tab_type in ['real', 'yandex']:
+        data[tab_type][group_idx]['variants'] = reordered
+    else:
+        data['author'][group_idx]['authors'][author_idx]['variants'] = reordered
+
+    _save(data)
     return True
 
 def delete_variant(tab_type: str, group_idx: int, author_idx: int, index: int):

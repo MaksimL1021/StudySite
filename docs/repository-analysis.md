@@ -1,5 +1,18 @@
 # Глубокий анализ репозитория StudySite
 
+## 0. Актуализация (2026-04-04)
+
+Документ ниже содержит исторический анализ до полной второй волны cleanup.
+Текущее состояние системы:
+
+1. Runtime по умолчанию DB-first (STORAGE_BACKEND=db), SQLite файл data/studysite.db.
+2. HTML-роуты модульные: app/api/pages/* (home_auth, numbers, resources, admin).
+3. Mutation API links/variants/users/tasks закрыты server-side через require_admin.
+4. Каноническая нормализация content_type централизована в app/domain/tasks/value_objects.py.
+5. Включены базовые quality gates: ruff + mypy + pre-commit + CI workflow.
+
+Разделы ниже полезны как ретроспектива, но приоритет у фактического состояния кода и docs/backend.md + docs/architecture.md.
+
 ## 1. Назначение репозитория
 
 Репозиторий реализует сайт подготовки к заданиям ЕГЭ по информатике с акцентом на:

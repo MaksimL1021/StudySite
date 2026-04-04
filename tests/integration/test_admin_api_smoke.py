@@ -4,13 +4,21 @@ from fastapi.testclient import TestClient
 
 import main
 from app.core import auth, links_db, variants_db
+from app.core.config import settings
+from app.web.dependencies import services as service_dependencies
 
 
 def test_admin_mutation_endpoints_smoke(tmp_path: Path) -> None:
+    original_backend = settings.STORAGE_BACKEND
     original_auth_data_dir = auth.DATA_DIR
     original_auth_users_file = auth.USERS_FILE
     original_links_path = links_db.DB_PATH
     original_variants_path = variants_db.DB_PATH
+
+    settings.STORAGE_BACKEND = "json"
+    service_dependencies._task_service_singleton.cache_clear()
+    service_dependencies._link_service_singleton.cache_clear()
+    service_dependencies._variant_service_singleton.cache_clear()
 
     auth.DATA_DIR = tmp_path / "data"
     auth.USERS_FILE = auth.DATA_DIR / "users.json"
@@ -72,6 +80,10 @@ def test_admin_mutation_endpoints_smoke(tmp_path: Path) -> None:
         assert bad_import_folder_resp.status_code == 400
         assert "outside allowed roots" in bad_import_folder_resp.json()["detail"]
     finally:
+        settings.STORAGE_BACKEND = original_backend
+        service_dependencies._task_service_singleton.cache_clear()
+        service_dependencies._link_service_singleton.cache_clear()
+        service_dependencies._variant_service_singleton.cache_clear()
         auth.DATA_DIR = original_auth_data_dir
         auth.USERS_FILE = original_auth_users_file
         links_db.DB_PATH = original_links_path

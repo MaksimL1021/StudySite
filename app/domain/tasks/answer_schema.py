@@ -110,9 +110,12 @@ def parse_legacy_answer(template_type: str, raw_answer: str) -> AnswerPayload:
 
     if kind == AnswerKind.PAIRS:
         if isinstance(parsed, list):
-            values = [[str(pair[0]), str(pair[1])] for pair in parsed if isinstance(pair, list) and len(pair) >= 2]
-            if values:
-                return PairsAnswerPayload(values=values)
+            pair_values: list[list[str]] = []
+            for parsed_pair in parsed:
+                if isinstance(parsed_pair, list) and len(parsed_pair) >= 2:
+                    pair_values.append([str(parsed_pair[0]), str(parsed_pair[1])])
+            if pair_values:
+                return PairsAnswerPayload(values=pair_values)
         rows: list[list[str]] = []
         for row in range(3):
             left = lines[row * 2] if row * 2 < len(lines) else ""
@@ -122,23 +125,23 @@ def parse_legacy_answer(template_type: str, raw_answer: str) -> AnswerPayload:
 
     if kind == AnswerKind.MATRIX:
         if isinstance(parsed, list):
-            matrix = []
-            for row in parsed:
-                if isinstance(row, list):
-                    matrix.append([str(cell) for cell in row])
-            if matrix:
-                return MatrixAnswerPayload(values=matrix)
+            matrix_from_json: list[list[str]] = []
+            for parsed_row in parsed:
+                if isinstance(parsed_row, list):
+                    matrix_from_json.append([str(cell) for cell in parsed_row])
+            if matrix_from_json:
+                return MatrixAnswerPayload(values=matrix_from_json)
         cols = 1
         if "." in str(template_type):
             _, maybe_cols = str(template_type).split(".", 1)
             if maybe_cols.isdigit():
                 cols = int(maybe_cols)
-        matrix: list[list[str]] = []
+        matrix_rows: list[list[str]] = []
         for row_idx in range(10):
             src = lines[row_idx].split() if row_idx < len(lines) else []
-            row = [src[col] if col < len(src) else "" for col in range(cols)]
-            matrix.append(row)
-        return MatrixAnswerPayload(values=matrix)
+            row_values = [src[col] if col < len(src) else "" for col in range(cols)]
+            matrix_rows.append(row_values)
+        return MatrixAnswerPayload(values=matrix_rows)
 
     if kind == AnswerKind.BLOCKS_AB:
         if isinstance(parsed, list) and len(parsed) >= 2:
