@@ -65,6 +65,11 @@
 <style>
 .number-card {
     position: relative;
+    transition: height 0.3s ease, padding 0.3s ease;
+}
+body.edit-mode-active .variant-card-dynamic {
+    height: 204px !important;
+    padding-top: 40px !important;
 }
 .inline-delete-btn:hover {
     background-color: #c0392b !important;
