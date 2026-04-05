@@ -652,13 +652,15 @@
         }
 
         function restartVariant() {
-            const pageKey = 'dz_answers_' + window.location.pathname;
+            const currentUsername = {{ (user.username if user else 'anon') | tojson }};
+            const pageKey = 'dz_answers_' + currentUsername + '_' + window.location.pathname;
             localStorage.removeItem(pageKey);
             window.location.reload();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            const pageKey = 'dz_answers_' + window.location.pathname;
+            const currentUsername = {{ (user.username if user else 'anon') | tojson }};
+            const pageKey = 'dz_answers_' + currentUsername + '_' + window.location.pathname;
 
             // Load saved answers
             const savedAnswersJSON = localStorage.getItem(pageKey);
