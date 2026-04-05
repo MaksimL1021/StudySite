@@ -6,8 +6,28 @@
 <div style="text-align: center; padding: 80px 0;">
     <h1 class="pill" style="font-size: 1.3rem; margin-bottom: 40px;">№{{ number }} {{ desc }}</h1>
 
+    <style>
+        .number-detail-modes .card {
+            height: 178px !important;
+            padding: 14px 18px !important;
+            gap: 10px !important;
+            justify-content: center !important;
+        }
+
+        .number-detail-modes .card > div:first-child > div {
+            margin-bottom: 8px !important;
+            min-height: 34px !important;
+        }
+
+        .number-detail-modes .card > div:last-child {
+            flex-grow: 0 !important;
+            min-height: 28px;
+            padding: 0 !important;
+        }
+    </style>
+
     {% if number in ['24', '25'] %}
-    <div style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap; max-width: 650px; margin: 0 auto; align-items: stretch;">
+    <div class="number-detail-modes" style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap; max-width: 650px; margin: 0 auto; align-items: stretch;">
         {% set limit = 7 if number == '24' else 6 %}
         {% for i in range(1, limit) %}
         {% set suffix = i if i > 1 else '' %}
@@ -37,7 +57,7 @@
         {% endfor %}
     </div>
     {% elif number in ['1', '2', '3', '4', '6', '8', '9', '10', '11', '12', '14', '16', '17', '18', '22', '23'] %}
-    <div style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap; max-width: 650px; margin: 0 auto; align-items: stretch;">
+    <div class="number-detail-modes" style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap; max-width: 650px; margin: 0 auto; align-items: stretch;">
         <a href="/numbers/{{ number }}/kr" class="card" style="width: 280px; height: 220px; padding: 16px 20px; text-align: center; text-decoration: none; display: flex; gap: 0; flex-direction: column; justify-content: space-between;">
             <div style="width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;">
                 <div style="margin-bottom: 12px; display: flex; justify-content: center; align-items: center; min-height: 40px;">
@@ -63,7 +83,7 @@
         </a>
     </div>
     {% else %}
-    <div style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap; max-width: 650px; margin: 0 auto; align-items: stretch;">
+    <div class="number-detail-modes" style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap; max-width: 650px; margin: 0 auto; align-items: stretch;">
         <a href="/numbers/{{ number }}/kr" class="card" style="width: 280px; height: 220px; padding: 16px 20px; text-align: center; text-decoration: none; display: flex; gap: 0; flex-direction: column; justify-content: space-between;">
             <div style="width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;">
                 <div style="margin-bottom: 12px; display: flex; justify-content: center; align-items: center; min-height: 40px;">
