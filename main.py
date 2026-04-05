@@ -17,9 +17,8 @@ from app.api.pages import router as pages_router
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if (settings.STORAGE_BACKEND or "json").strip().lower() == "db":
-        reset_db_engine_cache()
-        init_db()
+    reset_db_engine_cache()
+    init_db()
     yield
 
 app = FastAPI(

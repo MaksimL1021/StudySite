@@ -3,27 +3,21 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 import main
-from app.core import auth, links_db, variants_db
 from app.core.config import settings
+from app.infrastructure.db.session import reset_db_engine_cache
 from app.web.dependencies import services as service_dependencies
 
 
 def test_admin_mutation_endpoints_smoke(tmp_path: Path) -> None:
-    original_backend = settings.STORAGE_BACKEND
-    original_auth_data_dir = auth.DATA_DIR
-    original_auth_users_file = auth.USERS_FILE
-    original_links_path = links_db.DB_PATH
-    original_variants_path = variants_db.DB_PATH
+    original_database_url = settings.DATABASE_URL
 
-    settings.STORAGE_BACKEND = "json"
+    db_file = tmp_path / "admin_api_smoke.db"
+    settings.DATABASE_URL = f"sqlite:///{db_file}"
+
+    reset_db_engine_cache()
     service_dependencies._task_service_singleton.cache_clear()
     service_dependencies._link_service_singleton.cache_clear()
     service_dependencies._variant_service_singleton.cache_clear()
-
-    auth.DATA_DIR = tmp_path / "data"
-    auth.USERS_FILE = auth.DATA_DIR / "users.json"
-    links_db.DB_PATH = str(tmp_path / "data" / "links.json")
-    variants_db.DB_PATH = str(tmp_path / "data" / "variants.json")
 
     try:
         client = TestClient(main.app)
@@ -53,7 +47,10 @@ def test_admin_mutation_endpoints_smoke(tmp_path: Path) -> None:
         )
         assert create_link_resp.status_code == 200
         assert create_link_resp.json()["status"] == "ok"
-        assert len(links_db.get_links()) == 1
+
+        links_page = client.get("/links")
+        assert links_page.status_code == 200
+        assert "Test link" in links_page.text
 
         create_variant_resp = client.post(
             "/api/v1/variants/",
@@ -67,8 +64,10 @@ def test_admin_mutation_endpoints_smoke(tmp_path: Path) -> None:
         )
         assert create_variant_resp.status_code == 200
         assert create_variant_resp.json()["status"] == "ok"
-        variants = variants_db.get_variants()
-        assert variants["real"][0]["variants"][-1]["title"] == "Smoke variant"
+
+        variants_page = client.get("/variants")
+        assert variants_page.status_code == 200
+        assert "Smoke variant" in variants_page.text
 
         bad_import_folder_resp = client.post(
             "/api/v1/imports/tasks",
@@ -80,11 +79,9 @@ def test_admin_mutation_endpoints_smoke(tmp_path: Path) -> None:
         assert bad_import_folder_resp.status_code == 400
         assert "outside allowed roots" in bad_import_folder_resp.json()["detail"]
     finally:
-        settings.STORAGE_BACKEND = original_backend
+        settings.DATABASE_URL = original_database_url
+
+        reset_db_engine_cache()
         service_dependencies._task_service_singleton.cache_clear()
         service_dependencies._link_service_singleton.cache_clear()
         service_dependencies._variant_service_singleton.cache_clear()
-        auth.DATA_DIR = original_auth_data_dir
-        auth.USERS_FILE = original_auth_users_file
-        links_db.DB_PATH = original_links_path
-        variants_db.DB_PATH = original_variants_path

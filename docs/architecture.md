@@ -8,8 +8,9 @@ flowchart TD
     APP --> PAGES[HTML роуты\napp/api/pages/*]
     APP --> API[JSON API\napp/api/v1/*]
     PAGES --> TPL[Jinja2 templates\napp/templates/*]
-    API --> CORE[core/*_db.py и auth.py]
-    CORE --> DATA[data/*.json]
+    API --> SVC[Application services\napp/application/*]
+    SVC --> DBR[DB repositories\napp/infrastructure/db/repositories/*]
+    DBR --> DB[(SQLite data/studysite.db)]
     PAGES --> STATIC[/static/*]
     STATIC --> UPLOADS[app/static/uploads/*]
 ```
@@ -30,7 +31,7 @@ flowchart TD
 3. Для защищенных страниц пользователь перенаправляется на /login.
 4. Jinja2 рендерит шаблон с данными из core-модулей.
 5. Inline JS и /static/js/api.js вызывают JSON API для admin-операций.
-6. core-модули читают/пишут JSON в data/*.json.
+6. Services и DB repositories читают/пишут данные в SQLite (data/studysite.db).
 
 ## 4. Роли и доступ
 
@@ -41,10 +42,10 @@ Mutation API для links/variants/users/tasks защищены server-side че
 
 ## 5. Подсистемы
 
-- Auth: app/core/auth.py (users.json, sha256 пароли, роли).
-- Tasks: app/core/tasks_db.py + app/api/v1/endpoints/tasks.py.
-- Variants: app/core/variants_db.py + app/api/v1/endpoints/variants.py.
-- Links: app/core/links_db.py + app/api/v1/endpoints/links.py.
+- Auth: app/core/auth.py + app/application/users/services.py + app/infrastructure/db/repositories/users_repo.py.
+- Tasks: app/application/tasks/services.py + app/infrastructure/db/repositories/tasks_repo.py + app/api/v1/endpoints/tasks.py.
+- Variants: app/application/variants/services.py + app/infrastructure/db/repositories/variants_repo.py + app/api/v1/endpoints/variants.py.
+- Links: app/application/links/services.py + app/infrastructure/db/repositories/links_repo.py + app/api/v1/endpoints/links.py.
 - Template routing: app/core/template_routing.py (маппинг номера -> шаблон).
 
 Контентный тип в web/core нормализуется через domain value object: app/domain/tasks/value_objects.py
@@ -94,19 +95,18 @@ flowchart LR
     L --> F[data/tasks.json]
 ```
 
-Важно: core/tasks_db.py остается legacy-адаптером JSON-хранилища.
-Текущий runtime по умолчанию использует DB backend.
+Важно: core/tasks_db.py остается legacy-адаптером для миграций и утилит.
+Текущий runtime использует DB backend.
 
 ## 9. DB-ready инкремент (этап 2)
 
-С 2026-04-03 добавлен dual-backend фундамент для tasks:
+С 2026-04-03 добавлен DB-фундамент для tasks:
 
-1. STORAGE_BACKEND=db|json в конфигурации (по умолчанию db).
-2. SQLAlchemy ORM модель tasks + session factory.
-3. Alembic scaffold и первая миграция создания таблицы tasks.
-4. DB repository реализует тот же контракт, что JSON repository.
+1. SQLAlchemy ORM модель tasks + session factory.
+2. Alembic scaffold и первая миграция создания таблицы tasks.
+3. DB repository реализует контракт TaskRepository.
 
-### Поток при STORAGE_BACKEND=db
+### Поток runtime
 
 ```mermaid
 flowchart LR
@@ -136,7 +136,7 @@ CLI-скрипт import_tasks.py теперь является thin entrypoint �
 
 ## 11. DB-ready расширение на links/variants (этап 4)
 
-С 2026-04-03 dual-backend модель распространена на links и variants:
+С 2026-04-03 DB-модель распространена на links и variants:
 
 1. application services: app/application/links/services.py, app/application/variants/services.py
 2. repository contracts: app/repositories/links.py, app/repositories/variants.py
@@ -144,16 +144,15 @@ CLI-скрипт import_tasks.py теперь является thin entrypoint �
 4. DB repositories: app/infrastructure/db/repositories/links_repo.py, app/infrastructure/db/repositories/variants_repo.py
 5. DB models: app/infrastructure/db/models/link.py, app/infrastructure/db/models/variant.py
 
-Pages и API теперь используют service layer для links/variants через app/web/dependencies/services.py, поэтому переключение STORAGE_BACKEND=db/json работает единообразно для tasks, links и variants.
+Pages и API используют service layer для links/variants через app/web/dependencies/services.py, источником данных является БД.
 
 ## 12. DB-ready расширение на auth/users (этап 5)
 
-С 2026-04-04 users/auth также работают в dual-backend режиме:
+С 2026-04-04 users/auth также работают через DB backend:
 
 1. domain/application слой: app/application/users/services.py
 2. repository contract: app/repositories/users.py
-3. JSON repository: app/infrastructure/json_store/users_repo.py
-4. DB repository: app/infrastructure/db/repositories/users_repo.py
-5. DB model: app/infrastructure/db/models/user.py
+3. DB repository: app/infrastructure/db/repositories/users_repo.py
+4. DB model: app/infrastructure/db/models/user.py
 
-Публичный API app/core/auth.py сохранен (authenticate/get_user/create_user/delete_user/list_users), но реализация выбирает backend по STORAGE_BACKEND. Это сохранило совместимость страниц login/admin и endpoint /api/v1/users без изменения контракта.
+Публичный API app/core/auth.py сохранен (authenticate/get_user/create_user/delete_user/list_users). Это сохранило совместимость страниц login/admin и endpoint /api/v1/users без изменения контракта.

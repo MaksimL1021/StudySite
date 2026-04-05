@@ -5,7 +5,7 @@
 Документ ниже содержит исторический анализ до полной второй волны cleanup.
 Текущее состояние системы:
 
-1. Runtime по умолчанию DB-first (STORAGE_BACKEND=db), SQLite файл data/studysite.db.
+1. Runtime работает в DB-only режиме, SQLite файл data/studysite.db.
 2. HTML-роуты модульные: app/api/pages/* (home_auth, numbers, resources, admin).
 3. Mutation API links/variants/users/tasks закрыты server-side через require_admin.
 4. Каноническая нормализация content_type централизована в app/domain/tasks/value_objects.py.
@@ -146,7 +146,7 @@ StudySite уже функционально богат и пригоден дл�
 
 Дополнение по этапу DB-ready:
 
-1. Введен STORAGE_BACKEND selector (json/db) и DATABASE_URL.
+1. Введен DATABASE_URL и DB repository layer для runtime.
 2. Реализован DbTaskRepository с контрактом TaskRepository.
 3. Добавлены Alembic scaffold и initial migration для tasks table.
 4. Добавлен migration script migrate_tasks_to_db.py (dry-run + apply).

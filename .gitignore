@@ -31,4 +31,10 @@ Thumbs.db
 
 
 # Data files
-data/
+# Keep runtime scratch files ignored, but version canonical dataset snapshots.
+data/*
+!data/studysite.db
+!data/tasks.json
+!data/users.json
+!data/links.json
+!data/variants.json

@@ -9,11 +9,9 @@ from app.web.dependencies import services as service_dependencies
 
 
 def test_db_backend_links_and_variants_smoke(tmp_path: Path) -> None:
-    original_backend = settings.STORAGE_BACKEND
     original_database_url = settings.DATABASE_URL
 
     db_file = tmp_path / "db_links_variants_smoke.db"
-    settings.STORAGE_BACKEND = "db"
     settings.DATABASE_URL = f"sqlite:///{db_file}"
 
     reset_db_engine_cache()
@@ -65,7 +63,6 @@ def test_db_backend_links_and_variants_smoke(tmp_path: Path) -> None:
             variants_page_after = client.get("/variants")
             assert "DB smoke variant" in variants_page_after.text
     finally:
-        settings.STORAGE_BACKEND = original_backend
         settings.DATABASE_URL = original_database_url
 
         reset_db_engine_cache()

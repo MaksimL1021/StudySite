@@ -2,14 +2,16 @@
 
 ## 1. Общее
 
-Проект использует file-based storage в папке data/:
+Runtime работает в DB-only режиме и использует SQLite:
+
+- `data/studysite.db` — основной storage приложения (канонический snapshot в git).
+
+JSON-файлы в папке `data/` сохранены для обратной совместимости и миграций:
 
 - users.json
 - tasks.json
 - links.json
 - variants.json
-
-Файлы читаются и сохраняются напрямую Python-кодом без СУБД.
 
 ## 2. users.json
 
@@ -163,7 +165,7 @@ author имеет уровень authors внутри year-блока.
 
 ## 8. DB таблицы (этап 4)
 
-При STORAGE_BACKEND=db используются дополнительные таблицы:
+В runtime используются таблицы:
 
 - links:
   - id, title, url, link_type, category, order_index

@@ -9,11 +9,9 @@ from app.web.dependencies import services as service_dependencies
 
 
 def test_db_auth_users_parity_smoke(tmp_path: Path) -> None:
-    original_backend = settings.STORAGE_BACKEND
     original_database_url = settings.DATABASE_URL
 
     db_file = tmp_path / "db_auth_users_smoke.db"
-    settings.STORAGE_BACKEND = "db"
     settings.DATABASE_URL = f"sqlite:///{db_file}"
 
     reset_db_engine_cache()
@@ -64,7 +62,6 @@ def test_db_auth_users_parity_smoke(tmp_path: Path) -> None:
             assert delete_resp.status_code == 200
             assert delete_resp.json()["ok"] is True
     finally:
-        settings.STORAGE_BACKEND = original_backend
         settings.DATABASE_URL = original_database_url
 
         reset_db_engine_cache()
