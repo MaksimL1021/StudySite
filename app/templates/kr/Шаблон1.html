@@ -260,7 +260,12 @@
         <div class="task-card__footer">
             <button class="show-answer-btn" id="toggle_btn_{{ i }}" onclick="toggleAnswer({{ i }})">Показать ответ</button>
             <div class="task-answer-box" id="answer_box_{{ i }}">
-                {{ task.answer }}
+                {% for raw_line in (task.answer or '').split(';') %}
+                    {% set line = raw_line.strip() %}
+                    {% if line %}
+                        <div>{{ line }}</div>
+                    {% endif %}
+                {% endfor %}
             </div>
         </div>
 

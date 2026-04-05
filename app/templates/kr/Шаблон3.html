@@ -312,7 +312,23 @@
             <button class="show-answer-btn" id="toggle_btn_{{ i }}" onclick="toggleAnswer({{ i }})">Показать ответ</button>
             
             <div class="task-answer-box" id="answer_box_{{ i }}">
-                {{ task.answer }}
+                {% if task.answer_kind == 'pair' and task.answer_payload and task.answer_payload.get('values') %}
+                    {% for raw_part in task.answer_payload.get('values', []) %}
+                        {% for raw_line in (raw_part or '').split(';') %}
+                            {% set line = raw_line.strip() %}
+                            {% if line %}
+                                <div>{{ line }}</div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                {% else %}
+                    {% for raw_line in (task.answer or '').split(';') %}
+                        {% set line = raw_line.strip() %}
+                        {% if line %}
+                            <div>{{ line }}</div>
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
             </div>
         </div>
 
