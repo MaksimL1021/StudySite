@@ -1,11 +1,15 @@
 import argparse
+from pathlib import Path
 
 from app.application.users.services import UserService
-from app.core import auth
 from app.core.config import settings
 from app.infrastructure.db.models.user import UserOrm
 from app.infrastructure.db.session import get_session_factory, init_db, reset_db_engine_cache
 from app.infrastructure.json_store.users_repo import JsonUserRepository
+
+
+DATA_DIR = Path("data")
+USERS_FILE = DATA_DIR / "users.json"
 
 
 def _apply_user(target: UserOrm, src) -> None:
@@ -17,8 +21,8 @@ def _apply_user(target: UserOrm, src) -> None:
 
 def migrate(dry_run: bool) -> None:
     source_repo = JsonUserRepository(
-        users_file_provider=lambda: auth.USERS_FILE,
-        data_dir_provider=lambda: auth.DATA_DIR,
+        users_file_provider=lambda: USERS_FILE,
+        data_dir_provider=lambda: DATA_DIR,
     )
     source_service = UserService(repository=source_repo)
     source_users = source_service.list_users()

@@ -8,27 +8,26 @@
 - API_V1_STR (по умолчанию /api/v1)
 - SECRET_KEY
 - DEBUG
-- STORAGE_BACKEND (json | db)
 - DATABASE_URL (SQLAlchemy URL, по умолчанию sqlite:///data/studysite.db)
 
 .env читается автоматически.
 
-Новый принцип wiring для tasks:
+Новый принцип wiring для сервисов:
 
-- app/web/dependencies/services.py выбирает репозиторий по STORAGE_BACKEND;
-- при backend=db инициализируется SQL schema через app/infrastructure/db/session.py.
+- app/web/dependencies/services.py всегда использует DB repositories;
+- при старте сервиса инициализируется SQL schema через app/infrastructure/db/session.py.
 
 ## 2. Аутентификация и сессии
 
 ### Хранилище пользователей
 
-- Файл: data/users.json
+- Таблица: users (SQLite)
 - Модель: UserRecord в app/core/auth.py
 
 ### Вход
 
 - POST /login с Form-полями username/password.
-- Сравнение sha256(password) с users.json.
+- Сравнение sha256(password) с записью пользователя в БД.
 - В сессию кладется request.session["username"].
 
 ### Зависимости FastAPI
@@ -110,27 +109,26 @@ Seed-структура вариантов находится в app/application
 
 ## 6. Что важно для ИИ-агента при правках backend
 
-1. Не ломать формат JSON в data/*.json.
-2. Не менять поля TaskRecord/UserRecord без миграционного плана.
+1. Не менять поля TaskRecord/UserRecord без миграционного плана.
+2. При изменении схемы БД добавлять Alembic migration.
 3. Сохранять совместимость с текущими шаблонами ДЗ/КР.
 4. Любые новые protected API закрывать require_admin.
-5. При правке auth учитывать существующих пользователей в users.json.
+5. При правке auth учитывать bootstrap admin пользователя в users service.
 
-## 7. DB-ready слой (этап 2)
+## 7. DB слой
 
-Добавлены компоненты для dual-backend архитектуры в контексте tasks:
+Ключевые DB-компоненты для tasks:
 
 - ORM модель: app/infrastructure/db/models/task.py
 - Session/engine: app/infrastructure/db/session.py
 - DB repository: app/infrastructure/db/repositories/tasks_repo.py
 - Alembic scaffold: alembic.ini, alembic/env.py, alembic/versions/20260403_0001_create_tasks_table.py
 
-Runtime по умолчанию использует DB backend (STORAGE_BACKEND=db).
-Для обратной совместимости можно переключить runtime на JSON через ENV: STORAGE_BACKEND=json.
+Runtime использует только DB backend.
 
-## 8. Расширение DB-ready на links/variants (этап 4)
+## 8. DB слой для links/variants
 
-Добавлены компоненты dual-backend для links и variants:
+Добавлены компоненты DB backend для links и variants:
 
 - ORM модели:
 	- app/infrastructure/db/models/link.py
@@ -143,18 +141,16 @@ Runtime по умолчанию использует DB backend (STORAGE_BACKEND
 - Alembic migration:
 	- alembic/versions/20260403_0002_create_links_variants_tables.py
 
-Важно: runtime-поведение страниц /links и /variants, а также API endpoints links/variants сохраняет старый контракт, но источником данных теперь может быть DB backend.
+Важно: runtime-поведение страниц /links и /variants, а также API endpoints links/variants сохраняет старый контракт, источником данных является БД.
 
-## 9. Расширение DB-ready на users/auth (этап 5)
+## 9. DB слой для users/auth
 
-Добавлены компоненты dual-backend для users/auth:
+Добавлены компоненты DB backend для users/auth:
 
 - ORM модель:
 	- app/infrastructure/db/models/user.py
 - DB repository:
 	- app/infrastructure/db/repositories/users_repo.py
-- JSON repository:
-	- app/infrastructure/json_store/users_repo.py
 - Application service:
 	- app/application/users/services.py
 - Auth facade (совместимость API):
@@ -163,3 +159,8 @@ Runtime по умолчанию использует DB backend (STORAGE_BACKEND
 	- alembic/versions/20260404_0003_create_users_table.py
 
 Важно: внешнее поведение login/logout и /api/v1/users сохраняется, включая auto-bootstrap admin пользователя.
+
+## 10. JSON-данные
+
+JSON-файлы в data/*.json сохранены как legacy snapshot для миграций и утилит,
+но не используются runtime-контуром веб-приложения.

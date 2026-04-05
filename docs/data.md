@@ -2,7 +2,7 @@
 
 ## 1. Общее
 
-Runtime работает в DB-first режиме (`STORAGE_BACKEND=db`) и использует SQLite:
+Runtime работает в DB-only режиме и использует SQLite:
 
 - `data/studysite.db` — основной storage приложения (канонический snapshot в git).
 
@@ -165,7 +165,7 @@ author имеет уровень authors внутри year-блока.
 
 ## 8. DB таблицы (этап 4)
 
-При STORAGE_BACKEND=db используются дополнительные таблицы:
+В runtime используются таблицы:
 
 - links:
   - id, title, url, link_type, category, order_index

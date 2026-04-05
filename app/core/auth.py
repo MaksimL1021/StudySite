@@ -1,22 +1,16 @@
 """
 auth.py — Модуль аутентификации.
-Поддерживает STORAGE_BACKEND=json|db для users/auth без изменения API функций.
+Работает в DB-only режиме для users/auth без изменения API функций.
 """
 
 from dataclasses import dataclass, field
 from functools import lru_cache
-from pathlib import Path
 
 from app.application.users.services import UserService
 from app.core.config import settings
 from app.infrastructure.db.repositories.users_repo import DbUserRepository
 from app.infrastructure.db.session import init_db, reset_db_engine_cache
-from app.infrastructure.json_store.users_repo import JsonUserRepository
 from app.repositories.users import UserData
-
-# Папка для локальных данных, которая игнорируется гитом
-DATA_DIR = Path("data")
-USERS_FILE = DATA_DIR / "users.json"
 
 @dataclass
 class UserRecord:
@@ -42,24 +36,15 @@ def _to_record(data: UserData) -> UserRecord:
 
 
 @lru_cache(maxsize=8)
-def _user_service_singleton(backend: str, database_url: str) -> UserService:
-    if backend == "db":
-        # Rebuild engine/session factory when DB URL changes between test runs.
-        reset_db_engine_cache()
-        init_db()
-        return UserService(repository=DbUserRepository())
-
-    return UserService(
-        repository=JsonUserRepository(
-            users_file_provider=lambda: USERS_FILE,
-            data_dir_provider=lambda: DATA_DIR,
-        )
-    )
+def _user_service_singleton(database_url: str) -> UserService:
+    # Rebuild engine/session factory when DB URL changes between test runs.
+    reset_db_engine_cache()
+    init_db()
+    return UserService(repository=DbUserRepository())
 
 
 def _get_user_service() -> UserService:
-    backend = (settings.STORAGE_BACKEND or "json").strip().lower()
-    return _user_service_singleton(backend, settings.DATABASE_URL)
+    return _user_service_singleton(settings.DATABASE_URL)
 
 
 def authenticate(username: str, password: str) -> UserRecord | None:
