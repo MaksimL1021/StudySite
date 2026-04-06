@@ -29,16 +29,16 @@
 
 {# ── Variant card for variants page ── #}
 {% macro variant_card(v, index=none) %}
-<div class="number-card draggable-variant" {% if index is not none %}data-index="{{ index }}"{% endif %} style="height: 164px; padding: 16px 20px; display: flex; gap: 12px; flex-direction: column; justify-content: center; align-items: center;">
-    <div style="width: 100%; display: flex; justify-content: center; position: relative;">
-        <span class="drag-handle admin-edit-only" title="Переместить (Только для админов)" style="cursor: grab; position: absolute; top: -12px; left: -12px; color: #999; z-index: 10;">
+<div class="number-card draggable-variant variant-card-dynamic" {% if index is not none %}data-index="{{ index }}"{% endif %} style="height: 164px; padding: 16px 20px; display: flex; gap: 12px; flex-direction: column; justify-content: center; align-items: center; position: relative;">
+    <div style="width: 100%; display: flex; justify-content: center;">
+        <span class="drag-handle admin-edit-only" title="Переместить (Только для админов)" style="cursor: grab; position: absolute; top: 12px; left: 12px; color: #999; z-index: 10;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="9" cy="5" r="1"></circle><circle cx="15" cy="5" r="1"></circle>
                 <circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle>
                 <circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="19" r="1"></circle>
             </svg>
         </span>
-        <button class="delete-variant-btn admin-edit-only inline-delete-btn" onclick="deleteVariant(this, event)" title="Удалить вариант" style="cursor: pointer; position: absolute; top: -12px; right: -12px; z-index: 10; background: #fde8e8; border: none; width: 32px; height: 32px; border-radius: 8px; color: #c0392b; display: flex; align-items: center; justify-content: center; transition: all 0.2s;">
+        <button class="delete-variant-btn admin-edit-only inline-delete-btn" onclick="deleteVariant(this, event)" title="Удалить вариант" style="cursor: pointer; position: absolute; top: 12px; right: 12px; z-index: 10; background: #fde8e8; border: none; width: 32px; height: 32px; border-radius: 8px; color: #c0392b; display: flex; align-items: center; justify-content: center; transition: all 0.2s;">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>
         </button>
         <span class="number-card__title" style="padding: 8px 10px; width: 100%; max-width: 90%; min-height: 44px; display: flex; justify-content: center; align-items: center; text-align: center; line-height: 1.25;">{{ v.title }}</span>
@@ -57,7 +57,7 @@
     {{ variant_card(v, loop.index0) }}
     {% endfor %}
     {% if add_btn and add_btn.is_admin %}
-    <div class="number-card hover-add admin-edit-only no-drag" style="border: 3px dashed #d1dbd4; background: rgba(249, 250, 249, 0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; box-shadow: none; min-height: 100px; transition: all 0.3s ease; color: #8e9e94;" onclick="openAddVariantModal('{{ add_btn.tab_type }}', {{ add_btn.group_idx }}, {{ add_btn.get('author_idx', '-1') }})">
+    <div class="number-card hover-add admin-edit-only no-drag" style="border: 3px dashed #d1dbd4; background: rgba(249, 250, 249, 0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; box-shadow: none; height: 204px; transition: all 0.3s ease; color: #8e9e94;" onclick="openAddVariantModal('{{ add_btn.tab_type }}', {{ add_btn.group_idx }}, {{ add_btn.get('author_idx', '-1') }})">
         <span style="font-size: 1.5rem; line-height: 1;">+</span>
         <span style="font-weight: 600; margin-top: 4px; font-size: 0.95rem; color: inherit;">Добавить</span>
     </div>
