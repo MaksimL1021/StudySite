@@ -431,7 +431,7 @@ a.card:hover, .card.interactive:hover {
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    Admin Panel
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
-.admin-section { padding: 40px 0; }
+.admin-section { padding-bottom: 40px; }
 
 .admin-section__title {
     font-size: 1.3rem;

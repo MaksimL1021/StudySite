@@ -2,11 +2,21 @@
 {% extends "base.html" %}
 {% block title %}Study App — Главная{% endblock %}
 
+{% block extra_css %}
+<style>
+    .card:hover .pill {
+        background-color: var(--color-green);
+        color: #ffffff;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="hero-section">
     <img src="/static/img/student.png" alt="Student Illustration" class="hero-bg-illustration">
     <div class="hero-content">
-        <h1 style="font-size: 2.2rem; font-weight: 700; margin-bottom: 16px;">Добро пожаловать в Study App</h1>
+        <h1 style="font-size: 2.2rem; font-weight: 700; margin-bottom: 16px;">Добро пожаловать</h1>
         <p style="font-size: 1.1rem; color: #666; margin-bottom: 36px;">Выберите раздел для начала подготовки</p>
 
         <div style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap;">

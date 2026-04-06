@@ -1,39 +1,68 @@
 <style>
 /* CSS для режима редактирования */
-.admin-drag-handle {
-    display: none !important;
+.task-card__pill {
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
-body.edit-mode-active .admin-drag-handle {
-    display: inline-block !important;
+body.edit-mode-active .task-card__pill {
+    transform: translateX(36px);
 }
 
-.inline-delete-btn {
-    display: none !important;
+.admin-drag-handle {
     position: absolute;
-    top: 16px;
-    right: 16px;
-    width: 32px;
-    height: 32px;
+    left: 24px;
+    top: 50%;
+    transform: translateY(-50%) scale(0.6);
+    margin: 0;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+}
+body.edit-mode-active .admin-drag-handle {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%) scale(1);
+}
+
+.task-card .inline-delete-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%) scale(0.6);
+    right: 24px;
+    width: 38px;
+    height: 38px;
     background: #fde8e8;
     color: #c0392b;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius-pill, 12px);
     cursor: pointer;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     z-index: 10;
+    flex-shrink: 0;
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
 }
-body.edit-mode-active .inline-delete-btn {
-    display: flex !important;
+body.edit-mode-active .task-card .inline-delete-btn {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%);
 }
-.inline-delete-btn:hover {
+.task-card .inline-delete-btn:hover {
     background: #c0392b;
     color: white;
-    transform: scale(1.05);
+    transform: translateY(-50%) scale(1.05);
 }
 
 /* Make sure task cards have relative positioning for absolute delete button */
+.task-card__section-header {
+    position: relative;
+    padding-right: 60px !important; /* To make room for delete btn */
+}
 .task-card {
     position: relative;
 }
@@ -613,7 +642,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 const deleteBtn = document.createElement('button');
         deleteBtn.className = 'inline-delete-btn';
-        deleteBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>';
+        card.querySelector('.task-card__section-header').appendChild(deleteBtn);
+        deleteBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>';
         deleteBtn.title = "Удалить задачу";
         
         deleteBtn.addEventListener('click', async (e) => {
@@ -641,7 +671,7 @@ const deleteBtn = document.createElement('button');
             }
         });
         
-        card.appendChild(deleteBtn);
+        
     });
 
     addCard.addEventListener('click', () => {
