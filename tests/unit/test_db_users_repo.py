@@ -21,6 +21,7 @@ def test_db_users_repo_crud(tmp_path: Path) -> None:
             UserData(
                 username="student1",
                 password_hash="hash1",
+                name="Student One",
                 role="user",
                 created_by="admin",
                 created_at="2026-04-04 00:00:00",

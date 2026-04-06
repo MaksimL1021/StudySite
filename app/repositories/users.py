@@ -6,6 +6,7 @@ from typing import Protocol
 class UserData:
     username: str
     password_hash: str
+    name: str
     role: str
     created_by: str
     created_at: str

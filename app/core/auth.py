@@ -16,6 +16,7 @@ from app.repositories.users import UserData
 class UserRecord:
     username: str
     password_hash: str
+    name: str = ""
     role: str = "user"       # "admin" or "user"
     created_by: str = ""     # username администратора, создавшего этого пользователя
     created_at: str = field(default="")
@@ -29,6 +30,7 @@ def _to_record(data: UserData) -> UserRecord:
     return UserRecord(
         username=data.username,
         password_hash=data.password_hash,
+        name=getattr(data, "name", ""),
         role=data.role,
         created_by=data.created_by,
         created_at=data.created_at,
@@ -55,8 +57,8 @@ def get_user(username: str) -> UserRecord | None:
     user = _get_user_service().get_user(username)
     return _to_record(user) if user else None
 
-def create_user(username: str, password: str, role: str = "user", created_by: str = "") -> UserRecord | None:
-    user = _get_user_service().create_user(username, password, role, created_by=created_by)
+def create_user(username: str, password: str, name: str = "", role: str = "user", created_by: str = "") -> UserRecord | None:
+    user = _get_user_service().create_user(username, password, name, role, created_by=created_by)
     return _to_record(user) if user else None
 
 def delete_user(username: str, requester: str = "") -> bool:
