@@ -26,7 +26,14 @@ class JsonUserRepository(UserRepository):
             except json.JSONDecodeError:
                 return {}
 
-        return {key: UserData(**value) for key, value in raw.items()}
+        return {key: UserData(
+            username=value["username"],
+            password_hash=value["password_hash"],
+            name=value.get("name", ""),
+            role=value["role"],
+            created_by=value["created_by"],
+            created_at=value["created_at"],
+        ) for key, value in raw.items()}
 
     def _save(self, users: dict[str, UserData]) -> None:
         data_dir = self._data_dir_provider()

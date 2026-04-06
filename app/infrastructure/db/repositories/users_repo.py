@@ -15,6 +15,7 @@ class DbUserRepository(UserRepository):
         return UserData(
             username=user.username,
             password_hash=user.password_hash,
+            name=user.name,
             role=user.role,
             created_by=user.created_by,
             created_at=user.created_at,
@@ -41,6 +42,7 @@ class DbUserRepository(UserRepository):
             row = UserOrm(
                 username=data.username,
                 password_hash=data.password_hash,
+                name=data.name,
                 role=data.role,
                 created_by=data.created_by,
                 created_at=data.created_at,

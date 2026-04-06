@@ -54,6 +54,13 @@
         opacity: 0.4;
         background-color: #f9faf9;
     }
+    
+    /* Users table text centering */
+    .users-table th,
+    .users-table td {
+        text-align: center;
+        vertical-align: middle;
+    }
 </style>
 {% endblock %}
 
@@ -77,6 +84,10 @@
                     <input type="password" id="new-password" required placeholder="Введите пароль">
                 </div>
                 <div class="form-group">
+                    <label for="new-name">Имя</label>
+                    <input type="text" id="new-name" required placeholder="Введите имя">
+                </div>
+                <div class="form-group">
                     <label style="margin-bottom: 12px; display: block;">Уровень доступа</label>
                     <div class="role-toggle" role="group" aria-label="Роль">
                         <input type="radio" id="role-admin" name="new-role" value="admin">
@@ -97,6 +108,7 @@
                 <thead>
                     <tr>
                         <th>Логин</th>
+                        <th>Имя</th>
                         <th>Роль</th>
                         <th>Дата регистрации</th>
                         <th>Управление</th>
@@ -106,11 +118,12 @@
                     {% for u in users %}
                     <tr data-username="{{ u.username }}">
                         <td><strong>{{ u.username }}</strong></td>
+                        <td><strong>{{ u.name }}</strong></td>
                         <td>
                             {% if u.role == 'admin' %}
                                 <span class="pill" style="border-color: #9b59b6; color: #9b59b6;">Админ</span>
                             {% else %}
-                                <span class="pill">{{ u.role }}</span>
+                                <span class="pill">Ученик</span>
                             {% endif %}
                         </td>
                         <td style="color: #666; font-size: 0.9em;">{{ u.created_at[:10] }} в {{ u.created_at[11:16] }}</td>
@@ -141,10 +154,11 @@
         const msg = document.getElementById('create-msg');
         const username = document.getElementById('new-username').value.trim();
         const password = document.getElementById('new-password').value;
+        const name = document.getElementById('new-name').value.trim();
         const role = document.querySelector('input[name="new-role"]:checked').value;
 
         try {
-            await api.post('/users/', { username, password, role });
+            await api.post('/users/', { username, password, name, role });
             msg.style.color = 'var(--color-green)';
             msg.textContent = `Ученик "${username}" успешно зарегистрирован`;
             setTimeout(() => location.reload(), 800);
