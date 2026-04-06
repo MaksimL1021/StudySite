@@ -11,7 +11,7 @@
     
     .finish-btn {
         display: inline-flex;
-        align-items: center;
+        align-items: center; justify-content: flex-start; position: relative;
         justify-content: center;
         padding: 0 28px;
         height: 48px;
@@ -67,7 +67,7 @@
     
     .task-card__footer {
         display: flex;
-        align-items: center;
+        align-items: center; justify-content: flex-start; position: relative;
         flex-wrap: wrap;
         gap: 16px;
         padding: 20px 24px;
@@ -75,7 +75,7 @@
     
     .task-icon-btn {
         display: inline-flex;
-        align-items: center;
+        align-items: center; justify-content: flex-start; position: relative;
         justify-content: center;
         width: 48px;
         height: 48px;
@@ -129,7 +129,7 @@
     
     .task-status {
         display: none;
-        align-items: center;
+        align-items: center; justify-content: flex-start; position: relative;
         gap: 8px;
         padding: 0 24px;
         height: 48px;
@@ -162,7 +162,7 @@
     
     .task-submit-btn {
         display: inline-flex;
-        align-items: center;
+        align-items: center; justify-content: flex-start; position: relative;
         justify-content: center;
         padding: 0 32px;
         height: 48px;
@@ -183,12 +183,12 @@
     /* Навигация по задачам в шапке */
     .task-nav {
         display: flex;
-        align-items: center;
+        align-items: center; justify-content: flex-start; position: relative;
         gap: 8px;
     }
     .task-nav-arrow {
         display: inline-flex;
-        align-items: center;
+        align-items: center; justify-content: flex-start; position: relative;
         justify-content: center;
         color: #999;
         cursor: pointer;
@@ -201,7 +201,7 @@
     .task-nav-item {
         flex-shrink: 0;
         display: inline-flex;
-        align-items: center;
+        align-items: center; justify-content: flex-start; position: relative;
         justify-content: center;
         width: 40px;
         height: 40px;
@@ -244,8 +244,8 @@
 
 {% block header %}
 <header class="header">
-    <div class="container header__inner" style="display: flex; justify-content: space-between; align-items: center;">
-        <a href="/" class="header__logo" style="flex: 1;">Study App</a>
+    <div class="container header__inner" style="display: flex; justify-content: flex-start; align-items: center; justify-content: flex-start; position: relative;">
+        <a href="/" class="header__logo" style="flex: 1;">Главная</a>
         
         <div class="task-nav" style="flex: 2; justify-content: center;">
             <a href="#" class="task-nav-arrow" id="nav_prev" onclick="navToPrev(event)">
@@ -264,14 +264,11 @@
             </a>
         </div>
 
-        <div style="flex: 1; display: flex; justify-content: flex-end; gap: 12px; align-items: center;">
+        <div style="flex: 1; display: flex; justify-content: flex-end; gap: 12px; align-items: center; position: relative;">
             
             {% if user and user.role == 'admin' %}
-            <button onclick="toggleEditMode()" class="pill" id="global-edit-btn" style="background: #f1f4f2; color: var(--color-graphite); font-weight: 700; border: none; cursor: pointer; height: 40px; padding: 0 20px; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid transparent; transition: all 0.2s; margin-right: 15px;">
-                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                </svg> Изменить
+            <button onclick="toggleEditMode()" class="pill" id="global-edit-btn" style="background: #f1f4f2; color: var(--color-graphite); font-weight: 700; border: none; cursor: pointer; height: 40px; padding: 0 20px; font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: flex-start; position: relative; justify-content: center; gap: 8px; border: 2px solid transparent; transition: all 0.2s; ">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
             </button>
             {% endif %}
             <button type="button" class="restart-btn pill" style="height: 40px; padding: 0 24px; font-size: 0.95rem; background: var(--color-background); color: var(--color-graphite); border: 1px solid #9ca3af; cursor: pointer; transition: background 0.2s; white-space: nowrap;" onclick="showRestartModal()">Решать заново</button>
@@ -291,7 +288,7 @@
     {% for task in tasks %}
     {% set i = loop.index %}
     <div class="task-card" data-real-id="{{ task.id }}" id="task_card_{{ i }}" data-task-id="{{ i }}" data-answer="{{ task.answer }}">
-        <div class="task-card__section-header" style="display: flex; align-items: center;">
+        <div class="task-card__section-header" style="display: flex; align-items: center; justify-content: flex-start; position: relative;">
 
             {% if user.role == 'admin' %}
                 <span class="admin-drag-handle" title="Переместить (Только для админов)">
@@ -576,7 +573,7 @@ document.addEventListener('DOMContentLoaded', () => {
 }
 .admin-drag-handle {
     cursor: grab;
-    margin-right: 12px;
+    
     color: #999;
 }
 .admin-drag-handle:active {

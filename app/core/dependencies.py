@@ -4,7 +4,6 @@ dependencies.py — Зависимости (Dependency Injection) для FastAPI
 """
 
 from fastapi import Request, HTTPException
-from starlette.responses import RedirectResponse
 from app.core.auth import get_user, UserRecord
 
 

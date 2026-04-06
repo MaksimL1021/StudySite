@@ -3,23 +3,31 @@ main.py — Точка входа приложения.
 Создаёт FastAPI-экземпляр, подключает middleware, статику и все роутеры.
 """
 
-from fastapi import FastAPI, Request, Depends
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import settings
+from app.infrastructure.db.session import init_db, reset_db_engine_cache
 from app.api.v1 import router as api_v1_router
 from app.api.pages import router as pages_router
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    reset_db_engine_cache()
+    init_db()
+    yield
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    lifespan=lifespan,
 )
 
 app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY)
-
-# Static files
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 # Page routes (HTML)

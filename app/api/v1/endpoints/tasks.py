@@ -2,12 +2,15 @@ import os
 import shutil
 import uuid
 import re
+from dataclasses import asdict
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, UploadFile, File
 from pathlib import Path
 
-from app.core.tasks_db import create_task, delete_task, list_tasks
+from app.application.tasks.commands import CreateTaskCommand, UpdateTaskCommand
+from app.application.tasks.services import TaskService
 from app.core.dependencies import require_admin
+from app.web.dependencies.services import get_task_service
 
 router = APIRouter()
 
@@ -22,8 +25,12 @@ def secure_filename(filename: str) -> str:
     return filename
 
 @router.get("/")
-async def api_list_tasks(request: Request, admin=Depends(require_admin)):
-    return list_tasks()
+async def api_list_tasks(
+    request: Request,
+    admin=Depends(require_admin),
+    task_service: TaskService = Depends(get_task_service),
+):
+    return [asdict(task) for task in task_service.list_tasks()]
 
 @router.post("/")
 async def api_create_task(
@@ -37,7 +44,8 @@ async def api_create_task(
     image: Optional[UploadFile] = File(None),
     attached_file: Optional[UploadFile] = File(None),
     attached_file_b: Optional[UploadFile] = File(None),
-    admin=Depends(require_admin)
+    admin=Depends(require_admin),
+    task_service: TaskService = Depends(get_task_service),
 ):
     has_text = bool(text and text.strip())
     has_image = bool(image and image.filename and image.filename.strip())
@@ -79,23 +87,30 @@ async def api_create_task(
         with open(UPLOAD_DIR / file_b_filename, "wb") as f:
             shutil.copyfileobj(attached_file_b.file, f)
 
-    task = create_task(
-        content_type=content_type,
-        template_type=template_type,
-        number=number,
-        problem_number=problem_number,
-        text=text,
-        answer=answer,
-        image_filename=image_filename,
-        file_filename=file_filename,
-        file_b_filename=file_b_filename,
-        created_by=admin.username
+    task = task_service.create_task(
+        CreateTaskCommand(
+            content_type=content_type,
+            template_type=template_type,
+            number=number,
+            problem_number=problem_number,
+            text=text,
+            answer=answer,
+            image_filename=image_filename,
+            file_filename=file_filename,
+            file_b_filename=file_b_filename,
+            created_by=admin.username,
+        )
     )
-    return task
+    return asdict(task)
 
 @router.delete("/{task_id}")
-async def api_delete_task(task_id: str, request: Request, admin=Depends(require_admin)):
-    ok = delete_task(task_id)
+async def api_delete_task(
+    task_id: str,
+    request: Request,
+    admin=Depends(require_admin),
+    task_service: TaskService = Depends(get_task_service),
+):
+    ok = task_service.delete_task(task_id)
     if not ok:
         raise HTTPException(status_code=404, detail="Task not found")
     return {"ok": True}
@@ -106,9 +121,12 @@ class ReorderRequest(BaseModel):
     task_ids: list[str]
 
 @router.post("/reorder")
-async def api_reorder_tasks(req: ReorderRequest, admin=Depends(require_admin)):
-    from app.core.tasks_db import reorder_tasks
-    reorder_tasks(req.task_ids)
+async def api_reorder_tasks(
+    req: ReorderRequest,
+    admin=Depends(require_admin),
+    task_service: TaskService = Depends(get_task_service),
+):
+    task_service.reorder_tasks(req.task_ids)
     return {"ok": True}
 
 @router.put("/{task_id}")
@@ -117,18 +135,14 @@ async def api_update_task(
     request: Request,
     text: str = Form(None),
     answer: str = Form(None),
-    admin=Depends(require_admin)
+    admin=Depends(require_admin),
+    task_service: TaskService = Depends(get_task_service),
 ):
-    from app.core.tasks_db import update_task
-    
-    update_data = {}
-    if text is not None:
-        update_data["text"] = text
-    if answer is not None:
-        update_data["answer"] = answer
-        
-    updated = update_task(task_id, **update_data)
+    updated = task_service.update_task(
+        task_id=task_id,
+        command=UpdateTaskCommand(text=text, answer=answer),
+    )
     if not updated:
         raise HTTPException(status_code=404, detail="Task not found")
-        
-    return updated
+
+    return asdict(updated)
