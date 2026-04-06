@@ -1,31 +1,58 @@
 import argparse
+import json
 from pathlib import Path
 
-from app.application.users.services import UserService
 from app.core.config import settings
 from app.infrastructure.db.models.user import UserOrm
 from app.infrastructure.db.session import get_session_factory, init_db, reset_db_engine_cache
-from app.infrastructure.json_store.users_repo import JsonUserRepository
+from app.repositories.users import UserData
 
 
 DATA_DIR = Path("data")
 USERS_FILE = DATA_DIR / "users.json"
 
 
-def _apply_user(target: UserOrm, src) -> None:
+def _apply_user(target: UserOrm, src: UserData) -> None:
     target.password_hash = src.password_hash
+    target.name = src.name
     target.role = src.role
     target.created_by = src.created_by
     target.created_at = src.created_at
 
 
+def _load_users_from_json() -> list[UserData]:
+    if not USERS_FILE.exists():
+        return []
+
+    try:
+        raw_data = json.loads(USERS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+    if not isinstance(raw_data, dict):
+        return []
+
+    users: list[UserData] = []
+    for username, item in raw_data.items():
+        if not isinstance(item, dict):
+            continue
+
+        users.append(
+            UserData(
+                username=str(item.get("username") or username),
+                password_hash=str(item.get("password_hash", "")),
+                name=str(item.get("name", "")),
+                role=str(item.get("role", "user")),
+                created_by=str(item.get("created_by", "")),
+                created_at=str(item.get("created_at", "")),
+            )
+        )
+
+    return users
+
+
 def migrate(dry_run: bool) -> None:
-    source_repo = JsonUserRepository(
-        users_file_provider=lambda: USERS_FILE,
-        data_dir_provider=lambda: DATA_DIR,
-    )
-    source_service = UserService(repository=source_repo)
-    source_users = source_service.list_users()
+    source_users = _load_users_from_json()
 
     init_db()
 

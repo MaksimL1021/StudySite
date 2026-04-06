@@ -57,7 +57,11 @@ class BlocksABAnswerPayload(BaseModel):
 
 
 AnswerPayload = Annotated[
-    SingleAnswerPayload | PairAnswerPayload | PairsAnswerPayload | MatrixAnswerPayload | BlocksABAnswerPayload,
+    SingleAnswerPayload
+    | PairAnswerPayload
+    | PairsAnswerPayload
+    | MatrixAnswerPayload
+    | BlocksABAnswerPayload,
     Field(discriminator="kind"),
 ]
 
@@ -84,20 +88,28 @@ def _loads_maybe_json(raw_value: str):
         return None
 
 
-def _to_lines(raw_value: str) -> list[str]:
+def _to_lines(raw_value: str, *, split_semicolons: bool = False) -> list[str]:
     if raw_value is None:
         return []
-    return [part.strip() for part in str(raw_value).split("\n") if part.strip()]
+    normalized = str(raw_value).replace("\r\n", "\n").replace("\r", "\n")
+    if split_semicolons:
+        normalized = normalized.replace(";", "\n")
+    return [part.strip() for part in normalized.split("\n") if part.strip()]
 
 
 def parse_legacy_answer(template_type: str, raw_answer: str) -> AnswerPayload:
     raw_answer = "" if raw_answer is None else str(raw_answer)
     kind = infer_answer_kind(template_type)
     parsed = _loads_maybe_json(raw_answer)
-    lines = _to_lines(raw_answer)
 
     if kind == AnswerKind.SINGLE:
+        single_lines = _to_lines(raw_answer, split_semicolons=True)
+        if single_lines:
+            return SingleAnswerPayload(value="\n".join(single_lines))
         return SingleAnswerPayload(value=raw_answer.strip())
+
+    # Legacy import convention: ';' is used as a row separator in some spreadsheets.
+    lines = _to_lines(raw_answer, split_semicolons=True)
 
     if kind == AnswerKind.PAIR:
         if isinstance(parsed, list):
@@ -161,11 +173,13 @@ def parse_legacy_answer(template_type: str, raw_answer: str) -> AnswerPayload:
 
 
 def serialize_legacy_answer(template_type: str, payload: AnswerPayload) -> str:
-    if infer_answer_kind(template_type) == AnswerKind.SINGLE and isinstance(payload, SingleAnswerPayload):
+    if infer_answer_kind(template_type) == AnswerKind.SINGLE and isinstance(
+        payload, SingleAnswerPayload
+    ):
         return payload.value
 
     if isinstance(payload, PairAnswerPayload):
-        return json.dumps(payload.values, ensure_ascii=False)
+        return "\n".join(payload.values)
 
     if isinstance(payload, PairsAnswerPayload):
         return json.dumps(payload.values, ensure_ascii=False)

@@ -3,8 +3,9 @@ from pathlib import Path
 
 from app.application.imports.services import TaskImportPipelineService
 from app.application.tasks.services import TaskService
-from app.core import tasks_db
-from app.infrastructure.json_store.tasks_repo import JsonTaskRepository
+from app.core.config import settings
+from app.infrastructure.db.repositories.tasks_repo import DbTaskRepository
+from app.infrastructure.db.session import init_db, reset_db_engine_cache
 
 
 def _write_csv(path: Path, rows: list[dict]) -> None:
@@ -31,13 +32,14 @@ def test_pipeline_preview_and_apply_with_text_condition(tmp_path: Path) -> None:
         ],
     )
 
-    previous_data_dir = tasks_db.DATA_DIR
-    previous_tasks_file = tasks_db.TASKS_FILE
-    tasks_db.DATA_DIR = tmp_path / "data"
-    tasks_db.TASKS_FILE = tasks_db.DATA_DIR / "tasks.json"
+    previous_url = settings.DATABASE_URL
+    db_file = tmp_path / "import_pipeline_1.db"
+    settings.DATABASE_URL = f"sqlite:///{db_file}"
+    reset_db_engine_cache()
+    init_db()
 
     try:
-        service = TaskService(repository=JsonTaskRepository())
+        service = TaskService(repository=DbTaskRepository())
         pipeline = TaskImportPipelineService(
             task_service=service,
             uploads_dir=tmp_path / "uploads",
@@ -58,8 +60,8 @@ def test_pipeline_preview_and_apply_with_text_condition(tmp_path: Path) -> None:
         assert tasks[0].answer_kind == "single"
         assert tasks[0].answer_payload["value"] == "57"
     finally:
-        tasks_db.DATA_DIR = previous_data_dir
-        tasks_db.TASKS_FILE = previous_tasks_file
+        settings.DATABASE_URL = previous_url
+        reset_db_engine_cache()
 
 
 def test_pipeline_blocks_invalid_template_requirements(tmp_path: Path) -> None:
@@ -78,16 +80,26 @@ def test_pipeline_blocks_invalid_template_requirements(tmp_path: Path) -> None:
         ],
     )
 
-    service = TaskService(repository=JsonTaskRepository())
+    previous_url = settings.DATABASE_URL
+    db_file = tmp_path / "import_pipeline_2.db"
+    settings.DATABASE_URL = f"sqlite:///{db_file}"
+    reset_db_engine_cache()
+    init_db()
+
+    service = TaskService(repository=DbTaskRepository())
     pipeline = TaskImportPipelineService(
         task_service=service,
         uploads_dir=tmp_path / "uploads",
         created_by="test_import",
     )
 
-    report = pipeline.run(str(folder), apply_changes=False)
-    assert report.total_rows == 1
-    assert report.valid_rows == 0
-    assert len(report.errors) >= 2
-    assert any(item.field == "файл а" for item in report.errors)
-    assert any(item.field == "файл б" for item in report.errors)
+    try:
+        report = pipeline.run(str(folder), apply_changes=False)
+        assert report.total_rows == 1
+        assert report.valid_rows == 0
+        assert len(report.errors) >= 2
+        assert any(item.field == "файл а" for item in report.errors)
+        assert any(item.field == "файл б" for item in report.errors)
+    finally:
+        settings.DATABASE_URL = previous_url
+        reset_db_engine_cache()

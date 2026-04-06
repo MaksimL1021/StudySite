@@ -75,7 +75,7 @@ Seed-конфигурация variants вынесена в application слой:
 - domain: app/domain/tasks/*
 - application: app/application/tasks/*
 - repositories: app/repositories/tasks.py
-- infrastructure/json_store: app/infrastructure/json_store/tasks_repo.py
+- infrastructure/db: app/infrastructure/db/repositories/tasks_repo.py
 - web presenters/dependencies: app/web/presenters/tasks.py, app/web/dependencies/services.py
 
 Текущий runtime использует стратегию совместимости:
@@ -90,13 +90,12 @@ flowchart LR
     R[Router endpoint/page] --> S[TaskService]
     S --> D[Answer schema normalize]
     S --> P[TaskRepository interface]
-    P --> J[JsonTaskRepository]
-    J --> L[core/tasks_db.py]
-    L --> F[data/tasks.json]
+    P --> DBR[DbTaskRepository]
+    DBR --> O[SQLAlchemy ORM]
+    O --> DB[(SQLite/PostgreSQL)]
 ```
 
-Важно: core/tasks_db.py остается legacy-адаптером для миграций и утилит.
-Текущий runtime использует DB backend.
+Текущий runtime использует только DB backend.
 
 ## 9. DB-ready инкремент (этап 2)
 
@@ -140,9 +139,8 @@ CLI-скрипт import_tasks.py теперь является thin entrypoint �
 
 1. application services: app/application/links/services.py, app/application/variants/services.py
 2. repository contracts: app/repositories/links.py, app/repositories/variants.py
-3. JSON repositories: app/infrastructure/json_store/links_repo.py, app/infrastructure/json_store/variants_repo.py
-4. DB repositories: app/infrastructure/db/repositories/links_repo.py, app/infrastructure/db/repositories/variants_repo.py
-5. DB models: app/infrastructure/db/models/link.py, app/infrastructure/db/models/variant.py
+3. DB repositories: app/infrastructure/db/repositories/links_repo.py, app/infrastructure/db/repositories/variants_repo.py
+4. DB models: app/infrastructure/db/models/link.py, app/infrastructure/db/models/variant.py
 
 Pages и API используют service layer для links/variants через app/web/dependencies/services.py, источником данных является БД.
 
