@@ -137,6 +137,17 @@
     .task-status {
         display: none !important;
     }
+    
+    /* Анимации для кнопок в результатах ДЗ */
+    .restart-btn, #header-return-btn {
+        transition: all 0.25s ease !important;
+    }
+    .restart-btn:hover, #header-return-btn:hover {
+        background-color: #f1f4f2 !important;
+        border-color: var(--color-green) !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
     </style>
 
     <script>
@@ -177,16 +188,52 @@
             // Нажатие Enter для сохранения ответа
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
-                    if (e.target.matches('input[type="text"], input[type="number"]')) {
+                    if (e.target.tagName === 'INPUT' && (e.target.type === 'text' || e.target.type === 'number')) {
                         e.preventDefault();
-                        // Ищем логический блок с текущим полем и его кнопкой
-                        let btnWrapper = e.target.closest('.task-part, .part-column, div[style*="min-width: 250px"], div[style*="flex-direction: column"]') || 
-                                         e.target.closest('.task-card__footer') || 
-                                         e.target.closest('.task-card');
-                        if (btnWrapper) {
-                            const btn = btnWrapper.querySelector('.task-submit-btn');
-                            if (btn && !btn.disabled) {
-                                btn.click();
+                        
+                        // Ищем карточку задания
+                        let card = e.target.closest('.task-card, .table-responsive, div.card');
+                        if (card) {
+                            const btns = card.querySelectorAll('.task-submit-btn');
+                            let targetBtn = null;
+                            
+                            if (btns.length === 1) {
+                                targetBtn = btns[0];
+                            } else if (btns.length > 1) {
+                                // Пытаемся найти кнопку в ближайшем локальном блоке-обертке
+                                let wrapper = e.target.closest('.task-part, .part-column, div[style*="flex-direction: column"], div[style*="min-width: 250px"], div[style*="gap: 40px"], div[style*="gap: 15px"]');
+                                // Шаблон 4 имеет кнопку рядом с вложенным flex div
+                                if (wrapper && wrapper.parentElement) {
+                                    let btnInWrapper = wrapper.querySelector('.task-submit-btn') || wrapper.parentElement.querySelector('.task-submit-btn');
+                                    
+                                    // Если находим нужную по subtask
+                                    const subtask = e.target.dataset.subtask || e.target.dataset.part;
+                                    if (subtask) {
+                                        for (let btn of btns) {
+                                            const oc = btn.getAttribute('onclick') || '';
+                                            if (oc.includes(',' + subtask + ')') || oc.includes(', ' + subtask + ')')) {
+                                                targetBtn = btn;
+                                                break;
+                                            }
+                                        }
+                                    } else {
+                                        if (btnInWrapper) targetBtn = btnInWrapper;
+                                    }
+                                }
+                                
+                                if (!targetBtn) {
+                                    // Если всё еще пусто, берем первую незаблоченную
+                                    for (let btn of btns) {
+                                        if (!btn.disabled) {
+                                            targetBtn = btn;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (targetBtn && !targetBtn.disabled) {
+                                targetBtn.click();
                             }
                         }
                     }
@@ -602,7 +649,7 @@
                 let returnBtn = document.createElement('button');
                 returnBtn.id = 'header-return-btn';
                 returnBtn.className = 'pill';
-                returnBtn.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 24px; box-sizing: border-box; font-size: 0.95rem; background: var(--color-background); color: var(--color-graphite); border: 1px solid #9ca3af; cursor: pointer; transition: background 0.2s; white-space: nowrap; margin-right: 12px;';
+                returnBtn.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 24px; box-sizing: border-box; font-size: 0.95rem; background: var(--color-background); color: var(--color-graphite); border: 1px solid #9ca3af; cursor: pointer; white-space: nowrap; transition: all 0.2s ease; margin-right: 4px;';
                 returnBtn.textContent = 'Вернуться к задачам';
                 returnBtn.onclick = returnToTasks;
                 headerRestartBtn.parentNode.insertBefore(returnBtn, headerRestartBtn);
