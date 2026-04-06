@@ -1,12 +1,64 @@
 import argparse
+import json
+from pathlib import Path
 
 from app.core.config import settings
 from app.infrastructure.db.models.task import TaskOrm
 from app.infrastructure.db.session import get_session_factory, init_db, reset_db_engine_cache
-from app.infrastructure.json_store.tasks_repo import JsonTaskRepository
+from app.repositories.tasks import TaskData
 
 
-def _apply_task(target: TaskOrm, src) -> None:
+DATA_DIR = Path("data")
+TASKS_FILE = DATA_DIR / "tasks.json"
+
+
+def _load_tasks_from_json() -> list[TaskData]:
+    if not TASKS_FILE.exists():
+        return []
+
+    try:
+        raw_data = json.loads(TASKS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+
+    if not isinstance(raw_data, dict):
+        return []
+
+    tasks: list[TaskData] = []
+    for raw_id, item in raw_data.items():
+        if not isinstance(item, dict):
+            continue
+
+        tasks.append(
+            TaskData(
+                id=str(item.get("id") or raw_id),
+                content_type=str(item.get("content_type", "")),
+                template_type=str(item.get("template_type", "")),
+                number=str(item.get("number", "")),
+                problem_number=str(item.get("problem_number", "")),
+                text=str(item.get("text", "")),
+                answer=str(item.get("answer", "")),
+                image_filename=item.get("image_filename"),
+                file_filename=item.get("file_filename"),
+                file_b_filename=item.get("file_b_filename"),
+                created_at=str(item.get("created_at", "")),
+                created_by=str(item.get("created_by", "")),
+                mode=item.get("mode"),
+                mode_version=item.get("mode_version"),
+                collection_id=item.get("collection_id"),
+                order_index=item.get("order_index"),
+                prompt_type=item.get("prompt_type"),
+                prompt_text=item.get("prompt_text"),
+                answer_kind=item.get("answer_kind"),
+                answer_payload=item.get("answer_payload"),
+                updated_at=item.get("updated_at"),
+            )
+        )
+
+    return tasks
+
+
+def _apply_task(target: TaskOrm, src: TaskData) -> None:
     target.content_type = src.content_type
     target.template_type = src.template_type
     target.number = src.number
@@ -30,8 +82,7 @@ def _apply_task(target: TaskOrm, src) -> None:
 
 
 def migrate(dry_run: bool) -> None:
-    source_repo = JsonTaskRepository()
-    source_tasks = source_repo.list_tasks()
+    source_tasks = _load_tasks_from_json()
 
     init_db()
 

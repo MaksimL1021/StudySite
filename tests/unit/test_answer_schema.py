@@ -6,7 +6,11 @@ from app.domain.tasks.answer_schema import (
     serialize_legacy_answer,
     normalize_legacy_answer,
 )
-from app.domain.tasks.value_objects import ContentSelector, build_content_label, normalize_content_type
+from app.domain.tasks.value_objects import (
+    ContentSelector,
+    build_content_label,
+    normalize_content_type,
+)
 
 
 def test_content_selector_parses_legacy_versioned_mode() -> None:
@@ -37,11 +41,18 @@ def test_single_answer_round_trip() -> None:
     assert serialize_legacy_answer("1", payload) == "57"
 
 
-def test_pair_answer_round_trip_json() -> None:
+def test_single_answer_semicolon_as_new_line() -> None:
+    payload = parse_legacy_answer("1", "1 2; 5 3")
+    assert isinstance(payload, SingleAnswerPayload)
+    assert payload.value == "1 2\n5 3"
+    assert serialize_legacy_answer("1", payload) == "1 2\n5 3"
+
+
+def test_pair_answer_round_trip_as_two_lines() -> None:
     payload = parse_legacy_answer("3", '["11", "100"]')
     assert isinstance(payload, PairAnswerPayload)
     assert payload.values == ["11", "100"]
-    assert serialize_legacy_answer("3", payload) == '["11", "100"]'
+    assert serialize_legacy_answer("3", payload) == "11\n100"
 
 
 def test_matrix_answer_from_new_lines() -> None:
@@ -50,6 +61,15 @@ def test_matrix_answer_from_new_lines() -> None:
     assert canonical["kind"] == "matrix"
     assert canonical["values"][0] == ["1", "2"]
     assert canonical["values"][1] == ["3", "4"]
+    assert legacy.startswith("[[")
+
+
+def test_matrix_answer_from_semicolon_row_separator() -> None:
+    kind, canonical, legacy = normalize_legacy_answer("5.2", "1 2; 5 2")
+    assert kind == AnswerKind.MATRIX
+    assert canonical["kind"] == "matrix"
+    assert canonical["values"][0] == ["1", "2"]
+    assert canonical["values"][1] == ["5", "2"]
     assert legacy.startswith("[[")
 
 
