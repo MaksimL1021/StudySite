@@ -22,6 +22,7 @@ async def lifespan(_: FastAPI):
     init_db()
     yield
 
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
@@ -31,14 +32,17 @@ app = FastAPI(
 app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
+
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
     return FileResponse("app/static/img/favicon-64.png", media_type="image/png")
+
 
 @app.get("/apple-touch-icon.png", include_in_schema=False)
 @app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
 async def apple_touch_icon():
     return FileResponse("app/static/img/apple-touch-icon.png", media_type="image/png")
+
 
 # Page routes (HTML)
 app.include_router(pages_router)
@@ -48,4 +52,5 @@ app.include_router(api_v1_router, prefix=settings.API_V1_STR)
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

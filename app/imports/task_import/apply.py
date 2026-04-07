@@ -5,7 +5,12 @@ from app.infrastructure.storage.local_files import LocalFileStorage
 
 
 class TaskImportApplier:
-    def __init__(self, task_service: TaskService, file_storage: LocalFileStorage, created_by: str = "auto_import"):
+    def __init__(
+        self,
+        task_service: TaskService,
+        file_storage: LocalFileStorage,
+        created_by: str = "auto_import",
+    ):
         self._task_service = task_service
         self._file_storage = file_storage
         self._created_by = created_by

@@ -44,7 +44,9 @@ def _resolve_folder(raw_folder: str) -> Path:
 
 
 @router.post("/tasks")
-async def import_tasks(req: TaskImportRequest, admin=Depends(require_admin), task_service=Depends(get_task_service)):
+async def import_tasks(
+    req: TaskImportRequest, admin=Depends(require_admin), task_service=Depends(get_task_service)
+):
     folder = _resolve_folder(req.folder)
 
     pipeline = TaskImportPipelineService(

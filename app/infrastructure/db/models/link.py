@@ -11,5 +11,7 @@ class LinkOrm(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
     link_type: Mapped[str] = mapped_column(String(32), nullable=False, default="link")
-    category: Mapped[str] = mapped_column(String(255), nullable=False, default="Ссылки для подготовки к ЕГЭ")
+    category: Mapped[str] = mapped_column(
+        String(255), nullable=False, default="Ссылки для подготовки к ЕГЭ"
+    )
     order_index: Mapped[int] = mapped_column(Integer, nullable=False, index=True)

@@ -8,7 +8,9 @@ class VariantService:
     def get_variants(self) -> dict:
         return self._repository.get_variants()
 
-    def add_variant(self, tab_type: str, group_idx: int, title: str, url: str, author_idx: int | None = None) -> bool:
+    def add_variant(
+        self, tab_type: str, group_idx: int, title: str, url: str, author_idx: int | None = None
+    ) -> bool:
         return self._repository.add_variant(
             tab_type=tab_type,
             group_idx=group_idx,
@@ -33,7 +35,9 @@ class VariantService:
             new_index=new_index,
         )
 
-    def delete_variant(self, tab_type: str, group_idx: int, author_idx: int | None, index: int) -> bool:
+    def delete_variant(
+        self, tab_type: str, group_idx: int, author_idx: int | None, index: int
+    ) -> bool:
         return self._repository.delete_variant(
             tab_type=tab_type,
             group_idx=group_idx,

@@ -8,13 +8,9 @@ from app.repositories.variants import VariantRepository
 
 def _base_variants_tree() -> dict:
     return {
-        "real": [
-            {"group_title": group["group_title"], "variants": []}
-            for group in REAL_VARIANTS
-        ],
+        "real": [{"group_title": group["group_title"], "variants": []} for group in REAL_VARIANTS],
         "yandex": [
-            {"group_title": group["group_title"], "variants": []}
-            for group in YANDEX_VARIANTS
+            {"group_title": group["group_title"], "variants": []} for group in YANDEX_VARIANTS
         ],
         "author": [
             {
@@ -102,15 +98,19 @@ class DbVariantRepository(VariantRepository):
     def get_variants(self) -> dict:
         with self._session_factory()() as session:
             self._ensure_seed(session)
-            rows = session.execute(
-                select(VariantOrm).order_by(
-                    VariantOrm.tab_type,
-                    VariantOrm.group_idx,
-                    VariantOrm.author_idx,
-                    VariantOrm.order_index,
-                    VariantOrm.id,
+            rows = (
+                session.execute(
+                    select(VariantOrm).order_by(
+                        VariantOrm.tab_type,
+                        VariantOrm.group_idx,
+                        VariantOrm.author_idx,
+                        VariantOrm.order_index,
+                        VariantOrm.id,
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
 
             data = _base_variants_tree()
             for row in rows:
@@ -126,7 +126,9 @@ class DbVariantRepository(VariantRepository):
 
             return data
 
-    def add_variant(self, tab_type: str, group_idx: int, title: str, url: str, author_idx: int | None = None) -> bool:
+    def add_variant(
+        self, tab_type: str, group_idx: int, title: str, url: str, author_idx: int | None = None
+    ) -> bool:
         with self._session_factory()() as session:
             self._ensure_seed(session)
             scope = self._scope_filter(tab_type, group_idx, author_idx)
@@ -157,9 +159,13 @@ class DbVariantRepository(VariantRepository):
         with self._session_factory()() as session:
             self._ensure_seed(session)
             scope = self._scope_filter(tab_type, group_idx, author_idx)
-            rows = session.execute(
-                select(VariantOrm).where(scope).order_by(VariantOrm.order_index, VariantOrm.id)
-            ).scalars().all()
+            rows = (
+                session.execute(
+                    select(VariantOrm).where(scope).order_by(VariantOrm.order_index, VariantOrm.id)
+                )
+                .scalars()
+                .all()
+            )
 
             if not (0 <= old_index < len(rows) and 0 <= new_index <= len(rows)):
                 return False
@@ -172,16 +178,22 @@ class DbVariantRepository(VariantRepository):
             session.commit()
             return True
 
-    def delete_variant(self, tab_type: str, group_idx: int, author_idx: int | None, index: int) -> bool:
+    def delete_variant(
+        self, tab_type: str, group_idx: int, author_idx: int | None, index: int
+    ) -> bool:
         if tab_type == "author" and (author_idx is None or author_idx == -1):
             return False
 
         with self._session_factory()() as session:
             self._ensure_seed(session)
             scope = self._scope_filter(tab_type, group_idx, author_idx)
-            rows = session.execute(
-                select(VariantOrm).where(scope).order_by(VariantOrm.order_index, VariantOrm.id)
-            ).scalars().all()
+            rows = (
+                session.execute(
+                    select(VariantOrm).where(scope).order_by(VariantOrm.order_index, VariantOrm.id)
+                )
+                .scalars()
+                .all()
+            )
 
             if index < 0 or index >= len(rows):
                 return False

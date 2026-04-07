@@ -49,7 +49,9 @@ class TaskService:
     def get_tasks_by_number(self, number: str, content_type: str) -> list[TaskDto]:
         return [
             self._to_dto(task)
-            for task in self._repository.get_tasks_by_number(number=number, content_type=content_type)
+            for task in self._repository.get_tasks_by_number(
+                number=number, content_type=content_type
+            )
         ]
 
     def build_task_page_view(self, query: TaskPageQuery) -> TaskPageDto:
@@ -80,8 +82,12 @@ class TaskService:
                 mode=selector.mode.value,
                 mode_version=selector.mode_version,
                 collection_id=f"{command.number}:{selector.mode.value}:{selector.mode_version}",
-                order_index=int(command.problem_number) if command.problem_number.isdigit() else None,
-                prompt_type="mixed" if command.text and command.image_filename else ("text" if command.text else "image"),
+                order_index=int(command.problem_number)
+                if command.problem_number.isdigit()
+                else None,
+                prompt_type="mixed"
+                if command.text and command.image_filename
+                else ("text" if command.text else "image"),
                 prompt_text=command.text,
                 answer_kind=answer_kind.value,
                 answer_payload=answer_payload,

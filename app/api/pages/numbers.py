@@ -29,10 +29,7 @@ NUMBER_SEQUENCE: tuple[str, ...] = (
 
 
 def build_numbers_cards() -> list[NumberCard]:
-    return [
-        {"number": number, "description": get_desc(number)}
-        for number in NUMBER_SEQUENCE
-    ]
+    return [{"number": number, "description": get_desc(number)} for number in NUMBER_SEQUENCE]
 
 
 @router.get("/numbers")
