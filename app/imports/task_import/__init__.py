@@ -5,9 +5,9 @@ from app.imports.task_import.preview import TaskImportPreviewBuilder
 from app.imports.task_import.validator import TaskImportValidator
 
 __all__ = [
-	"TaskImportApplier",
-	"TaskImportNormalizer",
-	"TaskImportParser",
-	"TaskImportPreviewBuilder",
-	"TaskImportValidator",
+    "TaskImportApplier",
+    "TaskImportNormalizer",
+    "TaskImportParser",
+    "TaskImportPreviewBuilder",
+    "TaskImportValidator",
 ]

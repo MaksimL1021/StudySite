@@ -29,7 +29,9 @@ async def api_list_users(request: Request, admin=Depends(require_admin)):
 async def api_create_user(body: CreateUserRequest, request: Request, admin=Depends(require_admin)):
     if body.role not in ("user", "admin"):
         raise HTTPException(status_code=400, detail="Role must be 'user' or 'admin'")
-    user = create_user(body.username, body.password, body.name, body.role, created_by=admin.username)
+    user = create_user(
+        body.username, body.password, body.name, body.role, created_by=admin.username
+    )
     if not user:
         raise HTTPException(status_code=409, detail="Пользователь уже существует")
     return {"username": user.username, "name": user.name, "role": user.role}

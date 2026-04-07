@@ -23,7 +23,11 @@ class DbUserRepository(UserRepository):
 
     def list_users(self) -> list[UserData]:
         with self._session_factory()() as session:
-            rows = session.execute(select(UserOrm).order_by(UserOrm.created_at, UserOrm.username)).scalars().all()
+            rows = (
+                session.execute(select(UserOrm).order_by(UserOrm.created_at, UserOrm.username))
+                .scalars()
+                .all()
+            )
             return [self._to_data(row) for row in rows]
 
     def get_user(self, username: str) -> UserData | None:

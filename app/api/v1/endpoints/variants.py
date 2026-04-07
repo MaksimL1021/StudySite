@@ -12,6 +12,7 @@ def _normalize_author_idx(author_idx: int | None) -> int | None:
         return None
     return author_idx
 
+
 class ReorderRequest(BaseModel):
     tab_type: str
     group_idx: int
@@ -19,11 +20,13 @@ class ReorderRequest(BaseModel):
     old_index: int
     new_index: int
 
+
 class DeleteRequest(BaseModel):
     tab_type: str
     group_idx: int
     author_idx: int | None = None
     index: int
+
 
 @router.post("/delete")
 async def remove_variant(
@@ -42,6 +45,7 @@ async def remove_variant(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @router.post("/reorder")
 async def reorder_variant(
     req: ReorderRequest,
@@ -50,7 +54,9 @@ async def reorder_variant(
 ):
     try:
         a_idx = _normalize_author_idx(req.author_idx)
-        success = variant_service.reorder_variant(req.tab_type, req.group_idx, a_idx, req.old_index, req.new_index)
+        success = variant_service.reorder_variant(
+            req.tab_type, req.group_idx, a_idx, req.old_index, req.new_index
+        )
         if not success:
             raise HTTPException(status_code=400, detail="Reorder failed")
         return {"status": "ok"}
@@ -58,6 +64,7 @@ async def reorder_variant(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.post("/")
 async def create_variant(

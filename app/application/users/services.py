@@ -44,7 +44,9 @@ class UserService:
         self._ensure_default_admin()
         return self._repository.get_user(username)
 
-    def create_user(self, username: str, password: str, name: str = "", role: str = "user", created_by: str = "") -> UserData | None:
+    def create_user(
+        self, username: str, password: str, name: str = "", role: str = "user", created_by: str = ""
+    ) -> UserData | None:
         self._ensure_default_admin()
         if self._repository.get_user(username):
             return None

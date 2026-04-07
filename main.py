@@ -6,7 +6,7 @@ main.py — Точка входа приложения.
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -22,6 +22,7 @@ async def lifespan(_: FastAPI):
     init_db()
     yield
 
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
@@ -33,8 +34,14 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
-async def favicon() -> RedirectResponse:
-    return RedirectResponse(url="/static/img/student.png")
+async def favicon():
+    return FileResponse("app/static/img/favicon-64.png", media_type="image/png")
+
+
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+@app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+async def apple_touch_icon():
+    return FileResponse("app/static/img/apple-touch-icon.png", media_type="image/png")
 
 # Page routes (HTML)
 app.include_router(pages_router)
@@ -44,4 +51,5 @@ app.include_router(api_v1_router, prefix=settings.API_V1_STR)
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

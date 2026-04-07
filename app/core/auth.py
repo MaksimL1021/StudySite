@@ -12,13 +12,14 @@ from app.infrastructure.db.repositories.users_repo import DbUserRepository
 from app.infrastructure.db.session import init_db, reset_db_engine_cache
 from app.repositories.users import UserData
 
+
 @dataclass
 class UserRecord:
     username: str
     password_hash: str
     name: str = ""
-    role: str = "user"       # "admin" or "user"
-    created_by: str = ""     # username администратора, создавшего этого пользователя
+    role: str = "user"  # "admin" or "user"
+    created_by: str = ""  # username администратора, создавшего этого пользователя
     created_at: str = field(default="")
 
 
@@ -53,16 +54,22 @@ def authenticate(username: str, password: str) -> UserRecord | None:
     user = _get_user_service().authenticate(username, password)
     return _to_record(user) if user else None
 
+
 def get_user(username: str) -> UserRecord | None:
     user = _get_user_service().get_user(username)
     return _to_record(user) if user else None
 
-def create_user(username: str, password: str, name: str = "", role: str = "user", created_by: str = "") -> UserRecord | None:
+
+def create_user(
+    username: str, password: str, name: str = "", role: str = "user", created_by: str = ""
+) -> UserRecord | None:
     user = _get_user_service().create_user(username, password, name, role, created_by=created_by)
     return _to_record(user) if user else None
 
+
 def delete_user(username: str, requester: str = "") -> bool:
     return _get_user_service().delete_user(username, requester=requester)
+
 
 def list_users() -> list[UserRecord]:
     return [_to_record(user) for user in _get_user_service().list_users()]

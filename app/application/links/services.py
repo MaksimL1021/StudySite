@@ -18,10 +18,16 @@ class LinkService:
         ]
 
     def create_link(self, title: str, url: str, link_type: str, category: str) -> bool:
-        return self._repository.create_link(title=title, url=url, link_type=link_type, category=category)
+        return self._repository.create_link(
+            title=title, url=url, link_type=link_type, category=category
+        )
 
     def delete_link(self, index: int) -> bool:
         return self._repository.delete_link(index)
 
-    def reorder_links(self, old_index: int, new_index: int, new_order: list[int] | None = None) -> bool:
-        return self._repository.reorder_links(old_index=old_index, new_index=new_index, new_order=new_order)
+    def reorder_links(
+        self, old_index: int, new_index: int, new_order: list[int] | None = None
+    ) -> bool:
+        return self._repository.reorder_links(
+            old_index=old_index, new_index=new_index, new_order=new_order
+        )

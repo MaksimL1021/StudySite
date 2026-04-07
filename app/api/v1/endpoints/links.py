@@ -7,13 +7,16 @@ from app.web.dependencies.services import get_link_service
 
 router = APIRouter()
 
+
 class ReorderRequest(BaseModel):
     old_index: int
     new_index: int
     new_order: Optional[List[int]] = None
 
+
 class DeleteRequest(BaseModel):
     index: int
+
 
 @router.post("/delete")
 async def remove_link(
@@ -26,6 +29,7 @@ async def remove_link(
         raise HTTPException(status_code=400, detail=f"Delete failed for index {req.index}")
     return {"status": "ok"}
 
+
 @router.post("/reorder")
 async def reorder_link(
     req: ReorderRequest,
@@ -36,6 +40,7 @@ async def reorder_link(
     if not success:
         raise HTTPException(status_code=400, detail="Reorder failed")
     return {"status": "ok"}
+
 
 @router.post("/")
 async def create_link(

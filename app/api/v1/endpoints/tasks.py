@@ -17,12 +17,14 @@ router = APIRouter()
 UPLOAD_DIR = Path("app/static/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
+
 def secure_filename(filename: str) -> str:
     filename = filename.replace("\\", "/").split("/")[-1]
-    filename = re.sub(r'[\x00-\x1f]', '', filename)
+    filename = re.sub(r"[\x00-\x1f]", "", filename)
     if not filename:
         filename = "unnamed"
     return filename
+
 
 @router.get("/")
 async def api_list_tasks(
@@ -31,6 +33,7 @@ async def api_list_tasks(
     task_service: TaskService = Depends(get_task_service),
 ):
     return [asdict(task) for task in task_service.list_tasks()]
+
 
 @router.post("/")
 async def api_create_task(
@@ -50,20 +53,32 @@ async def api_create_task(
     has_text = bool(text and text.strip())
     has_image = bool(image and image.filename and image.filename.strip())
     has_file = bool(attached_file and attached_file.filename and attached_file.filename.strip())
-    has_file_b = bool(attached_file_b and attached_file_b.filename and attached_file_b.filename.strip())
+    has_file_b = bool(
+        attached_file_b and attached_file_b.filename and attached_file_b.filename.strip()
+    )
 
     if has_text and has_image:
-        raise HTTPException(status_code=400, detail="Укажите либо текст задания, либо фотографию. Оба варианта одновременно прикреплять нельзя.")
+        raise HTTPException(
+            status_code=400,
+            detail="Укажите либо текст задания, либо фотографию. Оба варианта одновременно прикреплять нельзя.",
+        )
     if not has_text and not has_image:
-        raise HTTPException(status_code=400, detail="Необходимо указать текст задания или прикрепить фотографию.")
-        
+        raise HTTPException(
+            status_code=400, detail="Необходимо указать текст задания или прикрепить фотографию."
+        )
+
     if template_type in ["2", "3", "6", "7"]:
         if template_type == "7":
             if not has_file or not has_file_b:
-                raise HTTPException(status_code=400, detail="Для 27 задания (шаблон 7) обязательно прикрепление и Файла А, и Файла Б.")
+                raise HTTPException(
+                    status_code=400,
+                    detail="Для 27 задания (шаблон 7) обязательно прикрепление и Файла А, и Файла Б.",
+                )
         else:
             if not has_file:
-                raise HTTPException(status_code=400, detail="Для данного шаблона обязательно прикрепление файла.")
+                raise HTTPException(
+                    status_code=400, detail="Для данного шаблона обязательно прикрепление файла."
+                )
 
     image_filename = None
     if image and image.filename and image.filename.strip():
@@ -103,6 +118,7 @@ async def api_create_task(
     )
     return asdict(task)
 
+
 @router.delete("/{task_id}")
 async def api_delete_task(
     task_id: str,
@@ -117,8 +133,11 @@ async def api_delete_task(
 
 
 from pydantic import BaseModel
+
+
 class ReorderRequest(BaseModel):
     task_ids: list[str]
+
 
 @router.post("/reorder")
 async def api_reorder_tasks(
@@ -128,6 +147,7 @@ async def api_reorder_tasks(
 ):
     task_service.reorder_tasks(req.task_ids)
     return {"ok": True}
+
 
 @router.put("/{task_id}")
 async def api_update_task(

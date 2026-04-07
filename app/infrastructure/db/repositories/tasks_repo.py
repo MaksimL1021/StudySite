@@ -49,7 +49,13 @@ class DbTaskRepository(TaskRepository):
     def list_tasks(self) -> list[TaskData]:
         with self._session_factory()() as session:
             rows = session.execute(select(TaskOrm)).scalars().all()
-            rows.sort(key=lambda item: (_safe_int(item.number), _safe_int(item.problem_number), item.created_at))
+            rows.sort(
+                key=lambda item: (
+                    _safe_int(item.number),
+                    _safe_int(item.problem_number),
+                    item.created_at,
+                )
+            )
             return [self._to_data(row) for row in rows]
 
     def get_task(self, task_id: str) -> TaskData | None:
@@ -63,7 +69,9 @@ class DbTaskRepository(TaskRepository):
         with self._session_factory()() as session:
             rows = (
                 session.execute(
-                    select(TaskOrm).where(TaskOrm.number == number, TaskOrm.content_type == content_type)
+                    select(TaskOrm).where(
+                        TaskOrm.number == number, TaskOrm.content_type == content_type
+                    )
                 )
                 .scalars()
                 .all()

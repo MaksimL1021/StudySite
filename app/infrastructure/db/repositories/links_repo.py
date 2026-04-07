@@ -12,7 +12,11 @@ class DbLinkRepository(LinkRepository):
 
     def list_links(self) -> list[LinkData]:
         with self._session_factory()() as session:
-            rows = session.execute(select(LinkOrm).order_by(LinkOrm.order_index, LinkOrm.id)).scalars().all()
+            rows = (
+                session.execute(select(LinkOrm).order_by(LinkOrm.order_index, LinkOrm.id))
+                .scalars()
+                .all()
+            )
             return [
                 LinkData(
                     title=item.title,
@@ -25,7 +29,11 @@ class DbLinkRepository(LinkRepository):
 
     def create_link(self, title: str, url: str, link_type: str, category: str) -> bool:
         with self._session_factory()() as session:
-            total = session.execute(select(LinkOrm).order_by(LinkOrm.order_index, LinkOrm.id)).scalars().all()
+            total = (
+                session.execute(select(LinkOrm).order_by(LinkOrm.order_index, LinkOrm.id))
+                .scalars()
+                .all()
+            )
             row = LinkOrm(
                 title=title,
                 url=url,
@@ -39,7 +47,11 @@ class DbLinkRepository(LinkRepository):
 
     def delete_link(self, index: int) -> bool:
         with self._session_factory()() as session:
-            rows = session.execute(select(LinkOrm).order_by(LinkOrm.order_index, LinkOrm.id)).scalars().all()
+            rows = (
+                session.execute(select(LinkOrm).order_by(LinkOrm.order_index, LinkOrm.id))
+                .scalars()
+                .all()
+            )
             if index < 0 or index >= len(rows):
                 return False
 
@@ -50,9 +62,15 @@ class DbLinkRepository(LinkRepository):
             session.commit()
             return True
 
-    def reorder_links(self, old_index: int, new_index: int, new_order: list[int] | None = None) -> bool:
+    def reorder_links(
+        self, old_index: int, new_index: int, new_order: list[int] | None = None
+    ) -> bool:
         with self._session_factory()() as session:
-            rows = session.execute(select(LinkOrm).order_by(LinkOrm.order_index, LinkOrm.id)).scalars().all()
+            rows = (
+                session.execute(select(LinkOrm).order_by(LinkOrm.order_index, LinkOrm.id))
+                .scalars()
+                .all()
+            )
             if not rows:
                 return True
 

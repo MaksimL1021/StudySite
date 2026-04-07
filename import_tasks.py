@@ -13,7 +13,9 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Task import pipeline: parse -> normalize -> validate -> preview -> apply"
     )
-    parser.add_argument("folder", help="Path to folder <number>_<content_type> with xlsx/csv source")
+    parser.add_argument(
+        "folder", help="Path to folder <number>_<content_type> with xlsx/csv source"
+    )
     parser.add_argument(
         "--apply",
         action="store_true",
