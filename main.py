@@ -43,7 +43,6 @@ async def favicon():
 async def apple_touch_icon():
     return FileResponse("app/static/img/apple-touch-icon.png", media_type="image/png")
 
-
 # Page routes (HTML)
 app.include_router(pages_router)
 
