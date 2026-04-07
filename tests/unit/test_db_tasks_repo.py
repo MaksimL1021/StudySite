@@ -50,7 +50,9 @@ def test_db_repo_crud_and_reorder(tmp_path: Path) -> None:
         assert t2.id
         assert len(repo.get_tasks_by_number("1", "dz")) == 2
 
-        updated = repo.update_task(t1.id, {"answer": "157", "answer_payload": {"kind": "single", "value": "157"}})
+        updated = repo.update_task(
+            t1.id, {"answer": "157", "answer_payload": {"kind": "single", "value": "157"}}
+        )
         assert updated is not None
         assert updated.answer == "157"
 
