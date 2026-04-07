@@ -181,7 +181,9 @@
 {% block header %}
 <header class="header">
     <div class="container header__inner" style="display: flex; justify-content: flex-start; align-items: center; justify-content: flex-start; position: relative;">
-        <a href="/" class="header__logo" style="flex: 1;">Главная</a>
+        <div class="header__logo-wrap" style="flex: 1;">
+            <a href="/" class="header__logo">Главная</a>
+        </div>
         
         <div class="task-nav" style="flex: 2; justify-content: center;">
             <a href="#" class="task-nav-arrow" id="nav_prev" onclick="navToPrev(event)">
