@@ -16,6 +16,17 @@
 
     {% block extra_css %}{% endblock %}
     <style>
+        /* Early guard against FOUC: keep global modals hidden before later styles load. */
+        .modal-overlay {
+            opacity: 0 !important;
+            visibility: hidden !important;
+        }
+        .modal-overlay.active {
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+    </style>
+    <style>
         .admin-edit-only {
             display: none !important;
         }
