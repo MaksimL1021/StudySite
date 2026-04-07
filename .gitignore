@@ -38,3 +38,5 @@ data/*
 !data/users.json
 !data/links.json
 !data/variants.json
+.coverage
+.pytest_cache/
