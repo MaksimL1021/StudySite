@@ -111,7 +111,9 @@ class TaskImportNormalizer:
         raw_text = str(raw_answer or "")
         first_block = raw_text.split(";", 1)[0]
         normalized = first_block.replace("\r\n", "\n").replace("\r", "\n")
-        first_non_empty_line = next((line.strip() for line in normalized.split("\n") if line.strip()), "")
+        first_non_empty_line = next(
+            (line.strip() for line in normalized.split("\n") if line.strip()), ""
+        )
         if not first_non_empty_line:
             return None
 
