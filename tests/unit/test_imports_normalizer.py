@@ -9,7 +9,7 @@ def normalizer():
     return TaskImportNormalizer()
 
 
-def _dummy_row(content_type="kr", number="1"):
+def _dummy_row(content_type="kr", number="1", raw_answer="42"):
     return RawImportRow(
         source_folder=Path("/tmp/folder"),
         source_file=Path("/tmp/file"),
@@ -21,7 +21,7 @@ def _dummy_row(content_type="kr", number="1"):
         image_name="",
         file_a_name="",
         file_b_name="",
-        raw_answer="42",
+        raw_answer=raw_answer,
     )
 
 
@@ -37,6 +37,21 @@ def test_resolve_template_dz(normalizer):
 
     row = _dummy_row(content_type="dz", number="999")
     assert normalizer._resolve_template(row) == "1"
+
+
+def test_resolve_template_dz_25_from_cells_before_semicolon(normalizer):
+    row = _dummy_row(content_type="dz", number="25", raw_answer="10 20 30; 40 50 60")
+    assert normalizer._resolve_template(row) == "5.3"
+
+
+def test_resolve_template_dz_25_from_first_line_without_semicolon(normalizer):
+    row = _dummy_row(content_type="dz", number="25", raw_answer="10 20 30")
+    assert normalizer._resolve_template(row) == "5.3"
+
+
+def test_resolve_template_dz_25_fallback_when_answer_empty(normalizer):
+    row = _dummy_row(content_type="dz", number="25", raw_answer="")
+    assert normalizer._resolve_template(row) == "5.1"
 
 
 def test_resolve_template_kr(normalizer):

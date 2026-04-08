@@ -416,6 +416,38 @@
             
             let correctCount = 0;
             let rowsHTML = '';
+
+            function formatMatrixAnswerForResults(card) {
+                const matrixWrapper = card.querySelector('.task-matrix-wrapper');
+                if (!matrixWrapper) {
+                    return null;
+                }
+
+                const matrixRows = Array.from(matrixWrapper.querySelectorAll('.task-matrix-row'));
+                const nonEmptyRows = matrixRows
+                    .map((row) => {
+                        const values = Array.from(row.querySelectorAll('input[type="text"], input[type="number"]'))
+                            .map((inp) => inp.value.trim())
+                            .filter((value) => value !== '');
+                        return values;
+                    })
+                    .filter((values) => values.length > 0);
+
+                if (nonEmptyRows.length === 0) {
+                    return '<span style="color:#aaa; font-weight:500;">—</span>';
+                }
+
+                const rows = nonEmptyRows
+                    .map((values) => {
+                        const rowValuesHtml = values
+                            .map((value) => `<span style="font-weight:600; color: var(--color-graphite); font-size:15px;">${value}</span>`)
+                            .join('<span style="display:inline-block; width:10px;"></span>');
+                        return `<div style="display:flex; align-items:center; justify-content:center; margin-bottom: 6px;">${rowValuesHtml}</div>`;
+                    })
+                    .join('');
+
+                return `<div style="display:flex; flex-direction:column; justify-content:center; align-items:center;">${rows}</div>`;
+            }
             
             cards.forEach((card, idx) => {
                 // Сбор пользовательского ответа
@@ -641,7 +673,10 @@
                             innerAnsRaw.push(`<span style="font-weight:600; color: var(--color-graphite); font-size:15px;">${inp.value.trim()}</span>`);
                         }
                     });
-                    let singleDisplayAns = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
+                    let singleDisplayAns = formatMatrixAnswerForResults(card);
+                    if (!singleDisplayAns) {
+                        singleDisplayAns = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
+                    }
                     
                     let stHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Нет ответа</span>';
                     let statusDiv = card.querySelector('.task-status');
