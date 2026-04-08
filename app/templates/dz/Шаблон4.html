@@ -381,9 +381,13 @@
 </div>
 
 <script>
+function normalizeAnswerToken(value) {
+    return String(value ?? '').replace(/\s+/g, ' ').trim();
+}
+
 function checkTestAnswer(taskId, subtaskId) {
-    const val1 = document.getElementById('answer_' + subtaskId + '_part1_' + taskId).value.trim();
-    const val2 = document.getElementById('answer_' + subtaskId + '_part2_' + taskId).value.trim();
+    const val1 = normalizeAnswerToken(document.getElementById('answer_' + subtaskId + '_part1_' + taskId).value);
+    const val2 = normalizeAnswerToken(document.getElementById('answer_' + subtaskId + '_part2_' + taskId).value);
     const statusDiv = document.getElementById('task_status_msg_' + taskId + '_' + subtaskId);
     
     // Если обе ячейки пустые (или хотя бы одна пустая — по желанию, но в ТЗ "пустые")
@@ -407,8 +411,8 @@ function checkTestAnswer(taskId, subtaskId) {
                 const parsed = JSON.parse(rawAns);
                 const idx = parseInt(subtaskId) - 19;
                 if (Array.isArray(parsed) && Array.isArray(parsed[idx])) {
-                    const c1 = String(parsed[idx][0] ?? '');
-                    const c2 = String(parsed[idx][1] ?? '');
+                    const c1 = normalizeAnswerToken(parsed[idx][0] ?? '');
+                    const c2 = normalizeAnswerToken(parsed[idx][1] ?? '');
                     isCorrect = (val1 === c1 && val2 === c2);
                 }
             } catch(e) {

@@ -116,6 +116,12 @@ def parse_legacy_answer(template_type: str, raw_answer: str) -> AnswerPayload:
             values = [str(parsed[i]) if i < len(parsed) else "" for i in range(2)]
             return PairAnswerPayload(values=values)
         if lines:
+            # Legacy spreadsheets for pair templates may store both values in one line:
+            # "v1 v2". Split this case into two cells.
+            if len(lines) == 1:
+                parts = lines[0].split()
+                if len(parts) == 2:
+                    return PairAnswerPayload(values=[parts[0], parts[1]])
             values = [lines[i] if i < len(lines) else "" for i in range(2)]
             return PairAnswerPayload(values=values)
         return PairAnswerPayload(values=["", ""])
@@ -128,6 +134,21 @@ def parse_legacy_answer(template_type: str, raw_answer: str) -> AnswerPayload:
                     pair_values.append([str(parsed_pair[0]), str(parsed_pair[1])])
             if pair_values:
                 return PairsAnswerPayload(values=pair_values)
+
+        # Semicolon/newline indicates a new row (19/20/21), and spaces inside a row
+        # indicate adjacent cells in that row, e.g. "22; 18 21; 17" ->
+        # [["22", ""], ["18", "21"], ["17", ""]].
+        if lines and len(lines) <= 3:
+            rows: list[list[str]] = []
+            for row in range(3):
+                parts = lines[row].split() if row < len(lines) else []
+                left = parts[0] if len(parts) > 0 else ""
+                right = parts[1] if len(parts) > 1 else ""
+                rows.append([left, right])
+            return PairsAnswerPayload(values=rows)
+
+        # Backward-compatible fallback for legacy six-line format where each cell
+        # was stored on a separate line.
         rows: list[list[str]] = []
         for row in range(3):
             left = lines[row * 2] if row * 2 < len(lines) else ""
@@ -163,6 +184,18 @@ def parse_legacy_answer(template_type: str, raw_answer: str) -> AnswerPayload:
                 block_a=[str(a[0]) if len(a) > 0 else "", str(a[1]) if len(a) > 1 else ""],
                 block_b=[str(b[0]) if len(b) > 0 else "", str(b[1]) if len(b) > 1 else ""],
             )
+
+        # Legacy spreadsheet format for template 7 often stores two pairs as:
+        # "a1 a2; b1 b2". In this case each line represents a block (A/B).
+        if len(lines) == 2:
+            a_parts = lines[0].split()
+            b_parts = lines[1].split()
+            if len(a_parts) == 2 and len(b_parts) == 2:
+                return BlocksABAnswerPayload(
+                    block_a=[a_parts[0], a_parts[1]],
+                    block_b=[b_parts[0], b_parts[1]],
+                )
+
         a1 = lines[0] if len(lines) > 0 else ""
         a2 = lines[1] if len(lines) > 1 else ""
         b1 = lines[2] if len(lines) > 2 else ""

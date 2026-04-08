@@ -1,4 +1,6 @@
 from pathlib import Path
+import re
+import unicodedata
 
 from app.application.imports.dto import NormalizedImportRow, RawImportRow
 from app.domain.tasks.answer_schema import normalize_legacy_answer
@@ -101,7 +103,17 @@ class TaskImportNormalizer:
         return "1"
 
     @staticmethod
-    def _find_file(folder: Path, filename: str) -> Path | None:
+    def _normalize_filename_key(value: str) -> str:
+        # Match common legacy variants: unicode spaces/dashes, | vs _, and Latin/Cyrillic A/B.
+        text = unicodedata.normalize("NFKC", value or "").strip().lower()
+        text = text.replace("|", " ").replace("_", " ")
+        text = text.replace("а", "a").replace("в", "b")
+        text = re.sub(r"[^\w.\-\s]", " ", text)
+        text = re.sub(r"\s+", " ", text).strip()
+        return text
+
+    @classmethod
+    def _find_file(cls, folder: Path, filename: str) -> Path | None:
         if not filename:
             return None
 
@@ -109,7 +121,13 @@ class TaskImportNormalizer:
         if direct.exists() and direct.is_file():
             return direct
 
+        target_key = cls._normalize_filename_key(filename)
+
         for file in folder.rglob("*"):
-            if file.is_file() and file.name == filename:
+            if not file.is_file():
+                continue
+            if file.name == filename:
+                return file
+            if cls._normalize_filename_key(file.name) == target_key:
                 return file
         return None
