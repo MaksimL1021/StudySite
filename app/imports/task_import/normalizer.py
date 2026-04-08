@@ -97,10 +97,29 @@ class TaskImportNormalizer:
 
         mode = raw.content_type.lower()
         if mode.startswith("dz"):
+            if raw.number == "25":
+                inferred_template = self._infer_dz25_matrix_template(raw.raw_answer)
+                if inferred_template:
+                    return inferred_template
             return self.MAP_DZ.get(raw.number, "1")
         if mode.startswith("kr"):
             return self.MAP_KR.get(raw.number, "1")
         return "1"
+
+    @staticmethod
+    def _infer_dz25_matrix_template(raw_answer: str) -> str | None:
+        raw_text = str(raw_answer or "")
+        first_block = raw_text.split(";", 1)[0]
+        normalized = first_block.replace("\r\n", "\n").replace("\r", "\n")
+        first_non_empty_line = next((line.strip() for line in normalized.split("\n") if line.strip()), "")
+        if not first_non_empty_line:
+            return None
+
+        cells = [cell for cell in first_non_empty_line.split() if cell]
+        if not cells:
+            return None
+
+        return f"5.{len(cells)}"
 
     @staticmethod
     def _normalize_filename_key(value: str) -> str:
