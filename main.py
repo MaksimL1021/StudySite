@@ -35,13 +35,13 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 @app.get("/favicon.ico", include_in_schema=False)
 async def favicon():
-    return FileResponse("app/static/img/favicon-64.png", media_type="image/png")
+    return FileResponse("app/static/img/favicon-study.png", media_type="image/png")
 
 
 @app.get("/apple-touch-icon.png", include_in_schema=False)
 @app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
 async def apple_touch_icon():
-    return FileResponse("app/static/img/apple-touch-icon.png", media_type="image/png")
+    return FileResponse("app/static/img/apple-touch-icon-study.png", media_type="image/png")
 
 
 # Page routes (HTML)
