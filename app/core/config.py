@@ -13,7 +13,7 @@ _DEFAULT_DB_PATH = (_BASE_DIR / "data" / "studysite.db").as_posix()
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "Study App"
+    PROJECT_NAME: str = "StudySite"
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = "change-me-in-production-please"
     DEBUG: bool = True
