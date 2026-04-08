@@ -139,22 +139,22 @@ def parse_legacy_answer(template_type: str, raw_answer: str) -> AnswerPayload:
         # indicate adjacent cells in that row, e.g. "22; 18 21; 17" ->
         # [["22", ""], ["18", "21"], ["17", ""]].
         if lines and len(lines) <= 3:
-            rows: list[list[str]] = []
+            row_pairs: list[list[str]] = []
             for row in range(3):
                 parts = lines[row].split() if row < len(lines) else []
                 left = parts[0] if len(parts) > 0 else ""
                 right = parts[1] if len(parts) > 1 else ""
-                rows.append([left, right])
-            return PairsAnswerPayload(values=rows)
+                row_pairs.append([left, right])
+            return PairsAnswerPayload(values=row_pairs)
 
         # Backward-compatible fallback for legacy six-line format where each cell
         # was stored on a separate line.
-        rows: list[list[str]] = []
+        fallback_rows: list[list[str]] = []
         for row in range(3):
             left = lines[row * 2] if row * 2 < len(lines) else ""
             right = lines[row * 2 + 1] if row * 2 + 1 < len(lines) else ""
-            rows.append([left, right])
-        return PairsAnswerPayload(values=rows)
+            fallback_rows.append([left, right])
+        return PairsAnswerPayload(values=fallback_rows)
 
     if kind == AnswerKind.MATRIX:
         if isinstance(parsed, list):
