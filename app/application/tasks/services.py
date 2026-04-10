@@ -54,6 +54,12 @@ class TaskService:
             )
         ]
 
+    def get_task(self, task_id: str) -> TaskDto | None:
+        task = self._repository.get_task(task_id)
+        if not task:
+            return None
+        return self._to_dto(task)
+
     def build_task_page_view(self, query: TaskPageQuery) -> TaskPageDto:
         tasks = self.get_tasks_by_number(number=query.number, content_type=query.content_type)
         return TaskPageDto(number=query.number, content_type=query.content_type, tasks=tasks)
@@ -97,16 +103,31 @@ class TaskService:
         return self._to_dto(created)
 
     def update_task(self, task_id: str, command: UpdateTaskCommand) -> TaskDto | None:
+        current = self._repository.get_task(task_id)
+        if not current:
+            return None
+
         patch: dict = {}
         if command.text is not None:
             patch["text"] = command.text
             patch["prompt_text"] = command.text
 
-        if command.answer is not None:
-            current = self._repository.get_task(task_id)
-            if not current:
-                return None
+        if command.image_filename is not None:
+            patch["image_filename"] = command.image_filename
 
+        if command.file_filename is not None:
+            patch["file_filename"] = command.file_filename
+
+        if command.file_b_filename is not None:
+            patch["file_b_filename"] = command.file_b_filename
+
+        if command.prompt_type is not None:
+            patch["prompt_type"] = command.prompt_type
+
+        if command.prompt_text is not None:
+            patch["prompt_text"] = command.prompt_text
+
+        if command.answer is not None:
             answer_kind, answer_payload, legacy_answer = normalize_legacy_answer(
                 template_type=current.template_type,
                 raw_answer=command.answer,

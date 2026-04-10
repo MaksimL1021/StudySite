@@ -30,22 +30,53 @@ body.edit-mode-active .admin-drag-handle {
     position: absolute;
     top: 50%;
     transform: translateY(-50%) scale(0.6);
-    right: 24px;
-    width: 38px;
-    height: 38px;
+    right: 16px;
+    width: 32px;
+    height: 32px;
     background: #fde8e8;
     color: #c0392b;
     border: none;
-    border-radius: var(--radius-pill, 12px);
+    border-radius: 8px;
     cursor: pointer;
     align-items: center;
     justify-content: center;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.2s;
     z-index: 10;
     flex-shrink: 0;
     opacity: 0;
     pointer-events: none;
     display: flex;
+}
+.task-card .inline-edit-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%) scale(0.6);
+    right: 56px;
+    width: 32px;
+    height: 32px;
+    background: #e9f3ff;
+    color: #2f6cb2;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    z-index: 10;
+    flex-shrink: 0;
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+}
+body.edit-mode-active .task-card .inline-edit-btn {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%);
+}
+.task-card .inline-edit-btn:hover {
+    background: #2f6cb2;
+    color: white;
+    transform: translateY(-50%) scale(1.05);
 }
 body.edit-mode-active .task-card .inline-delete-btn {
     opacity: 1;
@@ -61,7 +92,7 @@ body.edit-mode-active .task-card .inline-delete-btn {
 /* Make sure task cards have relative positioning for absolute delete button */
 .task-card__section-header {
     position: relative;
-    padding-right: 60px !important; /* To make room for delete btn */
+    padding-right: 96px !important; /* To make room for edit/delete btns */
 }
 .task-card {
     position: relative;
@@ -157,7 +188,7 @@ body.edit-mode-active .task-card.add-task-card {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg>
         </button>
         
-        <h3 style="margin: 0 0 20px; font-weight: 800; font-size: 1.5rem;">Добавление новой задачи</h3>
+        <h3 id="inline-modal-title" style="margin: 0 0 20px; font-weight: 800; font-size: 1.5rem;">Добавление новой задачи</h3>
         
         <form id="inline-create-task-form" enctype="multipart/form-data">
             <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
@@ -213,6 +244,7 @@ body.edit-mode-active .task-card.add-task-card {
                         </button>
                         <input type="file" id="inline-task-image" name="image" accept="image/*" style="width:100%;">
                     </div>
+                    <div id="inline-existing-image" style="display:none; margin-top:8px; font-size:0.85rem; color:#5f6f67;"></div>
                 </div>
                 <div class="modern-form-group-f" id="file_a_group" style="flex:1;">
                     <label id="label_file_a" style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл А</label>
@@ -222,6 +254,7 @@ body.edit-mode-active .task-card.add-task-card {
                         </button>
                         <input type="file" id="inline-task-attached_file" name="attached_file" style="width:100%;">
                     </div>
+                    <div id="inline-existing-file-a" style="display:none; margin-top:8px; font-size:0.85rem; color:#5f6f67;"></div>
                 </div>
                 <div class="modern-form-group-f" id="file_b_group" style="flex:1; display:none;">
                     <label id="label_file_b" style="font-weight:600;font-size:0.9rem;margin-bottom:6px;display:block;">Файл Б</label>
@@ -231,6 +264,7 @@ body.edit-mode-active .task-card.add-task-card {
                         </button>
                         <input type="file" id="inline-task-attached_file_b" name="attached_file_b" style="width:100%;">
                     </div>
+                    <div id="inline-existing-file-b" style="display:none; margin-top:8px; font-size:0.85rem; color:#5f6f67;"></div>
                 </div>
             </div>
             
@@ -240,7 +274,7 @@ body.edit-mode-active .task-card.add-task-card {
                 <input type="hidden" name="answer" id="inline-task-answer" />
             </div>
             
-            <button type="submit" style="background: var(--color-green); color: white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer;">
+            <button id="inline-modal-submit-btn" type="submit" style="background: var(--color-green); color: white; border: none; padding: 14px 20px; border-radius: 10px; font-size: 1rem; font-weight: 700; width: 100%; cursor: pointer;">
                 Сохранить задание
             </button>
         </form>
@@ -248,17 +282,38 @@ body.edit-mode-active .task-card.add-task-card {
 </div>
 
 <script>
+let taskSortable = null;
+let inlineFormMode = 'create';
+let inlineEditingTask = null;
+let inlineTasksCache = null;
+
+function escapeHtml(value) {
+    return String(value || '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+}
 
 function toggleConditionType(val) {
     const textGroup = document.getElementById('inline-text-group');
     const textInput = document.getElementById('inline-task-text');
     const imageGroup = document.getElementById('inline-image-group');
     const imageInput = document.getElementById('inline-task-image');
-    
+
+    if (!textGroup || !textInput || !imageGroup || !imageInput) {
+        return;
+    }
+
+    const hasExistingImage = Boolean(
+        inlineFormMode === 'edit' && inlineEditingTask && inlineEditingTask.image_filename
+    );
+
     if (val === 'text') {
         textGroup.style.display = 'block';
         textInput.required = true;
-        
+
         imageGroup.style.display = 'none';
         imageInput.required = false;
         imageInput.value = '';
@@ -267,13 +322,42 @@ function toggleConditionType(val) {
         textGroup.style.display = 'none';
         textInput.required = false;
         textInput.value = '';
-        
+
         imageGroup.style.display = 'block';
-        imageInput.required = true;
+        imageInput.required = !hasExistingImage;
     }
 }
 
-let taskSortable = null;
+function setExistingAssetInfo(elementId, label, filename) {
+    const element = document.getElementById(elementId);
+    if (!element) {
+        return;
+    }
+
+    if (!filename) {
+        element.style.display = 'none';
+        element.innerHTML = '';
+        return;
+    }
+
+    const safeName = escapeHtml(filename);
+    const encodedName = encodeURIComponent(filename);
+    element.style.display = 'block';
+    element.innerHTML = `${label}: <a href="/static/uploads/${encodedName}" target="_blank" rel="noopener">${safeName}</a>`;
+}
+
+async function getTaskById(taskId) {
+    if (!inlineTasksCache) {
+        const response = await fetch('/api/v1/tasks/');
+        if (!response.ok) {
+            throw new Error('Не удалось загрузить данные задач');
+        }
+        const tasks = await response.json();
+        inlineTasksCache = new Map(tasks.map((task) => [String(task.id), task]));
+    }
+
+    return inlineTasksCache.get(String(taskId)) || null;
+}
 
 function enableDragAndDrop() {
     const taskList = document.querySelector('.task-list');
@@ -336,23 +420,26 @@ function updateFileRequirements(templateValue) {
     const fileAInput = fileAGroup ? fileAGroup.querySelector('input') : null;
     const fileBInput = fileBGroup ? fileBGroup.querySelector('input') : null;
 
-    // Для 27 номера (шаблон 7) — два файла, оба обязательны
+    const hasExistingFileA = Boolean(inlineFormMode === 'edit' && inlineEditingTask && inlineEditingTask.file_filename);
+    const hasExistingFileB = Boolean(inlineFormMode === 'edit' && inlineEditingTask && inlineEditingTask.file_b_filename);
+
+    // Для 27 номера (шаблон 7) — два файла
     if (currNum === '27') {
         fileAGroup.style.display = 'block';
         fileAGroup.querySelector('label').innerText = 'Файл А';
         if (fileAInput) {
-            fileAInput.required = true;
+            fileAInput.required = inlineFormMode !== 'edit' || !hasExistingFileA;
         }
         fileBGroup.style.display = 'block';
         fileBGroup.querySelector('label').innerText = 'Файл Б';
         if (fileBInput) {
-            fileBInput.required = true;
+            fileBInput.required = inlineFormMode !== 'edit' || !hasExistingFileB;
         }
     } else if (isFileRequired) {
         fileAGroup.style.display = 'block';
         fileAGroup.querySelector('label').innerText = 'Файл';
         if (fileAInput) {
-            fileAInput.required = true;
+            fileAInput.required = inlineFormMode !== 'edit' || !hasExistingFileA;
         }
         fileBGroup.style.display = 'none';
         if (fileBInput) {
@@ -380,7 +467,7 @@ function updateFileRequirements(templateValue) {
     }
 }
 
-function autoSelectTemplates(cType, currNum) {
+function autoSelectTemplates(cType, currNum, selectedTemplate = null, lockSelection = false, initialAnswer = null) {
     const templateSelect = document.getElementById('inline-task-template-type')
     templateSelect.innerHTML = '';
 
@@ -418,6 +505,10 @@ function autoSelectTemplates(cType, currNum) {
     if (allowed.length === 0) {
         allowed = templateOptions.map(o => o.value);
     }
+
+    if (selectedTemplate && !allowed.includes(selectedTemplate)) {
+        allowed.push(selectedTemplate);
+    }
     
     allowed.forEach(val => {
         const optData = templateOptions.find(o => o.value === val);
@@ -429,17 +520,26 @@ function autoSelectTemplates(cType, currNum) {
         }
     });
 
-    if (allowed.length === 1) {
-        templateSelect.style.pointerEvents = "none";
+    if (lockSelection) {
+        templateSelect.disabled = true;
         templateSelect.style.background = "#f1f4f2"; 
+    } else if (allowed.length === 1) {
+        templateSelect.disabled = false;
+        templateSelect.style.pointerEvents = "none";
+        templateSelect.style.background = "#f1f4f2";
     } else {
+        templateSelect.disabled = false;
         templateSelect.style.pointerEvents = "auto";
         templateSelect.style.background = "#fff";
     }
 
+    if (selectedTemplate) {
+        templateSelect.value = selectedTemplate;
+    }
+
     // Call dynamic answer rendering initially
     if (templateSelect.options.length > 0) {
-        renderDynamicAnswerUI(templateSelect.value, 'inline-dynamic-answer-ui', 'inline-task-answer');
+        renderDynamicAnswerUI(templateSelect.value, 'inline-dynamic-answer-ui', 'inline-task-answer', initialAnswer);
     }
 
     // Bind change listener for dynamic updates
@@ -449,17 +549,124 @@ function autoSelectTemplates(cType, currNum) {
     };
 }
 
+function normalizeAnswerLines(raw) {
+    if (raw === null || raw === undefined) {
+        return [];
+    }
+    return String(raw)
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/;/g, '\n')
+        .split('\n')
+        .map((part) => part.trim())
+        .filter((part) => part.length > 0);
+}
+
+function normalizeInitialAnswerData(templateVal, initialData) {
+    if (Array.isArray(initialData)) {
+        return initialData;
+    }
+
+    if (initialData && typeof initialData === 'object') {
+        const kind = initialData.kind;
+        if (kind === 'single') {
+            return String(initialData.value || '');
+        }
+        if (kind === 'pair') {
+            return Array.isArray(initialData.values) ? initialData.values : ['', ''];
+        }
+        if (kind === 'pairs') {
+            return Array.isArray(initialData.values) ? initialData.values : [];
+        }
+        if (kind === 'matrix') {
+            return Array.isArray(initialData.values) ? initialData.values : [];
+        }
+        if (kind === 'blocks_ab') {
+            const blockA = Array.isArray(initialData.block_a) ? initialData.block_a : ['', ''];
+            const blockB = Array.isArray(initialData.block_b) ? initialData.block_b : ['', ''];
+            return [blockA, blockB];
+        }
+
+        if (Array.isArray(initialData.values)) {
+            return initialData.values;
+        }
+    }
+
+    const raw = initialData == null ? '' : String(initialData);
+    const trimmed = raw.trim();
+    if (!trimmed) {
+        return templateVal === '1' || templateVal === '2' ? '' : [];
+    }
+
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+        try {
+            const parsed = JSON.parse(trimmed);
+            return normalizeInitialAnswerData(templateVal, parsed);
+        } catch (e) {
+            // Fallback to legacy text parser below.
+        }
+    }
+
+    const lines = normalizeAnswerLines(trimmed);
+
+    if (templateVal === '1' || templateVal === '2') {
+        return lines.length ? lines.join('\n') : trimmed;
+    }
+
+    if (templateVal === '3' || templateVal === '6') {
+        if (lines.length === 1) {
+            const parts = lines[0].split(/\s+/);
+            if (parts.length === 2) {
+                return [parts[0], parts[1]];
+            }
+        }
+        return [lines[0] || '', lines[1] || ''];
+    }
+
+    if (templateVal === '4') {
+        if (lines.length && lines.length <= 3) {
+            return [0, 1, 2].map((rowIdx) => {
+                const parts = rowIdx < lines.length ? lines[rowIdx].split(/\s+/) : [];
+                return [parts[0] || '', parts[1] || ''];
+            });
+        }
+        return [0, 1, 2].map((rowIdx) => [
+            lines[rowIdx * 2] || '',
+            lines[rowIdx * 2 + 1] || '',
+        ]);
+    }
+
+    if (templateVal.startsWith('5.')) {
+        const cols = parseInt(templateVal.split('.')[1] || '1', 10);
+        return Array.from({ length: 10 }, (_, rowIdx) => {
+            const parts = rowIdx < lines.length ? lines[rowIdx].split(/\s+/) : [];
+            return Array.from({ length: cols }, (_, colIdx) => parts[colIdx] || '');
+        });
+    }
+
+    if (templateVal === '7') {
+        if (lines.length === 2) {
+            const a = lines[0].split(/\s+/);
+            const b = lines[1].split(/\s+/);
+            if (a.length === 2 && b.length === 2) {
+                return [[a[0], a[1]], [b[0], b[1]]];
+            }
+        }
+        return [
+            [lines[0] || '', lines[1] || ''],
+            [lines[2] || '', lines[3] || ''],
+        ];
+    }
+
+    return trimmed;
+}
+
 function renderDynamicAnswerUI(templateVal, uiContainerId, hiddenInputId, initialData = null) {
     const container = document.getElementById(uiContainerId);
     const hiddenInput = document.getElementById(hiddenInputId);
     if (!container || !hiddenInput) return;
-    
-    let parsed = initialData || "";
-    try { 
-        if (typeof initialData === 'string' && initialData.trim().startsWith('[')) {
-            parsed = JSON.parse(initialData); 
-        }
-    } catch(e) {}
+
+    const parsed = normalizeInitialAnswerData(templateVal, initialData);
     
     const updateHidden = () => {
         let res = "";
@@ -599,8 +806,61 @@ function renderDynamicAnswerUI(templateVal, uiContainerId, hiddenInputId, initia
 
 document.addEventListener('DOMContentLoaded', () => {
     const taskList = document.querySelector('.task-list');
+    const form = document.getElementById('inline-create-task-form');
+    const modal = document.getElementById('inlineAdminModal');
+    const modalTitle = document.getElementById('inline-modal-title');
+    const submitBtn = document.getElementById('inline-modal-submit-btn');
+    const positionSelect = document.getElementById('inline-task-problem-number');
+    const textInput = document.getElementById('inline-task-text');
     
-    if (!taskList) { console.log("Missing DOM elements taskList for inline editing"); return; }
+    if (!taskList || !form || !modal || !modalTitle || !submitBtn || !positionSelect || !textInput) {
+        console.log("Missing DOM elements for inline editing");
+        return;
+    }
+
+    const clearFileBtns = document.querySelectorAll('.clear-file-btn');
+    if (clearFileBtns.length > 0) {
+        const updateBtnVisibility = (inputElement) => {
+            const btn = document.querySelector(`.clear-file-btn[data-target="${inputElement.id}"]`);
+            if (btn) {
+                btn.style.display = inputElement.value ? 'flex' : 'none';
+            }
+        };
+
+        clearFileBtns.forEach(btn => {
+            const targetId = btn.getAttribute('data-target');
+            const targetInput = document.getElementById(targetId);
+            if (!targetInput) {
+                return;
+            }
+
+            targetInput.addEventListener('change', () => updateBtnVisibility(targetInput));
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                targetInput.value = '';
+                updateBtnVisibility(targetInput);
+            });
+        });
+
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.attributeName !== 'class') {
+                    return;
+                }
+                if (!modal.classList.contains('active')) {
+                    return;
+                }
+                clearFileBtns.forEach(btn => {
+                    const targetId = btn.getAttribute('data-target');
+                    const targetInput = document.getElementById(targetId);
+                    if (targetInput) {
+                        updateBtnVisibility(targetInput);
+                    }
+                });
+            });
+        });
+        observer.observe(modal, { attributes: true });
+    }
     
     // Слушаем глобальное событие переключения режима из base.html
     document.addEventListener('editModeToggled', () => {
@@ -632,19 +892,130 @@ document.addEventListener('DOMContentLoaded', () => {
     let cType = '{{ content_type | default("") }}';
     let currNum = '{{ number | default("") }}';
 
-    // Добавляем крестики удаления ко всем текущим задачам
+    function fillPositionOptions(defaultValue, maxValue, lockPosition) {
+        positionSelect.innerHTML = '';
+        const last = Math.max(maxValue, 1);
+        for (let i = 1; i <= last; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = i;
+            positionSelect.appendChild(opt);
+        }
+        positionSelect.value = String(defaultValue || last);
+        positionSelect.disabled = lockPosition;
+        positionSelect.style.background = lockPosition ? '#f1f4f2' : '#fff';
+    }
+
+    function openCreateModal() {
+        inlineFormMode = 'create';
+        inlineEditingTask = null;
+
+        form.reset();
+        const count = taskList.querySelectorAll('.task-card:not(.add-task-card)').length;
+        fillPositionOptions(count + 1, count + 1, false);
+
+        document.getElementById('inline-task-content-type').value = cType;
+        document.getElementById('inline-task-number').value = currNum;
+
+        autoSelectTemplates(cType, currNum);
+        const templateInput = document.getElementById('inline-task-template-type');
+        if (templateInput) {
+            updateFileRequirements(templateInput.value);
+        }
+
+        document.querySelector('input[name="condition_type"][value="text"]').checked = true;
+        toggleConditionType('text');
+
+        setExistingAssetInfo('inline-existing-image', 'Текущее фото', null);
+        setExistingAssetInfo('inline-existing-file-a', 'Текущий файл', null);
+        setExistingAssetInfo('inline-existing-file-b', 'Текущий файл', null);
+
+        modalTitle.textContent = 'Добавление новой задачи';
+        submitBtn.textContent = 'Сохранить задание';
+
+        modal.classList.add('active');
+    }
+
+    function openEditModal(task) {
+        inlineFormMode = 'edit';
+        inlineEditingTask = task;
+
+        form.reset();
+
+        const taskContentType = task.content_type || cType;
+        const taskNumber = task.number || currNum;
+
+        document.getElementById('inline-task-content-type').value = taskContentType;
+        document.getElementById('inline-task-number').value = taskNumber;
+
+        fillPositionOptions(parseInt(task.problem_number || '1', 10), parseInt(task.problem_number || '1', 10), true);
+        autoSelectTemplates(
+            taskContentType,
+            taskNumber,
+            String(task.template_type || '1'),
+            true,
+            task.answer_payload || task.answer || ''
+        );
+
+        textInput.value = task.text || '';
+        const condition = (task.text && task.text.trim()) ? 'text' : 'image';
+        const conditionInput = document.querySelector(`input[name="condition_type"][value="${condition}"]`);
+        if (conditionInput) {
+            conditionInput.checked = true;
+        }
+        toggleConditionType(condition);
+
+        updateFileRequirements(String(task.template_type || '1'));
+
+        setExistingAssetInfo('inline-existing-image', 'Текущее фото', task.image_filename);
+        setExistingAssetInfo('inline-existing-file-a', 'Текущий файл', task.file_filename);
+        setExistingAssetInfo('inline-existing-file-b', 'Текущий файл', task.file_b_filename);
+
+        modalTitle.textContent = 'Редактирование задачи';
+        submitBtn.textContent = 'Сохранить изменения';
+
+        modal.classList.add('active');
+    }
+
+    // Добавляем кнопки редактирования/удаления ко всем текущим задачам
     const allCards = taskList.querySelectorAll('.task-card:not(.add-task-card)');
     allCards.forEach(card => {
         const taskId = card.dataset.realId;
         if (!taskId) return;
-        
-        
 
-const deleteBtn = document.createElement('button');
+        const header = card.querySelector('.task-card__section-header');
+        if (!header) {
+            return;
+        }
+
+        const editBtn = document.createElement('button');
+        editBtn.className = 'inline-edit-btn';
+        editBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>';
+        editBtn.title = 'Редактировать задачу';
+        header.appendChild(editBtn);
+
+        const deleteBtn = document.createElement('button');
         deleteBtn.className = 'inline-delete-btn';
-        card.querySelector('.task-card__section-header').appendChild(deleteBtn);
-        deleteBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>';
+        header.appendChild(deleteBtn);
+        deleteBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6"/></svg>';
         deleteBtn.title = "Удалить задачу";
+
+        editBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            try {
+                const task = await getTaskById(taskId);
+                if (!task) {
+                    alert('Не удалось найти задачу для редактирования');
+                    return;
+                }
+                openEditModal(task);
+            } catch (err) {
+                console.error(err);
+                alert('Не удалось загрузить данные задачи');
+            }
+        });
         
         deleteBtn.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -674,179 +1045,53 @@ const deleteBtn = document.createElement('button');
         
     });
 
-    addCard.addEventListener('click', () => {
-        const count = taskList.querySelectorAll('.task-card:not(.add-task-card)').length;
-        
-        // Populate the select down with options from 1 to count + 1
-        const positionSelect = document.getElementById('inline-task-problem-number');
-        positionSelect.innerHTML = '';
-        for (let i = 1; i <= count + 1; i++) {
-            const opt = document.createElement('option');
-            opt.value = i;
-            opt.textContent = i;
-            positionSelect.appendChild(opt);
-        }
-        // Default to the last position
-        positionSelect.value = count + 1;
+    addCard.addEventListener('click', openCreateModal);
 
-        document.getElementById('inline-task-content-type').value = cType;
-        document.getElementById('inline-task-number').value = currNum;
-        autoSelectTemplates(cType, currNum);
-        // Гарантируем вызов updateFileRequirements для первого выбранного шаблона
-        const templateInput = document.getElementById('inline-task-template-type');
-        if (templateInput) {
-            updateFileRequirements(templateInput.value);
-        }
-
-        document.getElementById('inlineAdminModal').classList.add('active');
-    });
-
-    const form = document.getElementById('inline-create-task-form');
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const btn = form.querySelector('button[type="submit"]');
+        const btn = submitBtn;
+        const isEdit = inlineFormMode === 'edit' && inlineEditingTask && inlineEditingTask.id;
+        const originalText = isEdit ? 'Сохранить изменения' : 'Сохранить задание';
+
         btn.disabled = true;
         btn.innerText = 'Сохранение...';
 
         const formData = new FormData(form);
-        const position = parseInt(document.getElementById('inline-task-problem-number').value, 10);
+        const url = isEdit ? `/api/v1/tasks/${inlineEditingTask.id}` : '/api/v1/tasks/';
+        const method = isEdit ? 'PUT' : 'POST';
         
         try {
-            // Сначала создаём задачу
-            const res = await fetch('/api/v1/tasks/', {
-                method: 'POST',
+            const res = await fetch(url, {
+                method,
                 body: formData
             });
             if (res.ok) {
-                const newTask = await res.json();
-                
-                // Бэкенд теперь сам сдвигает номера задач безопасно
-
                 window.location.reload();
             } else {
                 const data = await res.json();
-                alert('Ошибка: ' + (data.detail || 'Не удалось создать задачу'));
+                alert('Ошибка: ' + (data.detail || 'Не удалось сохранить задачу'));
                 btn.disabled = false;
-                btn.innerText = 'Сохранить задание';
+                btn.innerText = originalText;
             }
         } catch (err) {
             console.error(err);
-            alert('Сетевая ошибка при создании задачи');
+            alert('Сетевая ошибка при сохранении задачи');
             btn.disabled = false;
-            btn.innerText = 'Сохранить задание';
+            btn.innerText = originalText;
         }
     });
 
 });
 
 function closeInlineAdminModal() {
+    inlineFormMode = 'create';
+    inlineEditingTask = null;
     document.getElementById('inlineAdminModal').classList.remove('active');
     const form = document.getElementById('inline-create-task-form');
     if(form) form.reset();
+    setExistingAssetInfo('inline-existing-image', 'Текущее фото', null);
+    setExistingAssetInfo('inline-existing-file-a', 'Текущий файл', null);
+    setExistingAssetInfo('inline-existing-file-b', 'Текущий файл', null);
     toggleConditionType('text');
 }
-</script>
-
-<!-- Edit Task Modal -->
-<div id="editTaskModal" class="inline-admin-modal-overlay">
-    <div class="inline-admin-modal-content">
-                <form id="editTaskForm">
-            <input type="hidden" id="editTaskId" name="task_id" value="">
-            
-            <div class="form-group">
-                <label>Текст</label>
-                <textarea id="editTaskText" name="text" rows="5"></textarea>
-            </div>
-            
-            <div class="form-group">
-                <label>Ответ</label>
-                <!-- For edit mode, we might need to know the template type, but it should be known by the time edit is opened -->
-                <div id="edit-dynamic-answer-ui"></div>
-                <input type="hidden" id="editTaskAnswer" name="answer">
-            </div>
-            
-            <div class="form-actions">
-                <button type="button" class="btn btn-secondary" onclick="closeEditTaskModal()">Отмена</button>
-                <button type="submit" class="btn btn-primary">Сохранить</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<script>
-
-
-function closeEditTaskModal() {
-    document.getElementById('editTaskModal').classList.remove('active');
-    document.getElementById('editTaskForm').reset();
-}
-
-document.getElementById('editTaskForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const formData = new FormData(e.target);
-    const taskId = document.getElementById('editTaskId').value;
-    
-    try {
-        const res = await fetch('/api/v1/tasks/' + taskId, {
-            method: 'PUT',
-            body: formData
-        });
-        
-        if(res.ok) {
-            window.location.reload();
-        } else {
-            const data = await res.json();
-            alert('Ошибка сервера: ' + (data.detail || 'Неизвестная ошибка'));
-        }
-    } catch(err) {
-        console.error(err);
-        alert('Ошибка сети при сохранении задачи');
-    }
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-    // Логика для кнопок удаления каждого файла по отдельности
-    const clearFileBtns = document.querySelectorAll('.clear-file-btn');
-    
-    if (clearFileBtns.length > 0) {
-        // Функция обновления видимости кнопки
-        const updateBtnVisibility = (inputElement) => {
-            const btn = document.querySelector(`.clear-file-btn[data-target="${inputElement.id}"]`);
-            if (btn) {
-                btn.style.display = inputElement.value ? 'flex' : 'none';
-            }
-        };
-
-        clearFileBtns.forEach(btn => {
-            const targetId = btn.getAttribute('data-target');
-            const targetInput = document.getElementById(targetId);
-            
-            if (targetInput) {
-                targetInput.addEventListener('change', () => updateBtnVisibility(targetInput));
-                
-                btn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    targetInput.value = '';
-                    updateBtnVisibility(targetInput);
-                });
-            }
-        });
-
-        // Также вызываем при открытии окна на всякий случай
-        const observer = new MutationObserver((mutations) => {
-            mutations.forEach((mutation) => {
-                if (mutation.attributeName === 'class') {
-                    if (document.getElementById('inlineAdminModal').classList.contains('active')) {
-                        clearFileBtns.forEach(btn => {
-                            const targetId = btn.getAttribute('data-target');
-                            const targetInput = document.getElementById(targetId);
-                            if (targetInput) updateBtnVisibility(targetInput);
-                        });
-                    }
-                }
-            });
-        });
-        observer.observe(document.getElementById('inlineAdminModal'), { attributes: true });
-    }
-});
 </script>
