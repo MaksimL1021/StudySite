@@ -31,7 +31,7 @@ def _has_upload(upload: Optional[UploadFile]) -> bool:
 
 
 def _save_image(upload: UploadFile) -> str:
-    safe_image_name = secure_filename(upload.filename)
+    safe_image_name = secure_filename(upload.filename or "")
     ext = os.path.splitext(safe_image_name)[1]
     image_filename = f"{uuid.uuid4().hex}{ext}"
     with open(UPLOAD_DIR / image_filename, "wb") as f:
@@ -40,7 +40,7 @@ def _save_image(upload: UploadFile) -> str:
 
 
 def _save_attachment(upload: UploadFile) -> str:
-    safe_name = secure_filename(upload.filename)
+    safe_name = secure_filename(upload.filename or "")
     file_filename = f"{uuid.uuid4().hex}_original_{safe_name}"
     with open(UPLOAD_DIR / file_filename, "wb") as f:
         shutil.copyfileobj(upload.file, f)
