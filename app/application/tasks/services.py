@@ -114,6 +114,8 @@ class TaskService:
 
         if command.image_filename is not None:
             patch["image_filename"] = command.image_filename
+        elif command.clear_image_filename:
+            patch["image_filename"] = None
 
         if command.file_filename is not None:
             patch["file_filename"] = command.file_filename

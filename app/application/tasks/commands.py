@@ -22,5 +22,6 @@ class UpdateTaskCommand:
     image_filename: str | None = None
     file_filename: str | None = None
     file_b_filename: str | None = None
+    clear_image_filename: bool = False
     prompt_type: str | None = None
     prompt_text: str | None = None

@@ -285,15 +285,15 @@ body.edit-mode-active .task-card.add-task-card {
 let taskSortable = null;
 let inlineFormMode = 'create';
 let inlineEditingTask = null;
-let inlineTasksCache = null;
+let inlineTasksCache = new Map();
 
-function escapeHtml(value) {
-    return String(value || '')
+function escapeHtmlAttr(value) {
+    return String(value ?? '')
         .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#039;');
+        .replaceAll("'", '&#039;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
 }
 
 function toggleConditionType(val) {
@@ -340,23 +340,38 @@ function setExistingAssetInfo(elementId, label, filename) {
         return;
     }
 
-    const safeName = escapeHtml(filename);
-    const encodedName = encodeURIComponent(filename);
+    const encodedName = encodeURIComponent(String(filename));
     element.style.display = 'block';
-    element.innerHTML = `${label}: <a href="/static/uploads/${encodedName}" target="_blank" rel="noopener">${safeName}</a>`;
+    element.textContent = '';
+
+    const text = document.createTextNode(`${label}: `);
+    const link = document.createElement('a');
+    link.href = `/static/uploads/${encodedName}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = String(filename);
+
+    element.appendChild(text);
+    element.appendChild(link);
 }
 
 async function getTaskById(taskId) {
-    if (!inlineTasksCache) {
-        const response = await fetch('/api/v1/tasks/');
-        if (!response.ok) {
-            throw new Error('Не удалось загрузить данные задач');
-        }
-        const tasks = await response.json();
-        inlineTasksCache = new Map(tasks.map((task) => [String(task.id), task]));
+    const key = String(taskId);
+    if (inlineTasksCache.has(key)) {
+        return inlineTasksCache.get(key);
     }
 
-    return inlineTasksCache.get(String(taskId)) || null;
+    const response = await fetch(`/api/v1/tasks/${encodeURIComponent(key)}`);
+    if (response.status === 404) {
+        return null;
+    }
+    if (!response.ok) {
+        throw new Error('Не удалось загрузить данные задачи');
+    }
+
+    const task = await response.json();
+    inlineTasksCache.set(key, task);
+    return task;
 }
 
 function enableDragAndDrop() {
@@ -709,12 +724,12 @@ function renderDynamicAnswerUI(templateVal, uiContainerId, hiddenInputId, initia
     const defInput = (val, r, c, extra='', customStyle=null) => {
         const defaultStyle = "width:100%;padding:10px;border:2px solid #eee;border-radius:10px;box-sizing:border-box;";
         const st = customStyle || defaultStyle;
-        return `<input type="text" class="ans-dynamic-input" value="${val}" data-2d-row="${r}" data-2d-col="${c}" style="${st}" ${extra}>`;
+        return `<input type="text" class="ans-dynamic-input" value="${escapeHtmlAttr(val)}" data-2d-row="${r}" data-2d-col="${c}" style="${st}" ${extra}>`;
     };
     
     if (templateVal === '1' || templateVal === '2') {
         const v = typeof parsed === 'string' ? parsed : '';
-        html = defInput(v.replace(/"/g, '&quot;'), 0, 0, 'placeholder="Ваш ответ" required');
+        html = defInput(v, 0, 0, 'placeholder="Ваш ответ" required');
     } else if (templateVal === '3') {
         const v1 = Array.isArray(parsed) ? (parsed[0] || '') : '';
         const v2 = Array.isArray(parsed) ? (parsed[1] || '') : '';

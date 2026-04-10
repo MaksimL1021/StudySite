@@ -145,6 +145,53 @@ def test_update_task(task_service, mock_task_repo):
     mock_task_repo.update_task.assert_called_once()
 
 
+def test_update_task_allows_clearing_image_filename(task_service, mock_task_repo):
+    cmd = UpdateTaskCommand(text="Updated Text", clear_image_filename=True)
+    mock_task_repo.get_task.return_value = TaskData(
+        id="t1",
+        content_type="kr",
+        template_type="single_choice",
+        number="5",
+        problem_number="",
+        text="Old Text",
+        answer="42",
+        image_filename="old.png",
+        file_filename="",
+        file_b_filename="",
+        created_at="",
+        created_by="admin",
+        mode="kr",
+        mode_version=1,
+        answer_kind="single",
+        answer_payload={"value": "42"},
+    )
+    mock_task_repo.update_task.return_value = TaskData(
+        id="t1",
+        content_type="kr",
+        template_type="single_choice",
+        number="5",
+        problem_number="",
+        text="Updated Text",
+        answer="42",
+        image_filename=None,
+        file_filename="",
+        file_b_filename="",
+        created_at="",
+        created_by="admin",
+        mode="kr",
+        mode_version=1,
+        answer_kind="single",
+        answer_payload={"value": "42"},
+    )
+
+    dto = task_service.update_task("t1", cmd)
+    assert dto is not None
+    assert dto.image_filename is None
+
+    _, kwargs = mock_task_repo.update_task.call_args
+    assert kwargs["fields"]["image_filename"] is None
+
+
 def test_delete_task(task_service, mock_task_repo):
     mock_task_repo.delete_task.return_value = True
     assert task_service.delete_task("t1") is True

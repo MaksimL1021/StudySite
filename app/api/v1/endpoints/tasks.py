@@ -66,6 +66,19 @@ async def api_list_tasks(
     return [asdict(task) for task in task_service.list_tasks()]
 
 
+@router.get("/{task_id}")
+async def api_get_task(
+    task_id: str,
+    request: Request,
+    admin=Depends(require_admin),
+    task_service: TaskService = Depends(get_task_service),
+):
+    task = task_service.get_task(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Задача не найдена")
+    return asdict(task)
+
+
 @router.post("/")
 async def api_create_task(
     request: Request,
@@ -139,7 +152,7 @@ async def api_delete_task(
 ):
     ok = task_service.delete_task(task_id)
     if not ok:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Задача не найдена")
     return {"ok": True}
 
 
@@ -175,7 +188,7 @@ async def api_update_task(
 ):
     current = task_service.get_task(task_id)
     if not current:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Задача не найдена")
 
     has_new_image = _has_upload(image)
     has_new_file = _has_upload(attached_file)
@@ -243,23 +256,36 @@ async def api_update_task(
                 detail="Для данного шаблона обязательно прикрепление файла.",
             )
 
-    updated = task_service.update_task(
-        task_id=task_id,
-        command=UpdateTaskCommand(
-            text=next_text,
-            answer=answer,
-            image_filename=next_image_filename,
-            file_filename=next_file_filename,
-            file_b_filename=next_file_b_filename,
-            prompt_type="text" if next_text else "image",
-            prompt_text=next_text,
-        ),
-    )
+    try:
+        updated = task_service.update_task(
+            task_id=task_id,
+            command=UpdateTaskCommand(
+                text=next_text,
+                answer=answer,
+                image_filename=next_image_filename,
+                file_filename=next_file_filename,
+                file_b_filename=next_file_b_filename,
+                clear_image_filename=resolved_condition == "text",
+                prompt_type="text" if next_text else "image",
+                prompt_text=next_text,
+            ),
+        )
+    except ValueError as exc:
+        _remove_upload(new_image_filename)
+        _remove_upload(new_file_filename)
+        _remove_upload(new_file_b_filename)
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception:
+        _remove_upload(new_image_filename)
+        _remove_upload(new_file_filename)
+        _remove_upload(new_file_b_filename)
+        raise
+
     if not updated:
         _remove_upload(new_image_filename)
         _remove_upload(new_file_filename)
         _remove_upload(new_file_b_filename)
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise HTTPException(status_code=404, detail="Задача не найдена")
 
     replaced_image = (current.image_filename != updated.image_filename) and current.image_filename
     replaced_file = (current.file_filename != updated.file_filename) and current.file_filename
