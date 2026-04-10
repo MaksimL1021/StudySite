@@ -139,8 +139,6 @@ class DbTaskRepository(TaskRepository):
                 return None
 
             for key, value in fields.items():
-                if value is None:
-                    continue
                 if hasattr(row, key):
                     setattr(row, key, value)
             row.updated_at = _now_str()
