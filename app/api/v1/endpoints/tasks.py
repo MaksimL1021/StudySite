@@ -111,9 +111,7 @@ async def api_create_task(
 
     image_filename = _save_image(image) if has_image and image else None
     file_filename = _save_attachment(attached_file) if has_file and attached_file else None
-    file_b_filename = (
-        _save_attachment(attached_file_b) if has_file_b and attached_file_b else None
-    )
+    file_b_filename = _save_attachment(attached_file_b) if has_file_b and attached_file_b else None
 
     task = task_service.create_task(
         CreateTaskCommand(
@@ -265,7 +263,9 @@ async def api_update_task(
 
     replaced_image = (current.image_filename != updated.image_filename) and current.image_filename
     replaced_file = (current.file_filename != updated.file_filename) and current.file_filename
-    replaced_file_b = (current.file_b_filename != updated.file_b_filename) and current.file_b_filename
+    replaced_file_b = (
+        current.file_b_filename != updated.file_b_filename
+    ) and current.file_b_filename
 
     if replaced_image:
         _remove_upload(current.image_filename)
