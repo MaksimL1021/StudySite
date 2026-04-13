@@ -235,6 +235,26 @@
                 });
             });
 
+            // Переключение задач в карусели не должно добавлять записи в browser history.
+            document.addEventListener('click', (e) => {
+                const navItem = e.target.closest('.task-nav-item[href^="#task_card_"]');
+                if (!navItem) {
+                    return;
+                }
+
+                e.preventDefault();
+
+                const targetSelector = navItem.getAttribute('href');
+                if (!targetSelector) {
+                    return;
+                }
+
+                const targetCard = document.querySelector(targetSelector);
+                if (targetCard) {
+                    targetCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+
             // Добавляем эффект "Сохранено" для кнопок "Сохранить ответ"
             const submitBtns = document.querySelectorAll('.task-submit-btn');
             submitBtns.forEach(btn => {
@@ -371,6 +391,18 @@
             if (m > 0 || h > 0) res.push(m + ' мин');
             res.push(s + ' сек');
             return res.join(' ');
+        }
+
+        function isResultsHistoryState(state) {
+            return Boolean(state && typeof state === 'object' && state.studysiteResultsOpen === true);
+        }
+
+        function handleResultsPopstate() {
+            const resultsDiv = document.getElementById('results-screen');
+            if (!resultsDiv) {
+                return;
+            }
+            returnToTasks();
         }
 
         function confirmFinish() {
@@ -714,7 +746,7 @@
                         <thead style="background: #F9FAFB; border-bottom: 1px solid #EAEAEA;">
                             <tr>
                                 <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); width: 60px; text-align: center; border: 1px solid #EAEAEA; border-top: none; border-bottom: none;">№</th>
-                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); border: 1px solid #EAEAEA; border-top: none; border-bottom: none;">Ваш ответ</th>
+                                <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); border: 1px solid #EAEAEA; border-top: none; border-bottom: none; text-align: center;">Ваш ответ</th>
                                 <th style="padding: 18px 24px; font-weight: 700; color: var(--color-graphite); width: 140px; text-align: center; border: 1px solid #EAEAEA; border-top: none; border-bottom: none;">Статус</th>
                             </tr>
                         </thead>
@@ -747,6 +779,17 @@
             resultsDiv.id = 'results-screen';
             resultsDiv.innerHTML = tableHTML;
             taskContainer.appendChild(resultsDiv);
+
+            const currentHistoryState = (window.history.state && typeof window.history.state === 'object')
+                ? window.history.state
+                : {};
+            if (!isResultsHistoryState(currentHistoryState)) {
+                window.history.pushState(
+                    { ...currentHistoryState, studysiteResultsOpen: true },
+                    '',
+                    window.location.href,
+                );
+            }
             
             // Добавляем кнопочку в хедер к Решать заново
             let headerRestartBtn = document.querySelector('.restart-btn');
@@ -756,7 +799,13 @@
                 returnBtn.className = 'pill';
                 returnBtn.style.cssText = 'display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 24px; box-sizing: border-box; font-size: 0.95rem; background: var(--color-background); color: var(--color-graphite); border: 1px solid #9ca3af; cursor: pointer; white-space: nowrap; transition: all 0.2s ease; margin-right: 4px;';
                 returnBtn.textContent = 'Вернуться к задачам';
-                returnBtn.onclick = returnToTasks;
+                returnBtn.onclick = () => {
+                    if (isResultsHistoryState(window.history.state)) {
+                        window.history.back();
+                        return;
+                    }
+                    returnToTasks();
+                };
                 headerRestartBtn.parentNode.insertBefore(returnBtn, headerRestartBtn);
             } else if (document.getElementById('header-return-btn')) {
                 document.getElementById('header-return-btn').style.display = 'inline-flex';
@@ -807,6 +856,8 @@
         const isAuthenticatedUser = Boolean(currentUsername && currentUsername !== 'anon');
         const pagePath = window.location.pathname;
         const legacyPageKey = 'dz_answers_' + currentUsername + '_' + pagePath;
+
+        window.addEventListener('popstate', handleResultsPopstate);
 
         function applySavedAnswers(savedAnswers) {
             const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
