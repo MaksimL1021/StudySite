@@ -671,6 +671,11 @@ document.addEventListener('DOMContentLoaded', () => {
             animation: 150,
             handle: '.admin-drag-handle',
             ghostClass: 'sortable-ghost',
+            scroll: true,
+            bubbleScroll: true,
+            forceAutoScrollFallback: true,
+            scrollSensitivity: 120,
+            scrollSpeed: 20,
             onEnd: async function () {
                 const taskCards = taskList.querySelectorAll('.task-card');
                 const taskIds = Array.from(taskCards).map(card => card.dataset.realId).filter(id => id !== undefined);
