@@ -140,6 +140,30 @@ document.addEventListener("DOMContentLoaded", () => {
             
             const allLinkElements = Array.from(container.querySelectorAll('.draggable-link'));
             const newOrder = allLinkElements.map(el => parseInt(el.getAttribute('data-index'), 10));
+
+            const applyLocalIndexes = () => {
+                const sortedPositions = [...newOrder].sort((a,b) => a - b);
+                allLinkElements.forEach((el, idx) => {
+                    el.setAttribute('data-index', sortedPositions[idx]);
+                });
+            };
+
+            if (typeof window.handleAdminLinksReorder === 'function') {
+                try {
+                    await window.handleAdminLinksReorder({
+                        old_index: oIdx,
+                        new_index: nIdx,
+                        new_order: newOrder
+                    });
+                    applyLocalIndexes();
+                    return;
+                } catch (err) {
+                    console.error(err);
+                    alert('Ошибка при сохранении порядка');
+                    window.location.reload();
+                    return;
+                }
+            }
             
             try {
                 const res = await fetch('/api/v1/links/reorder', {
@@ -155,10 +179,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     alert('Ошибка при сохранении порядка');
                     window.location.reload();
                 } else {
-                    const sortedPositions = [...newOrder].sort((a,b) => a - b);
-                    allLinkElements.forEach((el, idx) => {
-                        el.setAttribute('data-index', sortedPositions[idx]);
-                    });
+                    applyLocalIndexes();
                 }
             } catch(err) {
                 console.error(err);

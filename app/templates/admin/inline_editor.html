@@ -179,6 +179,22 @@ body.edit-mode-active .task-card.add-task-card {
 .inline-admin-modal-close:hover {
     background: #e4ebe6; color: #000;
 }
+
+.inline-pending-preview {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px dashed #b9d9c1;
+    background: #f3fbf6;
+    color: #2f5a43;
+    font-size: 0.86rem;
+    line-height: 1.35;
+}
+
+.inline-pending-preview__title {
+    font-weight: 700;
+    margin-bottom: 6px;
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 
@@ -374,6 +390,80 @@ async function getTaskById(taskId) {
     return task;
 }
 
+function summarizeAnswerForPreview(value) {
+    const raw = String(value || '').replace(/\s+/g, ' ').trim();
+    if (!raw) {
+        return '';
+    }
+    if (raw.length <= 120) {
+        return raw;
+    }
+    return `${raw.slice(0, 117)}...`;
+}
+
+function queuedFileName(formData, fieldName) {
+    const file = formData.get(fieldName);
+    if (!file || typeof file !== 'object') {
+        return '';
+    }
+    const name = typeof file.name === 'string' ? file.name.trim() : '';
+    return name;
+}
+
+function upsertPendingPreview(taskId, previewData) {
+    if (!taskId) {
+        return;
+    }
+
+    const card = document.querySelector(`.task-card[data-real-id="${String(taskId)}"]`);
+    if (!card) {
+        return;
+    }
+
+    const footer = card.querySelector('.task-card__footer') || card.querySelector('.task-card__body') || card;
+    if (!footer) {
+        return;
+    }
+
+    let panel = card.querySelector('.inline-pending-preview');
+    if (!panel) {
+        panel = document.createElement('div');
+        panel.className = 'inline-pending-preview';
+        footer.appendChild(panel);
+    }
+
+    const lines = [];
+    const answerPreview = summarizeAnswerForPreview(previewData.answer);
+    if (answerPreview) {
+        lines.push(`Новый ответ: ${answerPreview}`);
+        card.dataset.answer = String(previewData.answer);
+        const answerTargets = card.querySelectorAll('[data-answer]');
+        answerTargets.forEach((target) => {
+            target.dataset.answer = String(previewData.answer);
+        });
+
+        const answerBox = card.querySelector('.task-answer-box');
+        if (answerBox) {
+            answerBox.textContent = String(previewData.answer);
+        }
+    }
+
+    if (previewData.fileA) {
+        lines.push(`Новый файл: ${previewData.fileA}`);
+    }
+    if (previewData.fileB) {
+        lines.push(`Новый файл Б: ${previewData.fileB}`);
+    }
+    if (previewData.image) {
+        lines.push(`Новое фото: ${previewData.image}`);
+    }
+
+    const body = lines.length
+        ? lines.map((line) => `<div>${escapeHtmlAttr(line)}</div>`).join('')
+        : '<div>Изменения поставлены в очередь</div>';
+    panel.innerHTML = `<div class="inline-pending-preview__title">Ожидает подтверждения</div>${body}`;
+}
+
 function enableDragAndDrop() {
     const taskList = document.querySelector('.task-list');
     if (!taskList) return;
@@ -391,6 +481,17 @@ function enableDragAndDrop() {
             onEnd: async function () {
                 const cards = Array.from(taskList.querySelectorAll('.task-card:not(.add-task-card)'));
                 const newIds = cards.map(c => c.getAttribute('data-real-id')).filter(id => id);
+
+                if (typeof window.handleAdminTaskReorder === 'function') {
+                    try {
+                        await window.handleAdminTaskReorder(newIds);
+                        return;
+                    } catch (err) {
+                        console.error('Ошибка сети при сортировке', err);
+                        alert('Ошибка сохранения нового порядка!');
+                        return;
+                    }
+                }
                 
                 try {
                     const res = await fetch('/api/v1/tasks/reorder', {
@@ -992,7 +1093,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setExistingAssetInfo('inline-existing-file-b', 'Текущий файл', task.file_b_filename);
 
         modalTitle.textContent = 'Редактирование задачи';
-        submitBtn.textContent = 'Сохранить изменения';
+        submitBtn.textContent = 'Подтвердить';
 
         modal.classList.add('active');
     }
@@ -1041,6 +1142,27 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             e.stopPropagation();
             if (!confirm('Вы уверены, что хотите безвозвратно удалить эту задачу?')) return;
+
+            if (typeof window.queueAdminTaskMutation === 'function') {
+                try {
+                    window.queueAdminTaskMutation({
+                        url: `/api/v1/tasks/${taskId}`,
+                        method: 'DELETE'
+                    });
+                    inlineTasksCache.delete(String(taskId));
+                    card.style.transition = 'all 0.3s ease';
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        card.remove();
+                    }, 300);
+                    return;
+                } catch (err) {
+                    console.error(err);
+                    alert('Не удалось поставить удаление в очередь');
+                    return;
+                }
+            }
             
             try {
                 const res = await fetch(`/api/v1/tasks/${taskId}`, {
@@ -1071,7 +1193,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const btn = submitBtn;
         const isEdit = inlineFormMode === 'edit' && inlineEditingTask && inlineEditingTask.id;
-        const originalText = isEdit ? 'Сохранить изменения' : 'Сохранить задание';
+        const originalText = isEdit ? 'Подтвердить' : 'Сохранить задание';
 
         btn.disabled = true;
         btn.innerText = 'Сохранение...';
@@ -1079,6 +1201,40 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData(form);
         const url = isEdit ? `/api/v1/tasks/${inlineEditingTask.id}` : '/api/v1/tasks/';
         const method = isEdit ? 'PUT' : 'POST';
+
+        if (typeof window.queueAdminTaskMutation === 'function') {
+            try {
+                window.queueAdminTaskMutation({
+                    url,
+                    method,
+                    body: formData
+                });
+
+                if (isEdit && inlineEditingTask && inlineEditingTask.id) {
+                    upsertPendingPreview(inlineEditingTask.id, {
+                        answer: formData.get('answer') || '',
+                        fileA: queuedFileName(formData, 'attached_file'),
+                        fileB: queuedFileName(formData, 'attached_file_b'),
+                        image: queuedFileName(formData, 'image')
+                    });
+                }
+
+                if (isEdit && inlineEditingTask && inlineEditingTask.id) {
+                    inlineTasksCache.delete(String(inlineEditingTask.id));
+                }
+
+                btn.disabled = false;
+                btn.innerText = originalText;
+                closeInlineAdminModal();
+                return;
+            } catch (err) {
+                console.error(err);
+                alert('Не удалось добавить изменения в очередь');
+                btn.disabled = false;
+                btn.innerText = originalText;
+                return;
+            }
+        }
         
         try {
             const res = await fetch(url, {
