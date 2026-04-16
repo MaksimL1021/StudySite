@@ -473,6 +473,11 @@ function enableDragAndDrop() {
             handle: '.admin-drag-handle',
             animation: 150,
             ghostClass: 'sortable-ghost',
+            scroll: true,
+            bubbleScroll: true,
+            forceAutoScrollFallback: true,
+            scrollSensitivity: 220,
+            scrollSpeed: 45,
             onEnd: async function () {
                 const cards = Array.from(taskList.querySelectorAll('.task-card:not(.add-task-card)'));
                 const newIds = cards.map(c => c.getAttribute('data-real-id')).filter(id => id);
