@@ -3,6 +3,7 @@ import uuid
 
 from sqlalchemy import delete, select
 
+from app.domain.tasks.value_objects import ContentSelector
 from app.infrastructure.db.models.task import TaskOrm
 from app.infrastructure.db.session import get_session_factory
 from app.repositories.tasks import TaskData, TaskRepository
@@ -14,6 +15,16 @@ def _safe_int(value: str, fallback: int = 999999) -> int:
 
 def _now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _fallback_content_type(content_type: str) -> str | None:
+    normalized = (content_type or "").strip().lower()
+    if normalized in {"dz", "kr"}:
+        return f"{normalized}1"
+    if normalized in {"dz1", "kr1"}:
+        selector = ContentSelector.from_legacy(normalized)
+        return selector.mode.value
+    return None
 
 
 class DbTaskRepository(TaskRepository):
@@ -76,6 +87,23 @@ class DbTaskRepository(TaskRepository):
                 .scalars()
                 .all()
             )
+
+            # Compatibility fallback: if first-version rows were stored as dz1/kr1,
+            # base routes (/dz, /kr) should still render and vice versa.
+            if not rows:
+                fallback = _fallback_content_type(content_type)
+                if fallback:
+                    rows = (
+                        session.execute(
+                            select(TaskOrm).where(
+                                TaskOrm.number == number,
+                                TaskOrm.content_type == fallback,
+                            )
+                        )
+                        .scalars()
+                        .all()
+                    )
+
             rows.sort(key=lambda item: _safe_int(item.problem_number))
             return [self._to_data(row) for row in rows]
 
