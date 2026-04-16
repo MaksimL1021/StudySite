@@ -536,8 +536,8 @@ document.addEventListener('DOMContentLoaded', () => {
             scroll: true,
             bubbleScroll: true,
             forceAutoScrollFallback: true,
-            scrollSensitivity: 120,
-            scrollSpeed: 20,
+            scrollSensitivity: 220,
+            scrollSpeed: 45,
             onEnd: async function () {
                 const taskCards = taskList.querySelectorAll('.task-card');
                 const taskIds = Array.from(taskCards).map(card => card.dataset.realId).filter(id => id !== undefined);
