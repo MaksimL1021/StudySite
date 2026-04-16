@@ -70,3 +70,32 @@ def test_db_repo_crud_and_reorder(tmp_path: Path) -> None:
     finally:
         settings.DATABASE_URL = previous_url
         reset_db_engine_cache()
+
+
+def test_db_repo_content_type_fallback_dz_and_dz1(tmp_path: Path) -> None:
+    db_file = tmp_path / "test_tasks_fallback.db"
+    previous_url = settings.DATABASE_URL
+
+    settings.DATABASE_URL = f"sqlite:///{db_file}"
+    reset_db_engine_cache()
+    init_db()
+
+    try:
+        repo = DbTaskRepository()
+
+        task = _task_data(number="24", problem_number="1", answer="42")
+        task.content_type = "dz1"
+        task.mode = "dz"
+        task.collection_id = "24:dz:1"
+        created = repo.create_task(task)
+
+        by_base = repo.get_tasks_by_number("24", "dz")
+        by_v1 = repo.get_tasks_by_number("24", "dz1")
+
+        assert len(by_base) == 1
+        assert len(by_v1) == 1
+        assert by_base[0].id == created.id
+        assert by_v1[0].id == created.id
+    finally:
+        settings.DATABASE_URL = previous_url
+        reset_db_engine_cache()
