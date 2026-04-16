@@ -6,6 +6,181 @@ function editButtonIcon(isActive) {
     return gearIcon;
 }
 
+function getEditConfirmModal() {
+    return document.getElementById("admin-edit-confirm-modal");
+}
+
+function closeEditConfirmModal() {
+    const modal = getEditConfirmModal();
+    if (!modal) {
+        return;
+    }
+    modal.classList.remove("active");
+}
+
+function openEditConfirmModal() {
+    const modal = getEditConfirmModal();
+    if (!modal) {
+        return;
+    }
+    modal.classList.add("active");
+}
+
+let pendingTaskOrder = null;
+let pendingTaskMutations = [];
+let pendingLinksReorder = null;
+
+function normalizeTaskOrder(taskIds) {
+    if (!Array.isArray(taskIds)) {
+        return [];
+    }
+    return taskIds.map((id) => String(id)).filter((id) => id.length > 0);
+}
+
+async function persistTaskOrder(taskIds) {
+    return fetch("/api/v1/tasks/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task_ids: taskIds }),
+    });
+}
+
+function normalizeLinksReorderPayload(payload) {
+    if (!payload || typeof payload !== "object") {
+        return null;
+    }
+
+    const oldIndex = Number(payload.old_index);
+    const newIndex = Number(payload.new_index);
+    if (!Number.isInteger(oldIndex) || !Number.isInteger(newIndex)) {
+        return null;
+    }
+
+    const normalized = {
+        old_index: oldIndex,
+        new_index: newIndex,
+    };
+
+    if (Array.isArray(payload.new_order)) {
+        normalized.new_order = payload.new_order
+            .map((value) => Number(value))
+            .filter((value) => Number.isInteger(value));
+    }
+
+    return normalized;
+}
+
+async function persistLinksReorder(payload) {
+    return fetch("/api/v1/links/reorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+    });
+}
+
+function normalizeTaskMutation(mutation) {
+    if (!mutation || typeof mutation !== "object") {
+        return null;
+    }
+
+    const url = typeof mutation.url === "string" ? mutation.url : "";
+    const method = typeof mutation.method === "string" ? mutation.method.toUpperCase() : "";
+    if (!url || !method) {
+        return null;
+    }
+
+    const normalized = {
+        url,
+        method,
+    };
+
+    if (mutation.headers && typeof mutation.headers === "object") {
+        normalized.headers = mutation.headers;
+    }
+
+    if (mutation.body !== undefined) {
+        normalized.body = mutation.body;
+    }
+
+    return normalized;
+}
+
+async function persistTaskMutation(mutation) {
+    const response = await fetch(mutation.url, {
+        method: mutation.method,
+        headers: mutation.headers,
+        body: mutation.body,
+    });
+    if (!response.ok) {
+        throw new Error("Не удалось сохранить изменения задачи");
+    }
+}
+
+async function persistPendingTaskMutations() {
+    if (!pendingTaskMutations.length) {
+        return;
+    }
+
+    for (const mutation of pendingTaskMutations) {
+        await persistTaskMutation(mutation);
+    }
+}
+
+export function queueAdminTaskMutation(mutation) {
+    const normalized = normalizeTaskMutation(mutation);
+    if (!normalized) {
+        throw new Error("Некорректная операция редактирования");
+    }
+    pendingTaskMutations.push(normalized);
+}
+
+export async function handleAdminTaskReorder(taskIds) {
+    const normalizedIds = normalizeTaskOrder(taskIds);
+    if (!normalizedIds.length) {
+        return;
+    }
+
+    if (document.body.classList.contains("edit-mode-active")) {
+        pendingTaskOrder = normalizedIds;
+        return;
+    }
+
+    const response = await persistTaskOrder(normalizedIds);
+    if (!response.ok) {
+        throw new Error("Не удалось сохранить новый порядок задач");
+    }
+}
+
+export async function handleAdminLinksReorder(payload) {
+    const normalizedPayload = normalizeLinksReorderPayload(payload);
+    if (!normalizedPayload) {
+        throw new Error("Некорректные данные перестановки ссылок");
+    }
+
+    if (document.body.classList.contains("edit-mode-active")) {
+        pendingLinksReorder = normalizedPayload;
+        return;
+    }
+
+    const response = await persistLinksReorder(normalizedPayload);
+    if (!response.ok) {
+        throw new Error("Не удалось сохранить новый порядок ссылок");
+    }
+}
+
+function setEditMode(isActive) {
+    if (isActive) {
+        document.body.classList.add("edit-mode-active");
+        sessionStorage.setItem("currentEditPage", window.location.pathname);
+    } else {
+        document.body.classList.remove("edit-mode-active");
+        sessionStorage.removeItem("currentEditPage");
+    }
+
+    updateEditModeUI();
+    document.dispatchEvent(new Event("editModeToggled"));
+}
+
 export function updateEditModeUI() {
     const button = document.getElementById("global-edit-btn");
     if (!button) {
@@ -25,16 +200,55 @@ export function updateEditModeUI() {
 }
 
 export function toggleEditMode() {
-    document.body.classList.toggle("edit-mode-active");
-
-    if (document.body.classList.contains("edit-mode-active")) {
-        sessionStorage.setItem("currentEditPage", window.location.pathname);
-    } else {
-        sessionStorage.removeItem("currentEditPage");
+    const isActive = document.body.classList.contains("edit-mode-active");
+    if (!isActive) {
+        setEditMode(true);
+        return;
     }
 
-    updateEditModeUI();
-    document.dispatchEvent(new Event("editModeToggled"));
+    openEditConfirmModal();
+}
+
+export async function confirmAdminEditChanges() {
+    try {
+        await persistPendingTaskMutations();
+
+        if (pendingLinksReorder) {
+            const linksResponse = await persistLinksReorder(pendingLinksReorder);
+            if (!linksResponse.ok) {
+                alert("Ошибка сохранения нового порядка!");
+                return;
+            }
+        }
+
+        if (pendingTaskOrder && pendingTaskOrder.length > 0) {
+            const response = await persistTaskOrder(pendingTaskOrder);
+            if (!response.ok) {
+                alert("Ошибка сохранения нового порядка!");
+                return;
+            }
+        }
+    } catch (error) {
+        console.error("Не удалось сохранить изменения", error);
+        alert("Ошибка сохранения нового порядка!");
+        return;
+    }
+
+    pendingTaskMutations = [];
+    pendingLinksReorder = null;
+    pendingTaskOrder = null;
+    closeEditConfirmModal();
+    setEditMode(false);
+    window.location.reload();
+}
+
+export function cancelAdminEditChanges() {
+    pendingTaskMutations = [];
+    pendingLinksReorder = null;
+    pendingTaskOrder = null;
+    closeEditConfirmModal();
+    setEditMode(false);
+    window.location.reload();
 }
 
 function bindEditButtonHover() {
@@ -69,9 +283,29 @@ function initEditModeState() {
 function init() {
     window.toggleEditMode = toggleEditMode;
     window.updateEditModeUI = updateEditModeUI;
+    window.confirmAdminEditChanges = confirmAdminEditChanges;
+    window.cancelAdminEditChanges = cancelAdminEditChanges;
+    window.handleAdminTaskReorder = handleAdminTaskReorder;
+    window.handleAdminLinksReorder = handleAdminLinksReorder;
+    window.queueAdminTaskMutation = queueAdminTaskMutation;
 
     initEditModeState();
     bindEditButtonHover();
+
+    const modal = getEditConfirmModal();
+    if (modal) {
+        modal.addEventListener("click", (event) => {
+            if (event.target === modal) {
+                closeEditConfirmModal();
+            }
+        });
+    }
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            closeEditConfirmModal();
+        }
+    });
 }
 
 document.addEventListener("DOMContentLoaded", init);

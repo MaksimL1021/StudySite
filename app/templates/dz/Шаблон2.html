@@ -545,6 +545,17 @@ document.addEventListener('DOMContentLoaded', () => {
             onEnd: async function () {
                 const taskCards = taskList.querySelectorAll('.task-card');
                 const taskIds = Array.from(taskCards).map(card => card.dataset.realId).filter(id => id !== undefined);
+
+                if (typeof window.handleAdminTaskReorder === 'function') {
+                    try {
+                        await window.handleAdminTaskReorder(taskIds);
+                        return;
+                    } catch (e) {
+                        console.error('Error reordering files:', e);
+                        alert('Ошибка при сохранении порядка заданий. Попробуйте обновить страницу.');
+                        return;
+                    }
+                }
                 
                 try {
                     const res = await fetch('/api/v1/tasks/reorder', {
