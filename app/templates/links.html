@@ -141,13 +141,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const allLinkElements = Array.from(container.querySelectorAll('.draggable-link'));
             const newOrder = allLinkElements.map(el => parseInt(el.getAttribute('data-index'), 10));
 
-            const applyLocalIndexes = () => {
-                const sortedPositions = [...newOrder].sort((a,b) => a - b);
-                allLinkElements.forEach((el, idx) => {
-                    el.setAttribute('data-index', sortedPositions[idx]);
-                });
-            };
-
             if (typeof window.handleAdminLinksReorder === 'function') {
                 try {
                     await window.handleAdminLinksReorder({
@@ -155,7 +148,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         new_index: nIdx,
                         new_order: newOrder
                     });
-                    applyLocalIndexes();
                     return;
                 } catch (err) {
                     console.error(err);
@@ -178,8 +170,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (!res.ok) {
                     alert('Ошибка при сохранении порядка');
                     window.location.reload();
-                } else {
-                    applyLocalIndexes();
                 }
             } catch(err) {
                 console.error(err);

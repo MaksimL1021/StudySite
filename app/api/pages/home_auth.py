@@ -13,6 +13,8 @@ router = APIRouter()
 @router.get("/")
 async def page_home(request: Request):
     user = get_current_user(request)
+    if not user:
+        return RedirectResponse("/login", status_code=302)
     return templates.TemplateResponse(
         request=request,
         name="home.html",
