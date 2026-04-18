@@ -37,6 +37,17 @@ function normalizeTaskOrder(taskIds) {
     return taskIds.map((id) => String(id)).filter((id) => id.length > 0);
 }
 
+function collectTaskOrderFromDom() {
+    const taskList = document.querySelector(".task-list");
+    if (!taskList) {
+        return [];
+    }
+
+    const cards = Array.from(taskList.querySelectorAll(".task-card:not(.add-task-card)"));
+    const taskIds = cards.map((card) => card.getAttribute("data-real-id"));
+    return normalizeTaskOrder(taskIds);
+}
+
 async function persistTaskOrder(taskIds) {
     return fetch("/api/v1/tasks/reorder", {
         method: "POST",
@@ -212,6 +223,16 @@ export function toggleEditMode() {
 export async function confirmAdminEditChanges() {
     try {
         await persistPendingTaskMutations();
+
+        const sortableOrder =
+            typeof window.getAdminTaskOrder === "function"
+                ? normalizeTaskOrder(window.getAdminTaskOrder())
+                : [];
+        const domOrder = collectTaskOrderFromDom();
+        const effectiveOrder = sortableOrder.length > 0 ? sortableOrder : domOrder;
+        if (effectiveOrder.length > 0) {
+            pendingTaskOrder = effectiveOrder;
+        }
 
         if (pendingLinksReorder) {
             const linksResponse = await persistLinksReorder(pendingLinksReorder);

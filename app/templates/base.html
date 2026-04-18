@@ -877,23 +877,89 @@
 
         window.addEventListener('popstate', handleResultsPopstate);
 
+        function getCardStableStateKey(card, idx) {
+            const realId = (card.getAttribute('data-real-id') || '').trim();
+            if (realId !== '') {
+                return 'task:' + realId;
+            }
+            return 'idx:' + idx;
+        }
+
+        function getSavedCardState(savedAnswers, card, idx) {
+            if (!savedAnswers || typeof savedAnswers !== 'object') {
+                return null;
+            }
+
+            const realId = (card.getAttribute('data-real-id') || '').trim();
+            if (realId !== '') {
+                if (savedAnswers['task:' + realId] !== undefined) {
+                    return savedAnswers['task:' + realId];
+                }
+                if (savedAnswers[realId] !== undefined) {
+                    return savedAnswers[realId];
+                }
+            }
+
+            if (savedAnswers['idx:' + idx] !== undefined) {
+                return savedAnswers['idx:' + idx];
+            }
+            if (savedAnswers[idx] !== undefined) {
+                return savedAnswers[idx];
+            }
+            if (savedAnswers[String(idx)] !== undefined) {
+                return savedAnswers[String(idx)];
+            }
+
+            return null;
+        }
+
+        function normalizeSavedAnswersByTaskId(savedAnswers) {
+            if (!savedAnswers || typeof savedAnswers !== 'object') {
+                return { normalized: {}, changed: false };
+            }
+
+            const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
+            const normalized = {};
+
+            cards.forEach((card, idx) => {
+                const state = getSavedCardState(savedAnswers, card, idx);
+                if (state === null || state === undefined || typeof state !== 'object') {
+                    return;
+                }
+                normalized[getCardStableStateKey(card, idx)] = state;
+            });
+
+            Object.keys(savedAnswers).forEach((key) => {
+                if (key.startsWith('__')) {
+                    normalized[key] = savedAnswers[key];
+                }
+            });
+
+            const oldKeys = Object.keys(savedAnswers).filter((key) => !key.startsWith('__')).sort();
+            const newKeys = Object.keys(normalized).filter((key) => !key.startsWith('__')).sort();
+            const changed = oldKeys.length !== newKeys.length || oldKeys.some((key, i) => key !== newKeys[i]);
+
+            return { normalized, changed };
+        }
+
         function applySavedAnswers(savedAnswers) {
             const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
             cards.forEach((card, idx) => {
-                if (!savedAnswers[idx]) {
+                const cardState = getSavedCardState(savedAnswers, card, idx);
+                if (!cardState || typeof cardState !== 'object') {
                     return;
                 }
                 const inputs = card.querySelectorAll('input[type="text"], input[type="number"], textarea');
                 inputs.forEach((inp, i) => {
-                    if (savedAnswers[idx][i] !== undefined) {
-                        inp.value = savedAnswers[idx][i];
+                    if (cardState[i] !== undefined) {
+                        inp.value = cardState[i];
                     }
                 });
-                if (savedAnswers[idx].statusHtml) {
+                if (cardState.statusHtml) {
                     const statusDiv = card.querySelector('.task-status');
                     if (statusDiv) {
-                        statusDiv.innerHTML = savedAnswers[idx].statusHtml;
-                        statusDiv.className = savedAnswers[idx].statusClass || 'task-status';
+                        statusDiv.innerHTML = cardState.statusHtml;
+                        statusDiv.className = cardState.statusClass || 'task-status';
                     }
                 }
             });
@@ -919,7 +985,7 @@
                     hasAnswers = true;
                 }
                 if (hasAnswers) {
-                    answersToSave[idx] = cardAnswers;
+                    answersToSave[getCardStableStateKey(card, idx)] = cardAnswers;
                 }
             });
             return answersToSave;
@@ -978,6 +1044,7 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             let savedAnswers = await loadSavedAnswersFromDb();
+            let shouldSaveNormalizedState = false;
             if (Object.keys(savedAnswers).length === 0) {
                 const legacySavedAnswersJSON = localStorage.getItem(legacyPageKey);
                 if (legacySavedAnswersJSON) {
@@ -985,7 +1052,7 @@
                         const legacySavedAnswers = JSON.parse(legacySavedAnswersJSON);
                         if (legacySavedAnswers && typeof legacySavedAnswers === 'object') {
                             savedAnswers = legacySavedAnswers;
-                            await saveAnswersToDb(savedAnswers);
+                            shouldSaveNormalizedState = true;
                         }
                     } catch (e) {
                         console.error('Failed to parse legacy localStorage answers', e);
@@ -993,6 +1060,14 @@
                     localStorage.removeItem(legacyPageKey);
                 }
             }
+
+            const normalizedResult = normalizeSavedAnswersByTaskId(savedAnswers);
+            savedAnswers = normalizedResult.normalized;
+
+            if (shouldSaveNormalizedState || normalizedResult.changed) {
+                await saveAnswersToDb(savedAnswers);
+            }
+
             applySavedAnswers(savedAnswers);
 
             // Восстанавливаем заблокированное состояние кнопок для заполненных ответов
