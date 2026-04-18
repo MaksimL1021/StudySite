@@ -223,7 +223,9 @@ class DbTaskRepository(TaskRepository):
                 return False
 
             incoming_rows = (
-                session.execute(select(TaskOrm).where(TaskOrm.id.in_(normalized_ids))).scalars().all()
+                session.execute(select(TaskOrm).where(TaskOrm.id.in_(normalized_ids)))
+                .scalars()
+                .all()
             )
             if not incoming_rows:
                 return False
@@ -251,7 +253,9 @@ class DbTaskRepository(TaskRepository):
 
             group_rows.sort(
                 key=lambda item: (
-                    item.order_index if item.order_index is not None else _safe_int(item.problem_number),
+                    item.order_index
+                    if item.order_index is not None
+                    else _safe_int(item.problem_number),
                     _safe_int(item.problem_number),
                     item.created_at,
                 )
