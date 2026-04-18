@@ -297,9 +297,7 @@
             {% endif %}
         
             <button class="show-answer-btn" id="toggle_btn_{{ i }}" onclick="toggleAnswer({{ i }})">Показать ответ</button>
-            <div class="task-answer-box" id="answer_box_{{ i }}">
-                {{ task.answer }}
-            </div>
+            <div class="task-answer-box" id="answer_box_{{ i }}">{{ task.answer | trim }}</div>
         </div>
 
     </div>
