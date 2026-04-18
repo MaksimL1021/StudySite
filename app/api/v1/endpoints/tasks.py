@@ -169,7 +169,9 @@ async def api_reorder_tasks(
     admin=Depends(require_admin),
     task_service: TaskService = Depends(get_task_service),
 ):
-    task_service.reorder_tasks(req.task_ids)
+    ok = task_service.reorder_tasks(req.task_ids)
+    if not ok:
+        raise HTTPException(status_code=400, detail="Некорректные данные перестановки задач.")
     return {"ok": True}
 
 

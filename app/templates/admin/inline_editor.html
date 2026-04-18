@@ -7,6 +7,25 @@ body.edit-mode-active .task-card__pill {
     transform: translateX(36px);
 }
 
+/* Live-нумерация карточек в edit mode во время drag-and-drop */
+body.edit-mode-active .task-list {
+    counter-reset: admin-task-order;
+}
+
+body.edit-mode-active .task-list > .task-card:not(.add-task-card) {
+    counter-increment: admin-task-order;
+}
+
+body.edit-mode-active .task-list > .task-card:not(.add-task-card) .task-card__pill {
+    font-size: 0 !important;
+}
+
+body.edit-mode-active .task-list > .task-card:not(.add-task-card) .task-card__pill::before {
+    content: "Задача " counter(admin-task-order);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
 .admin-drag-handle {
     position: absolute;
     left: 24px;
@@ -302,6 +321,19 @@ let taskSortable = null;
 let inlineFormMode = 'create';
 let inlineEditingTask = null;
 let inlineTasksCache = new Map();
+let latestTaskOrderIds = [];
+
+function collectCurrentTaskOrderIds() {
+    const taskList = document.querySelector('.task-list');
+    if (!taskList) {
+        return [];
+    }
+
+    return Array.from(taskList.querySelectorAll('.task-card:not(.add-task-card)'))
+        .map((card) => card.getAttribute('data-real-id'))
+        .map((id) => String(id || '').trim())
+        .filter((id) => id.length > 0);
+}
 
 function escapeHtmlAttr(value) {
     return String(value ?? '')
@@ -467,9 +499,14 @@ function upsertPendingPreview(taskId, previewData) {
 function enableDragAndDrop() {
     const taskList = document.querySelector('.task-list');
     if (!taskList) return;
+
+    if (taskSortable) {
+        return;
+    }
     
     if (typeof Sortable !== 'undefined') {
         taskSortable = new Sortable(taskList, {
+            draggable: '.task-card:not(.add-task-card)',
             handle: '.admin-drag-handle',
             animation: 150,
             ghostClass: 'sortable-ghost',
@@ -479,8 +516,8 @@ function enableDragAndDrop() {
             scrollSensitivity: 220,
             scrollSpeed: 45,
             onEnd: async function () {
-                const cards = Array.from(taskList.querySelectorAll('.task-card:not(.add-task-card)'));
-                const newIds = cards.map(c => c.getAttribute('data-real-id')).filter(id => id);
+                const newIds = collectCurrentTaskOrderIds();
+                latestTaskOrderIds = [...newIds];
 
                 if (typeof window.handleAdminTaskReorder === 'function') {
                     try {
@@ -509,6 +546,8 @@ function enableDragAndDrop() {
                 }
             }
         });
+
+        latestTaskOrderIds = collectCurrentTaskOrderIds();
     }
 }
 
@@ -517,6 +556,7 @@ function disableDragAndDrop() {
         taskSortable.destroy();
         taskSortable = null;
     }
+    latestTaskOrderIds = [];
 }
 
 const templateOptions = [
@@ -1256,6 +1296,13 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.innerText = originalText;
         }
     });
+
+    window.getAdminTaskOrder = () => {
+        if (latestTaskOrderIds.length > 0) {
+            return [...latestTaskOrderIds];
+        }
+        return collectCurrentTaskOrderIds();
+    };
 
 });
 

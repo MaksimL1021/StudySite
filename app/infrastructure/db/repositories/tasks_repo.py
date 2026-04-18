@@ -210,12 +210,68 @@ class DbTaskRepository(TaskRepository):
 
     def reorder_tasks(self, task_ids: list[str]) -> bool:
         with self._session_factory()() as session:
-            for idx, task_id in enumerate(task_ids, start=1):
-                row = session.get(TaskOrm, task_id)
-                if not row:
+            normalized_ids: list[str] = []
+            seen_ids: set[str] = set()
+            for raw_id in task_ids:
+                task_id = str(raw_id).strip()
+                if not task_id or task_id in seen_ids:
                     continue
+                seen_ids.add(task_id)
+                normalized_ids.append(task_id)
+
+            if not normalized_ids:
+                return False
+
+            incoming_rows = (
+                session.execute(select(TaskOrm).where(TaskOrm.id.in_(normalized_ids))).scalars().all()
+            )
+            if not incoming_rows:
+                return False
+
+            anchor = incoming_rows[0]
+            group_content_type = anchor.content_type
+            group_number = anchor.number
+
+            for row in incoming_rows:
+                if row.content_type != group_content_type or row.number != group_number:
+                    return False
+
+            group_rows = (
+                session.execute(
+                    select(TaskOrm).where(
+                        TaskOrm.content_type == group_content_type,
+                        TaskOrm.number == group_number,
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if not group_rows:
+                return False
+
+            group_rows.sort(
+                key=lambda item: (
+                    item.order_index if item.order_index is not None else _safe_int(item.problem_number),
+                    _safe_int(item.problem_number),
+                    item.created_at,
+                )
+            )
+            rows_by_id = {row.id: row for row in group_rows}
+
+            final_order_ids: list[str] = []
+            for task_id in normalized_ids:
+                if task_id in rows_by_id:
+                    final_order_ids.append(task_id)
+
+            for row in group_rows:
+                if row.id not in final_order_ids:
+                    final_order_ids.append(row.id)
+
+            for idx, task_id in enumerate(final_order_ids, start=1):
+                row = rows_by_id[task_id]
                 row.problem_number = str(idx)
                 row.order_index = idx
                 row.updated_at = _now_str()
+
             session.commit()
             return True
