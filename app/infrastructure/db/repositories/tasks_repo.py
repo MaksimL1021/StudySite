@@ -1,4 +1,6 @@
 from datetime import datetime
+from pathlib import Path
+import re
 import uuid
 
 from sqlalchemy import delete, select
@@ -17,6 +19,39 @@ def _now_str() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _split_name_and_suffix(filename: str) -> tuple[str, str]:
+    suffix = "".join(Path(filename).suffixes)
+    if suffix:
+        return filename[: -len(suffix)], suffix
+    return filename, ""
+
+
+def _make_unique_name(filename: str, occupied_names: set[str]) -> str:
+    if filename not in occupied_names:
+        return filename
+
+    stem, suffix = _split_name_and_suffix(filename)
+    idx = 2
+    while True:
+        candidate = f"{stem}_{idx}{suffix}"
+        if candidate not in occupied_names:
+            return candidate
+        idx += 1
+
+
+_SAFE_TOKEN_RE = re.compile(r"[^0-9A-Za-z_-]+")
+
+
+def _safe_token(value: str) -> str:
+    token = _SAFE_TOKEN_RE.sub("_", (value or "").strip())
+    token = token.strip("_")
+    return token or "x"
+
+
+def _normalize_section_token(content_type: str) -> str:
+    return _safe_token(content_type).lower()
+
+
 def _fallback_content_type(content_type: str) -> str | None:
     normalized = (content_type or "").strip().lower()
     if normalized in {"dz", "kr"}:
@@ -28,9 +63,86 @@ def _fallback_content_type(content_type: str) -> str | None:
 
 
 class DbTaskRepository(TaskRepository):
+    def __init__(self, uploads_dir: Path | None = None):
+        self._uploads_dir = uploads_dir or Path("app/static/uploads")
+        self._uploads_dir.mkdir(parents=True, exist_ok=True)
+
     @staticmethod
     def _session_factory():
         return get_session_factory()
+
+    def _build_task_attachment_name(self, task: TaskOrm, field_name: str, source_name: str) -> str:
+        _, suffix = _split_name_and_suffix(source_name)
+        base = (
+            f"{_safe_token(task.number)}"
+            f"_{_normalize_section_token(task.content_type)}"
+            f"_{_safe_token(task.problem_number)}"
+        )
+
+        if (task.number or "").strip() == "27" and field_name == "file_filename":
+            return f"{base}_A{suffix}"
+        if (task.number or "").strip() == "27" and field_name == "file_b_filename":
+            return f"{base}_Б{suffix}"
+
+        if field_name == "file_filename":
+            return f"{base}{suffix}"
+        if field_name == "file_b_filename":
+            return f"{base}_b{suffix}"
+
+        return f"{base}_image{suffix}"
+
+    def _rename_group_attachments(self, group_rows: list[TaskOrm]) -> None:
+        if not group_rows:
+            return
+
+        planned_moves: list[tuple[TaskOrm, str, str, str]] = []
+        for row in group_rows:
+            for field_name in ("image_filename", "file_filename", "file_b_filename"):
+                source_name = getattr(row, field_name)
+                if not source_name:
+                    continue
+                target_name = self._build_task_attachment_name(row, field_name, source_name)
+                if source_name == target_name:
+                    continue
+                planned_moves.append((row, field_name, source_name, target_name))
+
+        if not planned_moves:
+            return
+
+        moved_to_tmp: list[tuple[Path, TaskOrm, str, str, str]] = []
+        try:
+            for row, field_name, source_name, target_name in planned_moves:
+                source_path = self._uploads_dir / source_name
+                if not source_path.exists():
+                    continue
+
+                tmp_name = f"tmp_{uuid.uuid4().hex}_{source_name}"
+                tmp_path = self._uploads_dir / tmp_name
+                source_path.rename(tmp_path)
+                moved_to_tmp.append((tmp_path, row, field_name, source_name, target_name))
+
+            if not moved_to_tmp:
+                return
+
+            occupied_names = {path.name for path in self._uploads_dir.iterdir() if path.is_file()}
+
+            for tmp_path, row, field_name, _source_name, target_name in moved_to_tmp:
+                occupied_names.discard(tmp_path.name)
+                final_name = _make_unique_name(target_name, occupied_names)
+                final_path = self._uploads_dir / final_name
+                tmp_path.rename(final_path)
+                setattr(row, field_name, final_name)
+                occupied_names.add(final_name)
+        except Exception:
+            for tmp_path, _row, _field_name, source_name, _target_name in moved_to_tmp:
+                if not tmp_path.exists():
+                    continue
+                rollback_name = source_name
+                rollback_name = _make_unique_name(
+                    rollback_name, {p.name for p in self._uploads_dir.iterdir() if p.is_file()}
+                )
+                tmp_path.rename(self._uploads_dir / rollback_name)
+            raise
 
     def _to_data(self, task: TaskOrm) -> TaskData:
         return TaskData(
@@ -277,5 +389,6 @@ class DbTaskRepository(TaskRepository):
                 row.order_index = idx
                 row.updated_at = _now_str()
 
+            self._rename_group_attachments(group_rows)
             session.commit()
             return True

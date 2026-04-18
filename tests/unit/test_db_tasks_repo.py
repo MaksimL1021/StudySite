@@ -6,10 +6,17 @@ from app.infrastructure.db.session import init_db, reset_db_engine_cache
 from app.repositories.tasks import TaskData
 
 
-def _task_data(number: str, problem_number: str, answer: str, created_by: str = "test") -> TaskData:
+def _task_data(
+    number: str,
+    problem_number: str,
+    answer: str,
+    created_by: str = "test",
+    content_type: str = "dz",
+) -> TaskData:
+    mode = "kr" if content_type.startswith("kr") else "dz"
     return TaskData(
         id="",
-        content_type="dz",
+        content_type=content_type,
         template_type="1",
         number=number,
         problem_number=problem_number,
@@ -20,9 +27,9 @@ def _task_data(number: str, problem_number: str, answer: str, created_by: str = 
         file_b_filename=None,
         created_at="2026-04-03 00:00:00",
         created_by=created_by,
-        mode="dz",
+        mode=mode,
         mode_version=1,
-        collection_id=f"{number}:dz:1",
+        collection_id=f"{number}:{mode}:1",
         order_index=int(problem_number),
         prompt_type="text",
         prompt_text="sample",
@@ -41,7 +48,7 @@ def test_db_repo_crud_and_reorder(tmp_path: Path) -> None:
     init_db()
 
     try:
-        repo = DbTaskRepository()
+        repo = DbTaskRepository(uploads_dir=tmp_path / "uploads")
 
         t1 = repo.create_task(_task_data(number="1", problem_number="1", answer="57"))
         t2 = repo.create_task(_task_data(number="1", problem_number="2", answer="58"))
@@ -81,7 +88,7 @@ def test_db_repo_content_type_fallback_dz_and_dz1(tmp_path: Path) -> None:
     init_db()
 
     try:
-        repo = DbTaskRepository()
+        repo = DbTaskRepository(uploads_dir=tmp_path / "uploads")
 
         task = _task_data(number="24", problem_number="1", answer="42")
         task.content_type = "dz1"
@@ -110,7 +117,7 @@ def test_db_repo_reorder_partial_ids_keeps_group_consistent(tmp_path: Path) -> N
     init_db()
 
     try:
-        repo = DbTaskRepository()
+        repo = DbTaskRepository(uploads_dir=tmp_path / "uploads")
 
         t1 = repo.create_task(_task_data(number="1", problem_number="1", answer="a1"))
         t2 = repo.create_task(_task_data(number="1", problem_number="2", answer="a2"))
@@ -136,7 +143,7 @@ def test_db_repo_reorder_rejects_mixed_groups(tmp_path: Path) -> None:
     init_db()
 
     try:
-        repo = DbTaskRepository()
+        repo = DbTaskRepository(uploads_dir=tmp_path / "uploads")
 
         dz_task = repo.create_task(_task_data(number="1", problem_number="1", answer="dz-a"))
         kr_payload = _task_data(number="1", problem_number="1", answer="kr-a")
@@ -154,6 +161,110 @@ def test_db_repo_reorder_rejects_mixed_groups(tmp_path: Path) -> None:
         assert [task.id for task in kr_tasks] == [kr_task.id]
         assert dz_tasks[0].problem_number == "1"
         assert kr_tasks[0].problem_number == "1"
+    finally:
+        settings.DATABASE_URL = previous_url
+        reset_db_engine_cache()
+
+
+def test_db_repo_reorder_renames_files_for_kr(tmp_path: Path) -> None:
+    db_file = tmp_path / "test_tasks_reorder_rename.db"
+    previous_url = settings.DATABASE_URL
+
+    settings.DATABASE_URL = f"sqlite:///{db_file}"
+    reset_db_engine_cache()
+    init_db()
+
+    uploads_dir = tmp_path / "uploads"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+
+    (uploads_dir / "1_kr_1_image.png").write_bytes(b"img-task-1")
+    (uploads_dir / "1_kr_2_image.png").write_bytes(b"img-task-2")
+    (uploads_dir / "1_kr_1.txt").write_text("file-task-1", encoding="utf-8")
+    (uploads_dir / "1_kr_2.txt").write_text("file-task-2", encoding="utf-8")
+
+    try:
+        repo = DbTaskRepository(uploads_dir=uploads_dir)
+
+        payload1 = _task_data(number="1", problem_number="1", answer="a1", content_type="kr")
+        payload1.image_filename = "1_kr_1_image.png"
+        payload1.file_filename = "1_kr_1.txt"
+        t1 = repo.create_task(payload1)
+
+        payload2 = _task_data(number="1", problem_number="2", answer="a2", content_type="kr")
+        payload2.image_filename = "1_kr_2_image.png"
+        payload2.file_filename = "1_kr_2.txt"
+        t2 = repo.create_task(payload2)
+
+        ok = repo.reorder_tasks([t2.id, t1.id])
+        assert ok is True
+
+        reordered = repo.get_tasks_by_number("1", "kr")
+        by_id = {task.id: task for task in reordered}
+
+        assert by_id[t2.id].problem_number == "1"
+        assert by_id[t2.id].image_filename == "1_kr_1_image.png"
+        assert by_id[t2.id].file_filename == "1_kr_1.txt"
+
+        assert by_id[t1.id].problem_number == "2"
+        assert by_id[t1.id].image_filename == "1_kr_2_image.png"
+        assert by_id[t1.id].file_filename == "1_kr_2.txt"
+
+        assert (uploads_dir / "1_kr_1_image.png").read_bytes() == b"img-task-2"
+        assert (uploads_dir / "1_kr_2_image.png").read_bytes() == b"img-task-1"
+        assert (uploads_dir / "1_kr_1.txt").read_text(encoding="utf-8") == "file-task-2"
+        assert (uploads_dir / "1_kr_2.txt").read_text(encoding="utf-8") == "file-task-1"
+    finally:
+        settings.DATABASE_URL = previous_url
+        reset_db_engine_cache()
+
+
+def test_db_repo_reorder_uses_a_b_suffix_for_27(tmp_path: Path) -> None:
+    db_file = tmp_path / "test_tasks_reorder_skip_27.db"
+    previous_url = settings.DATABASE_URL
+
+    settings.DATABASE_URL = f"sqlite:///{db_file}"
+    reset_db_engine_cache()
+    init_db()
+
+    uploads_dir = tmp_path / "uploads"
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+
+    (uploads_dir / "legacy_27_task1_a.txt").write_text("task1-a", encoding="utf-8")
+    (uploads_dir / "legacy_27_task1_b.txt").write_text("task1-b", encoding="utf-8")
+    (uploads_dir / "legacy_27_task2_a.txt").write_text("task2-a", encoding="utf-8")
+    (uploads_dir / "legacy_27_task2_b.txt").write_text("task2-b", encoding="utf-8")
+
+    try:
+        repo = DbTaskRepository(uploads_dir=uploads_dir)
+
+        payload1 = _task_data(number="27", problem_number="1", answer="a1", content_type="kr")
+        payload1.file_filename = "legacy_27_task1_a.txt"
+        payload1.file_b_filename = "legacy_27_task1_b.txt"
+        t1 = repo.create_task(payload1)
+
+        payload2 = _task_data(number="27", problem_number="2", answer="a2", content_type="kr")
+        payload2.file_filename = "legacy_27_task2_a.txt"
+        payload2.file_b_filename = "legacy_27_task2_b.txt"
+        t2 = repo.create_task(payload2)
+
+        ok = repo.reorder_tasks([t2.id, t1.id])
+        assert ok is True
+
+        reordered = repo.get_tasks_by_number("27", "kr")
+        by_id = {task.id: task for task in reordered}
+
+        assert by_id[t2.id].problem_number == "1"
+        assert by_id[t2.id].file_filename == "27_kr_1_A.txt"
+        assert by_id[t2.id].file_b_filename == "27_kr_1_Б.txt"
+
+        assert by_id[t1.id].problem_number == "2"
+        assert by_id[t1.id].file_filename == "27_kr_2_A.txt"
+        assert by_id[t1.id].file_b_filename == "27_kr_2_Б.txt"
+
+        assert (uploads_dir / "27_kr_1_A.txt").read_text(encoding="utf-8") == "task2-a"
+        assert (uploads_dir / "27_kr_1_Б.txt").read_text(encoding="utf-8") == "task2-b"
+        assert (uploads_dir / "27_kr_2_A.txt").read_text(encoding="utf-8") == "task1-a"
+        assert (uploads_dir / "27_kr_2_Б.txt").read_text(encoding="utf-8") == "task1-b"
     finally:
         settings.DATABASE_URL = previous_url
         reset_db_engine_cache()
