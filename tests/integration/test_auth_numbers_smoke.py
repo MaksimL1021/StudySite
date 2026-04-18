@@ -22,6 +22,10 @@ def test_login_and_numbers_page_smoke(tmp_path: Path) -> None:
     try:
         client = TestClient(main.app)
 
+        home_redirect = client.get("/", follow_redirects=False)
+        assert home_redirect.status_code == 302
+        assert home_redirect.headers["location"] == "/login"
+
         login_page = client.get("/login")
         assert login_page.status_code == 200
 
