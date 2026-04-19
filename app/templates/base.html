@@ -726,7 +726,15 @@
                     
                     if (statusDiv && statusDiv.innerHTML.trim() !== '') {
                         isCorrect = statusDiv.textContent.includes('Верно');
-                        stHtml = `<span style="color: ${statusDiv.style.color || (isCorrect ? 'var(--color-green)' : 'currentColor')}; font-weight: 700; font-size:0.95rem;">${isCorrect ? 'Верно' : 'Неверно'}</span>`;
+                        let statusColor = '#999';
+                        if (statusDiv.classList.contains('ok')) {
+                            statusColor = 'var(--color-green)';
+                        } else if (statusDiv.classList.contains('bad')) {
+                            statusColor = '#e53e3e';
+                        } else if (isCorrect) {
+                            statusColor = 'var(--color-green)';
+                        }
+                        stHtml = `<span style="color: ${statusColor}; font-weight: 700; font-size:0.95rem;">${isCorrect ? 'Верно' : 'Неверно'}</span>`;
                     } else if (stBlocks.length > 0) {
                         isCorrect = stBlocks[0].html.includes('Верно');
                         stHtml = `<span style="color: ${stBlocks[0].color}; font-weight: 700; font-size:0.95rem;">${isCorrect ? 'Верно' : 'Неверно'}</span>`;
