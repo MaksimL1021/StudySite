@@ -1410,12 +1410,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.getAdminTaskOrder = () => {
-        if (latestTaskOrderIds.length > 0) {
-            return [...latestTaskOrderIds];
-        }
         return collectCurrentTaskOrderIds();
     };
-
 });
 
 function closeInlineAdminModal() {
