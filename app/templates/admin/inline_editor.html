@@ -1302,6 +1302,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     card.style.transition = 'all 0.3s ease';
                     card.style.opacity = '0';
                     card.style.transform = 'scale(0.95)';
+                    
+                    const tId = card.getAttribute('data-task-id');
+                    if (tId) {
+                        const navItem = document.querySelector(`.task-nav-item[data-nav-for="${tId}"]`);
+                        if (navItem) {
+                            navItem.style.transition = 'all 0.3s ease';
+                            navItem.style.opacity = '0';
+                            navItem.style.transform = 'scale(0.8)';
+                            setTimeout(() => navItem.remove(), 300);
+                        }
+                    }
+
                     setTimeout(() => {
                         card.remove();
                     }, 300);
