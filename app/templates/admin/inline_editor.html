@@ -496,12 +496,15 @@ function upsertPendingPreview(taskId, previewData) {
     panel.innerHTML = `<div class="inline-pending-preview__title">Ожидает подтверждения</div>${body}`;
 }
 
-function renderPendingLocalTask(formData) {
+function renderPendingLocalTask(formData, tempId) {
     const taskList = document.querySelector('.task-list');
     if (!taskList) return;
 
     const card = document.createElement('div');
     card.className = 'task-card';
+    if (tempId) {
+        card.setAttribute('data-real-id', tempId);
+    }
     card.style.border = '2px dashed var(--color-green)';
     card.style.opacity = '0.85';
     card.style.position = 'relative';
@@ -1347,13 +1350,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData(form);
         const url = isEdit ? `/api/v1/tasks/${inlineEditingTask.id}` : '/api/v1/tasks/';
         const method = isEdit ? 'PUT' : 'POST';
+        const tempId = isEdit ? null : 'pending-' + Date.now();
 
         if (typeof window.queueAdminTaskMutation === 'function') {
             try {
                 window.queueAdminTaskMutation({
                     url,
                     method,
-                    body: formData
+                    body: formData,
+                    tempId
                 });
 
                 if (isEdit && inlineEditingTask && inlineEditingTask.id) {
@@ -1367,7 +1372,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     inlineTasksCache.delete(String(inlineEditingTask.id));
                 } else {
                     // It's a new task (POST), render a local placeholder card
-                    renderPendingLocalTask(formData);
+                    renderPendingLocalTask(formData, tempId);
                 }
 
                 btn.disabled = false;
