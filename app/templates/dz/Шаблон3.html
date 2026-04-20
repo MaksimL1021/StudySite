@@ -580,6 +580,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }, observerOptions);
 
     tasks.forEach(task => observer.observe(task));
+    
+    // Доп. проверка: если дошли до самого низа страницы, принудительно делаем активной последнюю задачу
+    window.addEventListener('scroll', () => {
+        if (typeof isScrolling !== 'undefined' && isScrolling) return;
+        if (Math.ceil(window.innerHeight + window.scrollY) >= document.body.offsetHeight - 50) {
+            const lastTask = tasks[tasks.length - 1];
+            if (lastTask) {
+                const taskId = lastTask.getAttribute('data-task-id');
+                navItems.forEach(nav => {
+                    if (nav.getAttribute('data-nav-for') === taskId) {
+                        nav.classList.add('active');
+                        const container = document.getElementById('nav_items_container');
+                        if (container) {
+                            const navLeft = nav.offsetLeft;
+                            const navRight = navLeft + nav.offsetWidth;
+                            const containerScrollLeft = container.scrollLeft;
+                            const containerScrollRight = containerScrollLeft + container.offsetWidth;
+                            if (navLeft < containerScrollLeft || navRight > containerScrollRight) {
+                                const currentIndex = Array.from(navItems).indexOf(nav);
+                                const pageIndex = Math.floor(currentIndex / 10);
+                                const itemWidth = navItems[0].offsetWidth + 8;
+                                const scrollPosition = pageIndex * (itemWidth * 10);
+                                container.scrollTo({ left: scrollPosition, behavior: 'smooth' });
+                            }
+                        }
+                    } else {
+                        nav.classList.remove('active');
+                    }
+                });
+            }
+        }
+    });
 });
 
 // Функции для стрелочек <- и -> в шапке
