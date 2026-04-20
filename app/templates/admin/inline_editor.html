@@ -586,11 +586,19 @@ function renderPendingLocalTask(formData) {
     card.appendChild(body);
     card.appendChild(footer);
 
-    const addCard = taskList.querySelector('.add-task-card');
-    if (addCard) {
-        taskList.insertBefore(card, addCard);
+    const problemNumber = parseInt(formData.get('problem_number'), 10);
+    const existingCards = Array.from(taskList.querySelectorAll('.task-card:not(.add-task-card)'));
+    
+    if (!isNaN(problemNumber) && problemNumber > 0 && problemNumber <= existingCards.length) {
+        // Вставляем карточку на нужную позицию (1-based)
+        taskList.insertBefore(card, existingCards[problemNumber - 1]);
     } else {
-        taskList.appendChild(card);
+        const addCard = taskList.querySelector('.add-task-card');
+        if (addCard) {
+            taskList.insertBefore(card, addCard);
+        } else {
+            taskList.appendChild(card);
+        }
     }
 }
 
