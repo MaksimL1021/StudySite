@@ -496,6 +496,50 @@ function upsertPendingPreview(taskId, previewData) {
     panel.innerHTML = `<div class="inline-pending-preview__title">Ожидает подтверждения</div>${body}`;
 }
 
+function renderPendingLocalTask(formData) {
+    const taskList = document.querySelector('.task-list');
+    if (!taskList) return;
+
+    const card = document.createElement('div');
+    card.className = 'task-card';
+    // Намеренно не задаем data-real-id, чтобы он не попал в массив сортировки 
+    // до реального создания на сервере (так как ID еще нет).
+    card.style.border = '2px dashed var(--color-green)';
+    card.style.opacity = '0.85';
+    card.style.position = 'relative';
+
+    const header = document.createElement('div');
+    header.className = 'task-card__section-header admin-drag-handle';
+    header.style.cursor = 'move';
+    header.innerHTML = `
+        <div class="task-card__section-title" style="color: var(--color-green); font-weight: 700;">Новая задача (ожидает подтверждения)</div>
+    `;
+
+    const content = document.createElement('div');
+    content.className = 'task-card__content';
+    let textPreview = escapeHtmlAttr(formData.get('text') || '');
+    if (!textPreview && queuedFileName(formData, 'image')) {
+        textPreview = `[Фотография: ${escapeHtmlAttr(queuedFileName(formData, 'image'))}]`;
+    }
+    
+    // Формируем краткий предпросмотр
+    const ans = escapeHtmlAttr(formData.get('answer') || '');
+    content.innerHTML = `
+        <div style="margin-bottom: 12px; font-size: 0.95rem;">${textPreview}</div>
+        <div style="font-weight: 600; color: var(--color-green); font-size: 0.9rem;">Предполагаемый ответ: ${ans}</div>
+    `;
+
+    card.appendChild(header);
+    card.appendChild(content);
+
+    const addCard = taskList.querySelector('.add-task-card');
+    if (addCard) {
+        taskList.insertBefore(card, addCard);
+    } else {
+        taskList.appendChild(card);
+    }
+}
+
 function enableDragAndDrop() {
     const taskList = document.querySelector('.task-list');
     if (!taskList) return;
@@ -1257,10 +1301,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         fileB: queuedFileName(formData, 'attached_file_b'),
                         image: queuedFileName(formData, 'image')
                     });
-                }
-
-                if (isEdit && inlineEditingTask && inlineEditingTask.id) {
+                    
                     inlineTasksCache.delete(String(inlineEditingTask.id));
+                } else {
+                    // It's a new task (POST), render a local placeholder card
+                    renderPendingLocalTask(formData);
                 }
 
                 btn.disabled = false;
