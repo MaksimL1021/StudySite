@@ -502,35 +502,89 @@ function renderPendingLocalTask(formData) {
 
     const card = document.createElement('div');
     card.className = 'task-card';
-    // Намеренно не задаем data-real-id, чтобы он не попал в массив сортировки 
-    // до реального создания на сервере (так как ID еще нет).
     card.style.border = '2px dashed var(--color-green)';
     card.style.opacity = '0.85';
     card.style.position = 'relative';
 
     const header = document.createElement('div');
-    header.className = 'task-card__section-header admin-drag-handle';
-    header.style.cursor = 'move';
-    header.innerHTML = `
-        <div class="task-card__section-title" style="color: var(--color-green); font-weight: 700;">Новая задача (ожидает подтверждения)</div>
+    header.className = 'task-card__section-header';
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.justifyContent = 'flex-start';
+    header.style.position = 'relative';
+
+    // Drag handle
+    const dragHandle = document.createElement('span');
+    dragHandle.className = 'admin-drag-handle';
+    dragHandle.title = 'Новая задача (ожидает подтверждения)';
+    dragHandle.style.cursor = 'move';
+    dragHandle.innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="5" r="1"></circle><circle cx="15" cy="5" r="1"></circle>
+            <circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle>
+            <circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="19" r="1"></circle>
+        </svg>
     `;
 
-    const content = document.createElement('div');
-    content.className = 'task-card__content';
-    let textPreview = escapeHtmlAttr(formData.get('text') || '');
-    if (!textPreview && queuedFileName(formData, 'image')) {
-        textPreview = `[Фотография: ${escapeHtmlAttr(queuedFileName(formData, 'image'))}]`;
+    // Pill
+    const pill = document.createElement('span');
+    pill.className = 'task-card__pill';
+    pill.textContent = 'Новая задача (в очереди)';
+
+    header.appendChild(dragHandle);
+    header.appendChild(pill);
+
+    // Body
+    const body = document.createElement('div');
+    body.className = 'task-card__body';
+
+    const textVal = formData.get('text') || '';
+    if (textVal) {
+        const textP = document.createElement('p');
+        textP.className = 'task-text';
+        textP.textContent = textVal;
+        body.appendChild(textP);
     }
+
+    const imgFileName = queuedFileName(formData, 'image');
+    if (imgFileName) {
+        const imgDiv = document.createElement('div');
+        imgDiv.style.marginTop = '15px';
+        imgDiv.innerHTML = `<span style="color:var(--color-green); font-weight:600; font-size:0.9rem;">[Будет загружено фото: ${escapeHtmlAttr(imgFileName)}]</span>`;
+        body.appendChild(imgDiv);
+    }
+
+    const fileA = queuedFileName(formData, 'attached_file');
+    if (fileA) {
+        const faDiv = document.createElement('div');
+        faDiv.className = 'task-file';
+        faDiv.style.marginTop = '16px';
+        faDiv.innerHTML = `<span style="color:var(--color-green); font-weight:600; font-size:0.9rem;">[Будет загружен файл А: ${escapeHtmlAttr(fileA)}]</span>`;
+        body.appendChild(faDiv);
+    }
+
+    const fileB = queuedFileName(formData, 'attached_file_b');
+    if (fileB) {
+        const fbDiv = document.createElement('div');
+        fbDiv.className = 'task-file';
+        fbDiv.style.marginTop = '10px';
+        fbDiv.innerHTML = `<span style="color:var(--color-green); font-weight:600; font-size:0.9rem;">[Будет загружен файл Б: ${escapeHtmlAttr(fileB)}]</span>`;
+        body.appendChild(fbDiv);
+    }
+
+    // Footer
+    const footer = document.createElement('div');
+    footer.className = 'task-card__footer';
+    footer.style.padding = '24px';
     
-    // Формируем краткий предпросмотр
-    const ans = escapeHtmlAttr(formData.get('answer') || '');
-    content.innerHTML = `
-        <div style="margin-bottom: 12px; font-size: 0.95rem;">${textPreview}</div>
-        <div style="font-weight: 600; color: var(--color-green); font-size: 0.9rem;">Предполагаемый ответ: ${ans}</div>
+    const ans = formData.get('answer') || '';
+    footer.innerHTML = `
+        <div style="font-weight: 600; color: var(--color-green); font-size: 0.9rem;">Предполагаемый ответ: ${escapeHtmlAttr(ans)}</div>
     `;
 
     card.appendChild(header);
-    card.appendChild(content);
+    card.appendChild(body);
+    card.appendChild(footer);
 
     const addCard = taskList.querySelector('.add-task-card');
     if (addCard) {
