@@ -625,6 +625,7 @@ function enableDragAndDrop() {
             scrollSensitivity: 220,
             scrollSpeed: 45,
             onEnd: async function () {
+                syncTaskNumbers();
                 const newIds = collectCurrentTaskOrderIds();
                 latestTaskOrderIds = [...newIds];
 
@@ -1316,6 +1317,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     setTimeout(() => {
                         card.remove();
+                        syncTaskNumbers();
                     }, 300);
                     return;
                 } catch (err) {
@@ -1385,6 +1387,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     // It's a new task (POST), render a local placeholder card
                     renderPendingLocalTask(formData, tempId);
+                    syncTaskNumbers();
                 }
 
                 btn.disabled = false;
@@ -1425,6 +1428,42 @@ document.addEventListener('DOMContentLoaded', () => {
         return collectCurrentTaskOrderIds();
     };
 });
+
+
+function syncTaskNumbers() {
+    const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
+    const navContainer = document.getElementById('nav_items_container');
+    const navItems = Array.from(document.querySelectorAll('.task-nav-item'));
+    
+    let index = 1;
+    cards.forEach(card => {
+        // skip if marked for deletion (has opacity 0 and is about to be removed soon)
+        if (card.style.opacity === '0') return;
+
+        const oldId = card.getAttribute('data-task-id');
+        
+        card.setAttribute('data-task-id', String(index));
+        card.id = `task_card_${index}`;
+        
+        const pill = card.querySelector('.task-card__pill');
+        if (pill) {
+            pill.textContent = `Задача ${index}`;
+        }
+        
+        if (oldId) {
+            const navItem = navItems.find(n => n.getAttribute('data-nav-for') === oldId);
+            if (navItem && navContainer) {
+                navItem.setAttribute('data-nav-for', String(index));
+                navItem.href = `#task_card_${index}`;
+                navItem.textContent = String(index);
+                // Append in new correct order
+                navContainer.appendChild(navItem);
+            }
+        }
+        
+        index++;
+    });
+}
 
 function closeInlineAdminModal() {
     inlineFormMode = 'create';
