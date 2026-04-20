@@ -653,6 +653,9 @@
                         
                         let pStatusInfo = stBlocks[pIdx] || {html: 'Нет ответа', color: '#999'};
                         let pStatusHtml = `<span style="color: ${pStatusInfo.color}; font-weight: 700; font-size:0.95rem;">${pStatusInfo.html.includes('Верно') ? 'Верно' : (pStatusInfo.html.includes('Неверно') ? 'Неверно' : 'Нет ответа')}</span>`;
+                        if (innerAnsRaw.length === 0) {
+                            pStatusHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Нет ответа</span>';
+                        }
                         
                         let pRowBg = pStatusInfo.html.includes('Верно') ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
                         let btmBorder = (pIdx === parts.length - 1 && !isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
@@ -692,6 +695,9 @@
                         let pAnsHtml = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
                         let pStatusInfo = stBlocks[pIdx] || {html: 'Нет ответа', color: '#999'};
                         let pStatusHtml = `<span style="color: ${pStatusInfo.color}; font-weight: 700; font-size:0.95rem;">${pStatusInfo.html.includes('Верно') ? 'Верно' : (pStatusInfo.html.includes('Неверно') ? 'Неверно' : 'Нет ответа')}</span>`;
+                        if (innerAnsRaw.length === 0) {
+                            pStatusHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Нет ответа</span>';
+                        }
                         
                         let pRowBg = pStatusInfo.html.includes('Верно') ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
                         let btmBorder = (pIdx === allStatuses.length - 1 && !isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
@@ -740,6 +746,10 @@
                     } else if (stBlocks.length > 0) {
                         isCorrect = stBlocks[0].html.includes('Верно');
                         stHtml = `<span style="color: ${stBlocks[0].color}; font-weight: 700; font-size:0.95rem;">${isCorrect ? 'Верно' : 'Неверно'}</span>`;
+                    }
+                    if (innerAnsRaw.length === 0 && (!singleDisplayAns || singleDisplayAns.includes('color:#aaa'))) {
+                        isCorrect = false;
+                        stHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Нет ответа</span>';
                     }
                     
                     let singleRowBg = isCorrect ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
