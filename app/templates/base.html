@@ -340,7 +340,8 @@
                 }
             });
 
-            // Разблокировка кнопки при наборе текста
+            // Разблокировка кнопки при наборе текста - закомментировано по просьбе (оставляем вид "Сохранено")
+            /*
             document.addEventListener('input', (e) => {
                 if (e.target.matches('input[type="text"], input[type="number"], textarea')) {
                     // Разблокируем только кнопку, относящуюся к текущему блоку ввода
@@ -363,6 +364,7 @@
                     }
                 }
             });
+            */
         });
 
         function closeFinishModal() {
@@ -585,7 +587,7 @@
                         let partLabel = partLabelNode ? partLabelNode.textContent.trim() : '';
                         let pStatus = part.querySelector('.task-status');
                         
-                        let sText = 'Нет ответа';
+                        let sText = 'Пропущено';
                         let sColor = '#999';
                         if (pStatus) {
                             if (pStatus.classList.contains('ok')) {
@@ -606,7 +608,7 @@
                     let allStatuses = card.querySelectorAll('.task-status');
                     if (allStatuses.length > 1) {
                         allStatuses.forEach((pStatus, i) => {
-                            let sText = 'Нет ответа';
+                            let sText = 'Пропущено';
                             let sColor = '#999';
                             if (pStatus.classList.contains('ok')) {
                                 sText = 'Верно';
@@ -623,7 +625,7 @@
                         if (isFullyOk) {
                             statusHtml = '<span style="color: var(--color-green); font-weight: 700;">Верно</span>';
                         } else if (isCompletelyEmpty && userAnswer.length === 0) {
-                            statusHtml = '<span style="color: #999; font-weight: 600;">Нет ответа</span>';
+                            statusHtml = '<span style="color: #999; font-weight: 600;">Пропущено</span>';
                         } else {
                             statusHtml = '<span style="color: #e53e3e; font-weight: 700;">Неверно</span>';
                         }
@@ -649,8 +651,11 @@
                         });
                         let pAnsHtml = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
                         
-                        let pStatusInfo = stBlocks[pIdx] || {html: 'Нет ответа', color: '#999'};
-                        let pStatusHtml = `<span style="color: ${pStatusInfo.color}; font-weight: 700; font-size:0.95rem;">${pStatusInfo.html.includes('Верно') ? 'Верно' : (pStatusInfo.html.includes('Неверно') ? 'Неверно' : 'Нет ответа')}</span>`;
+                        let pStatusInfo = stBlocks[pIdx] || {html: 'Пропущено', color: '#999'};
+                        let pStatusHtml = `<span style="color: ${pStatusInfo.color}; font-weight: 700; font-size:0.95rem;">${pStatusInfo.html.includes('Верно') ? 'Верно' : (pStatusInfo.html.includes('Неверно') ? 'Неверно' : 'Пропущено')}</span>`;
+                        if (innerAnsRaw.length === 0) {
+                            pStatusHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Пропущено</span>';
+                        }
                         
                         let pRowBg = pStatusInfo.html.includes('Верно') ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
                         let btmBorder = (pIdx === parts.length - 1 && !isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
@@ -688,8 +693,11 @@
                         }
 
                         let pAnsHtml = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
-                        let pStatusInfo = stBlocks[pIdx] || {html: 'Нет ответа', color: '#999'};
-                        let pStatusHtml = `<span style="color: ${pStatusInfo.color}; font-weight: 700; font-size:0.95rem;">${pStatusInfo.html.includes('Верно') ? 'Верно' : (pStatusInfo.html.includes('Неверно') ? 'Неверно' : 'Нет ответа')}</span>`;
+                        let pStatusInfo = stBlocks[pIdx] || {html: 'Пропущено', color: '#999'};
+                        let pStatusHtml = `<span style="color: ${pStatusInfo.color}; font-weight: 700; font-size:0.95rem;">${pStatusInfo.html.includes('Верно') ? 'Верно' : (pStatusInfo.html.includes('Неверно') ? 'Неверно' : 'Пропущено')}</span>`;
+                        if (innerAnsRaw.length === 0) {
+                            pStatusHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Пропущено</span>';
+                        }
                         
                         let pRowBg = pStatusInfo.html.includes('Верно') ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
                         let btmBorder = (pIdx === allStatuses.length - 1 && !isLastCard) ? 'border-bottom: 2px solid #D1D5DB;' : '';
@@ -720,7 +728,7 @@
                         singleDisplayAns = innerAnsRaw.length > 0 ? innerAnsRaw.join(' ') : '<span style="color:#aaa; font-weight:500;">—</span>';
                     }
                     
-                    let stHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Нет ответа</span>';
+                    let stHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Пропущено</span>';
                     let statusDiv = card.querySelector('.task-status');
                     let isCorrect = false;
                     
@@ -738,6 +746,10 @@
                     } else if (stBlocks.length > 0) {
                         isCorrect = stBlocks[0].html.includes('Верно');
                         stHtml = `<span style="color: ${stBlocks[0].color}; font-weight: 700; font-size:0.95rem;">${isCorrect ? 'Верно' : 'Неверно'}</span>`;
+                    }
+                    if (innerAnsRaw.length === 0 && (!singleDisplayAns || singleDisplayAns.includes('color:#aaa'))) {
+                        isCorrect = false;
+                        stHtml = '<span style="color: #999; font-weight: 700; font-size:0.95rem;">Пропущено</span>';
                     }
                     
                     let singleRowBg = isCorrect ? '#f4fbf7' : (innerAnsRaw.length === 0 ? 'transparent' : '#fffafa');
@@ -955,6 +967,27 @@
                         inp.value = cardState[i];
                     }
                 });
+                
+                // Only mark button as "Сохранено" (disabled) when a statusHtml was explicitly saved
+                // (i.e., after the user actually submitted/checked the answer).
+                if (cardState.statusHtml) {
+                    const submitBtns = card.querySelectorAll('.task-submit-btn');
+                    submitBtns.forEach(btn => {
+                        if (!btn.disabled) {
+                            const origText = btn.dataset.origText || btn.innerHTML;
+                            btn.dataset.origText = origText;
+                            
+                            btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;vertical-align:text-bottom;margin-right:6px;"><path d="M20 6L9 17l-5-5"></path></svg>Сохранено';
+                            btn.style.backgroundColor = '#f4fbf7';
+                            btn.style.color = 'var(--color-green)';
+                            btn.style.borderColor = '#cce8d1';
+                            btn.style.opacity = '0.9';
+                            btn.style.cursor = 'not-allowed';
+                            btn.disabled = true;
+                        }
+                    });
+                }
+
                 if (cardState.statusHtml) {
                     const statusDiv = card.querySelector('.task-status');
                     if (statusDiv) {

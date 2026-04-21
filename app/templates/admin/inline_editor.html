@@ -321,7 +321,6 @@ let taskSortable = null;
 let inlineFormMode = 'create';
 let inlineEditingTask = null;
 let inlineTasksCache = new Map();
-let latestTaskOrderIds = [];
 
 function collectCurrentTaskOrderIds() {
     const taskList = document.querySelector('.task-list');
@@ -496,6 +495,115 @@ function upsertPendingPreview(taskId, previewData) {
     panel.innerHTML = `<div class="inline-pending-preview__title">Ожидает подтверждения</div>${body}`;
 }
 
+function renderPendingLocalTask(formData, tempId) {
+    const taskList = document.querySelector('.task-list');
+    if (!taskList) return;
+
+    const card = document.createElement('div');
+    card.className = 'task-card';
+    if (tempId) {
+        card.setAttribute('data-real-id', tempId);
+    }
+    card.style.border = '2px dashed var(--color-green)';
+    card.style.opacity = '0.85';
+    card.style.position = 'relative';
+
+    const header = document.createElement('div');
+    header.className = 'task-card__section-header';
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.justifyContent = 'flex-start';
+    header.style.position = 'relative';
+
+    // Drag handle
+    const dragHandle = document.createElement('span');
+    dragHandle.className = 'admin-drag-handle';
+    dragHandle.title = 'Новая задача (ожидает подтверждения)';
+    dragHandle.style.cursor = 'move';
+    dragHandle.innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="9" cy="5" r="1"></circle><circle cx="15" cy="5" r="1"></circle>
+            <circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle>
+            <circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="19" r="1"></circle>
+        </svg>
+    `;
+
+    // Pill
+    const pill = document.createElement('span');
+    pill.className = 'task-card__pill';
+    pill.textContent = 'Новая задача (в очереди)';
+
+    header.appendChild(dragHandle);
+    header.appendChild(pill);
+
+    // Body
+    const body = document.createElement('div');
+    body.className = 'task-card__body';
+
+    const textVal = formData.get('text') || '';
+    if (textVal) {
+        const textP = document.createElement('p');
+        textP.className = 'task-text';
+        textP.textContent = textVal;
+        body.appendChild(textP);
+    }
+
+    const imgFileName = queuedFileName(formData, 'image');
+    if (imgFileName) {
+        const imgDiv = document.createElement('div');
+        imgDiv.style.marginTop = '15px';
+        imgDiv.innerHTML = `<span style="color:var(--color-green); font-weight:600; font-size:0.9rem;">[Будет загружено фото: ${escapeHtmlAttr(imgFileName)}]</span>`;
+        body.appendChild(imgDiv);
+    }
+
+    const fileA = queuedFileName(formData, 'attached_file');
+    if (fileA) {
+        const faDiv = document.createElement('div');
+        faDiv.className = 'task-file';
+        faDiv.style.marginTop = '16px';
+        faDiv.innerHTML = `<span style="color:var(--color-green); font-weight:600; font-size:0.9rem;">[Будет загружен файл А: ${escapeHtmlAttr(fileA)}]</span>`;
+        body.appendChild(faDiv);
+    }
+
+    const fileB = queuedFileName(formData, 'attached_file_b');
+    if (fileB) {
+        const fbDiv = document.createElement('div');
+        fbDiv.className = 'task-file';
+        fbDiv.style.marginTop = '10px';
+        fbDiv.innerHTML = `<span style="color:var(--color-green); font-weight:600; font-size:0.9rem;">[Будет загружен файл Б: ${escapeHtmlAttr(fileB)}]</span>`;
+        body.appendChild(fbDiv);
+    }
+
+    // Footer
+    const footer = document.createElement('div');
+    footer.className = 'task-card__footer';
+    footer.style.padding = '24px';
+    
+    const ans = formData.get('answer') || '';
+    footer.innerHTML = `
+        <div style="font-weight: 600; color: var(--color-green); font-size: 0.9rem;">Предполагаемый ответ: ${escapeHtmlAttr(ans)}</div>
+    `;
+
+    card.appendChild(header);
+    card.appendChild(body);
+    card.appendChild(footer);
+
+    const problemNumber = parseInt(formData.get('problem_number'), 10);
+    const existingCards = Array.from(taskList.querySelectorAll('.task-card:not(.add-task-card)'));
+    
+    if (!isNaN(problemNumber) && problemNumber > 0 && problemNumber <= existingCards.length) {
+        // Вставляем карточку на нужную позицию (1-based)
+        taskList.insertBefore(card, existingCards[problemNumber - 1]);
+    } else {
+        const addCard = taskList.querySelector('.add-task-card');
+        if (addCard) {
+            taskList.insertBefore(card, addCard);
+        } else {
+            taskList.appendChild(card);
+        }
+    }
+}
+
 function enableDragAndDrop() {
     const taskList = document.querySelector('.task-list');
     if (!taskList) return;
@@ -516,8 +624,8 @@ function enableDragAndDrop() {
             scrollSensitivity: 220,
             scrollSpeed: 45,
             onEnd: async function () {
+                syncTaskNumbers();
                 const newIds = collectCurrentTaskOrderIds();
-                latestTaskOrderIds = [...newIds];
 
                 if (typeof window.handleAdminTaskReorder === 'function') {
                     try {
@@ -546,8 +654,6 @@ function enableDragAndDrop() {
                 }
             }
         });
-
-        latestTaskOrderIds = collectCurrentTaskOrderIds();
     }
 }
 
@@ -556,7 +662,6 @@ function disableDragAndDrop() {
         taskSortable.destroy();
         taskSortable = null;
     }
-    latestTaskOrderIds = [];
 }
 
 const templateOptions = [
@@ -1193,8 +1298,21 @@ document.addEventListener('DOMContentLoaded', () => {
                     card.style.transition = 'all 0.3s ease';
                     card.style.opacity = '0';
                     card.style.transform = 'scale(0.95)';
+                    
+                    const tId = card.getAttribute('data-task-id');
+                    if (tId) {
+                        const navItem = document.querySelector(`.task-nav-item[data-nav-for="${tId}"]`);
+                        if (navItem) {
+                            navItem.style.transition = 'all 0.3s ease';
+                            navItem.style.opacity = '0';
+                            navItem.style.transform = 'scale(0.8)';
+                            setTimeout(() => navItem.remove(), 300);
+                        }
+                    }
+
                     setTimeout(() => {
                         card.remove();
+                        syncTaskNumbers();
                     }, 300);
                     return;
                 } catch (err) {
@@ -1241,13 +1359,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData(form);
         const url = isEdit ? `/api/v1/tasks/${inlineEditingTask.id}` : '/api/v1/tasks/';
         const method = isEdit ? 'PUT' : 'POST';
+        const tempId = isEdit ? null : crypto.randomUUID();
 
         if (typeof window.queueAdminTaskMutation === 'function') {
             try {
                 window.queueAdminTaskMutation({
                     url,
                     method,
-                    body: formData
+                    body: formData,
+                    tempId
                 });
 
                 if (isEdit && inlineEditingTask && inlineEditingTask.id) {
@@ -1257,10 +1377,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         fileB: queuedFileName(formData, 'attached_file_b'),
                         image: queuedFileName(formData, 'image')
                     });
-                }
-
-                if (isEdit && inlineEditingTask && inlineEditingTask.id) {
+                    
                     inlineTasksCache.delete(String(inlineEditingTask.id));
+                } else {
+                    // It's a new task (POST), render a local placeholder card
+                    renderPendingLocalTask(formData, tempId);
+                    syncTaskNumbers();
                 }
 
                 btn.disabled = false;
@@ -1298,13 +1420,44 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.getAdminTaskOrder = () => {
-        if (latestTaskOrderIds.length > 0) {
-            return [...latestTaskOrderIds];
-        }
         return collectCurrentTaskOrderIds();
     };
-
 });
+
+
+function syncTaskNumbers() {
+    const cards = Array.from(document.querySelectorAll('.task-card:not(.add-task-card)'))
+        .filter(card => card.style.opacity !== '0');
+    const navContainer = document.getElementById('nav_items_container');
+
+    cards.forEach((card, index) => {
+        const taskNumber = index + 1;
+
+        card.setAttribute('data-task-id', String(taskNumber));
+        card.id = `task_card_${taskNumber}`;
+
+        const pill = card.querySelector('.task-card__pill');
+        if (pill) {
+            pill.textContent = `Задача ${taskNumber}`;
+        }
+    });
+
+    if (!navContainer) {
+        return;
+    }
+
+    navContainer.innerHTML = '';
+
+    cards.forEach((card, index) => {
+        const taskNumber = index + 1;
+        const navItem = document.createElement('a');
+        navItem.className = 'task-nav-item';
+        navItem.setAttribute('data-nav-for', String(taskNumber));
+        navItem.href = `#${card.id}`;
+        navItem.textContent = String(taskNumber);
+        navContainer.appendChild(navItem);
+    });
+}
 
 function closeInlineAdminModal() {
     inlineFormMode = 'create';

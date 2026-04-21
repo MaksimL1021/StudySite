@@ -113,6 +113,10 @@ function normalizeTaskMutation(mutation) {
         normalized.body = mutation.body;
     }
 
+    if (mutation.tempId) {
+        normalized.tempId = mutation.tempId;
+    }
+
     return normalized;
 }
 
@@ -125,16 +129,31 @@ async function persistTaskMutation(mutation) {
     if (!response.ok) {
         throw new Error("Не удалось сохранить изменения задачи");
     }
+    
+    if (mutation.method === 'POST' && mutation.tempId) {
+        try {
+            const data = await response.json();
+            return { tempId: mutation.tempId, realId: data.id };
+        } catch (e) {
+            console.error("Ошибка парсинга ответа создания", e);
+        }
+    }
+    return null;
 }
 
 async function persistPendingTaskMutations() {
+    const idMap = {};
     if (!pendingTaskMutations.length) {
-        return;
+        return idMap;
     }
 
     for (const mutation of pendingTaskMutations) {
-        await persistTaskMutation(mutation);
+        const result = await persistTaskMutation(mutation);
+        if (result && result.tempId && result.realId) {
+            idMap[result.tempId] = result.realId;
+        }
     }
+    return idMap;
 }
 
 export function queueAdminTaskMutation(mutation) {
@@ -222,7 +241,7 @@ export function toggleEditMode() {
 
 export async function confirmAdminEditChanges() {
     try {
-        await persistPendingTaskMutations();
+        const idMap = await persistPendingTaskMutations();
 
         const sortableOrder =
             typeof window.getAdminTaskOrder === "function"
@@ -230,8 +249,17 @@ export async function confirmAdminEditChanges() {
                 : [];
         const domOrder = collectTaskOrderFromDom();
         const effectiveOrder = sortableOrder.length > 0 ? sortableOrder : domOrder;
+        
+        let mappedOrder = [];
         if (effectiveOrder.length > 0) {
-            pendingTaskOrder = effectiveOrder;
+            for (let id of effectiveOrder) {
+                if (idMap[id]) {
+                    mappedOrder.push(idMap[id]);
+                } else if (!id.startsWith("pending-")) {
+                    mappedOrder.push(id);
+                }
+            }
+            pendingTaskOrder = mappedOrder;
         }
 
         if (pendingLinksReorder) {
