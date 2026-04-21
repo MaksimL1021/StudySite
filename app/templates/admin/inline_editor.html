@@ -321,7 +321,6 @@ let taskSortable = null;
 let inlineFormMode = 'create';
 let inlineEditingTask = null;
 let inlineTasksCache = new Map();
-let latestTaskOrderIds = [];
 
 function collectCurrentTaskOrderIds() {
     const taskList = document.querySelector('.task-list');
@@ -627,7 +626,6 @@ function enableDragAndDrop() {
             onEnd: async function () {
                 syncTaskNumbers();
                 const newIds = collectCurrentTaskOrderIds();
-                latestTaskOrderIds = [...newIds];
 
                 if (typeof window.handleAdminTaskReorder === 'function') {
                     try {
@@ -656,8 +654,6 @@ function enableDragAndDrop() {
                 }
             }
         });
-
-        latestTaskOrderIds = collectCurrentTaskOrderIds();
     }
 }
 
@@ -666,7 +662,6 @@ function disableDragAndDrop() {
         taskSortable.destroy();
         taskSortable = null;
     }
-    latestTaskOrderIds = [];
 }
 
 const templateOptions = [
@@ -1364,7 +1359,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const formData = new FormData(form);
         const url = isEdit ? `/api/v1/tasks/${inlineEditingTask.id}` : '/api/v1/tasks/';
         const method = isEdit ? 'PUT' : 'POST';
-        const tempId = isEdit ? null : 'pending-' + Date.now();
+        const tempId = isEdit ? null : crypto.randomUUID();
 
         if (typeof window.queueAdminTaskMutation === 'function') {
             try {
@@ -1431,37 +1426,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 function syncTaskNumbers() {
-    const cards = document.querySelectorAll('.task-card:not(.add-task-card)');
+    const cards = Array.from(document.querySelectorAll('.task-card:not(.add-task-card)'))
+        .filter(card => card.style.opacity !== '0');
     const navContainer = document.getElementById('nav_items_container');
-    const navItems = Array.from(document.querySelectorAll('.task-nav-item'));
-    
-    let index = 1;
-    cards.forEach(card => {
-        // skip if marked for deletion (has opacity 0 and is about to be removed soon)
-        if (card.style.opacity === '0') return;
 
-        const oldId = card.getAttribute('data-task-id');
-        
-        card.setAttribute('data-task-id', String(index));
-        card.id = `task_card_${index}`;
-        
+    cards.forEach((card, index) => {
+        const taskNumber = index + 1;
+
+        card.setAttribute('data-task-id', String(taskNumber));
+        card.id = `task_card_${taskNumber}`;
+
         const pill = card.querySelector('.task-card__pill');
         if (pill) {
-            pill.textContent = `Задача ${index}`;
+            pill.textContent = `Задача ${taskNumber}`;
         }
-        
-        if (oldId) {
-            const navItem = navItems.find(n => n.getAttribute('data-nav-for') === oldId);
-            if (navItem && navContainer) {
-                navItem.setAttribute('data-nav-for', String(index));
-                navItem.href = `#task_card_${index}`;
-                navItem.textContent = String(index);
-                // Append in new correct order
-                navContainer.appendChild(navItem);
-            }
-        }
-        
-        index++;
+    });
+
+    if (!navContainer) {
+        return;
+    }
+
+    navContainer.innerHTML = '';
+
+    cards.forEach((card, index) => {
+        const taskNumber = index + 1;
+        const navItem = document.createElement('a');
+        navItem.className = 'task-nav-item';
+        navItem.setAttribute('data-nav-for', String(taskNumber));
+        navItem.href = `#${card.id}`;
+        navItem.textContent = String(taskNumber);
+        navContainer.appendChild(navItem);
     });
 }
 

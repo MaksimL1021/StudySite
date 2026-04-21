@@ -962,18 +962,15 @@
                     return;
                 }
                 const inputs = card.querySelectorAll('input[type="text"], input[type="number"], textarea');
-                let hasValue = false;
                 inputs.forEach((inp, i) => {
                     if (cardState[i] !== undefined) {
                         inp.value = cardState[i];
-                        if (String(cardState[i]).trim() !== '') {
-                            hasValue = true;
-                        }
                     }
                 });
                 
-                // Если ответы были загружены, кнопка уже "Сохранена"
-                if (hasValue) {
+                // Only mark button as "Сохранено" (disabled) when a statusHtml was explicitly saved
+                // (i.e., after the user actually submitted/checked the answer).
+                if (cardState.statusHtml) {
                     const submitBtns = card.querySelectorAll('.task-submit-btn');
                     submitBtns.forEach(btn => {
                         if (!btn.disabled) {
