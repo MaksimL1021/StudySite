@@ -1446,6 +1446,14 @@ function syncTaskNumbers() {
         return;
     }
 
+    // Деактивируем оригинальные навигационные элементы до очистки контейнера,
+    // чтобы старый IntersectionObserver из шаблонов больше не мог их найти и дёргать карусель.
+    const oldNavItems = document.querySelectorAll('.task-nav-item');
+    oldNavItems.forEach(nav => {
+        nav.removeAttribute('data-nav-for');
+        nav.classList.remove('task-nav-item');
+    });
+
     navContainer.innerHTML = '';
 
     cards.forEach((card, index) => {
@@ -1463,6 +1471,9 @@ function syncTaskNumbers() {
 }
 
 let inlineGlobalNavObserver = null;
+let inlineIsScrolling = false;
+let inlineScrollTimeout = null;
+
 function installGlobalNavObserver(cards) {
     if (inlineGlobalNavObserver) {
         inlineGlobalNavObserver.disconnect();
@@ -1472,12 +1483,21 @@ function installGlobalNavObserver(cards) {
     const navItems = document.querySelectorAll('.task-nav-item');
     navItems.forEach(item => {
         item.addEventListener('click', () => {
+            inlineIsScrolling = true;
+            clearTimeout(inlineScrollTimeout);
+
             navItems.forEach(n => n.classList.remove('active'));
             item.classList.add('active');
+
+            inlineScrollTimeout = setTimeout(() => {
+                inlineIsScrolling = false;
+            }, 1000);
         });
     });
 
     inlineGlobalNavObserver = new IntersectionObserver((entries) => {
+        if (inlineIsScrolling) return;
+
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 const taskId = entry.target.getAttribute('data-task-id');
