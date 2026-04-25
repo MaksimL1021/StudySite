@@ -392,6 +392,18 @@ function clearMatrix(taskId) {
         statusDiv.className = 'task-status';
         statusDiv.innerHTML = '';
     }
+    
+    // Сбросить состояние кнопки "Сохранено" обратно в "Сохранить ответ"
+    const submitBtn = document.querySelector(`.task-matrix-wrapper[data-task-wrapper-id="${taskId}"]`).parentElement.querySelector('.task-submit-btn');
+    if (submitBtn && submitBtn.disabled) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = submitBtn.dataset.origText || 'Сохранить ответ';
+        submitBtn.style.backgroundColor = '';
+        submitBtn.style.color = '';
+        submitBtn.style.borderColor = '';
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = '';
+    }
 }
 
 function checkTestAnswer(taskId) {
