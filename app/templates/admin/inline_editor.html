@@ -1446,6 +1446,14 @@ function syncTaskNumbers() {
         return;
     }
 
+    // Деактивируем оригинальные навигационные элементы до очистки контейнера,
+    // чтобы старый IntersectionObserver из шаблонов больше не мог их найти и дёргать карусель.
+    const oldNavItems = document.querySelectorAll('.task-nav-item');
+    oldNavItems.forEach(nav => {
+        nav.removeAttribute('data-nav-for');
+        nav.classList.remove('task-nav-item');
+    });
+
     navContainer.innerHTML = '';
 
     cards.forEach((card, index) => {
@@ -1456,6 +1464,71 @@ function syncTaskNumbers() {
         navItem.href = `#${card.id}`;
         navItem.textContent = String(taskNumber);
         navContainer.appendChild(navItem);
+    });
+
+    // Ремонтируем подсветку: старые наблюдатели потеряли элементы после innerHTML = ''
+    installGlobalNavObserver(cards);
+}
+
+let inlineGlobalNavObserver = null;
+let inlineIsScrolling = false;
+let inlineScrollTimeout = null;
+
+function installGlobalNavObserver(cards) {
+    if (inlineGlobalNavObserver) {
+        inlineGlobalNavObserver.disconnect();
+    }
+    
+    // Перехват кликов для выделения:
+    const navItems = document.querySelectorAll('.task-nav-item');
+    navItems.forEach(item => {
+        item.addEventListener('click', () => {
+            inlineIsScrolling = true;
+            clearTimeout(inlineScrollTimeout);
+
+            navItems.forEach(n => n.classList.remove('active'));
+            item.classList.add('active');
+
+            inlineScrollTimeout = setTimeout(() => {
+                inlineIsScrolling = false;
+            }, 1000);
+        });
+    });
+
+    inlineGlobalNavObserver = new IntersectionObserver((entries) => {
+        if (inlineIsScrolling) return;
+
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const taskId = entry.target.getAttribute('data-task-id');
+                navItems.forEach(nav => {
+                    if (nav.getAttribute('data-nav-for') === taskId) {
+                        nav.classList.add('active');
+                        // Авто-прокрутка контейнера, как в шаблонах
+                        const container = document.getElementById('nav_items_container');
+                        if (container) {
+                            const navLeft = nav.offsetLeft;
+                            const navRight = navLeft + nav.offsetWidth;
+                            const containerScrollLeft = container.scrollLeft;
+                            const containerScrollRight = containerScrollLeft + container.offsetWidth;
+                            if (navLeft < containerScrollLeft || navRight > containerScrollRight) {
+                                const currentIndex = Array.from(navItems).indexOf(nav);
+                                const pageIndex = Math.floor(currentIndex / 10);
+                                const itemWidth = navItems[0].offsetWidth + 8;
+                                const scrollPosition = pageIndex * (itemWidth * 10);
+                                container.scrollTo({ left: scrollPosition, behavior: 'smooth' });
+                            }
+                        }
+                    } else {
+                        nav.classList.remove('active');
+                    }
+                });
+            }
+        });
+    }, { root: null, rootMargin: '-20% 0px -50% 0px', threshold: 0 });
+
+    cards.forEach(card => {
+        inlineGlobalNavObserver.observe(card);
     });
 }
 
