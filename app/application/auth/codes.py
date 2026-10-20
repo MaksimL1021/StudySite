@@ -108,6 +108,18 @@ class CodeService:
             session.commit()
             return payload
 
+    def pending_payload(self, username: str, purpose: CodePurpose) -> str | None:
+        """Payload живого кода (или None, если код не выдан или уже просрочен).
+
+        Нужно экрану, чтобы показать «код отправлен на такой-то адрес»: сам код
+        при этом не раскрывается, в базе он лежит только хэшем.
+        """
+        with self._session_factory()() as session:
+            row = session.get(AuthCodeOrm, (username, purpose.value))
+            if row is None or row.expires_at <= _utcnow():
+                return None
+            return row.payload
+
     def drop(self, username: str, purpose: CodePurpose) -> None:
         """Убрать код, не дожидаясь срока (например, аккаунт уже подтверждён)."""
         with self._session_factory()() as session:

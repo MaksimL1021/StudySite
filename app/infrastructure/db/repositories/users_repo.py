@@ -97,6 +97,9 @@ class DbUserRepository(UserRepository):
     def set_email(self, username: str, email: str) -> bool:
         return self._update(username, email=normalize_email(email) or None)
 
+    def set_name(self, username: str, name: str) -> bool:
+        return self._update(username, name=name)
+
     def _update(self, username: str, **fields: object) -> bool:
         with self._session_factory()() as session:
             row = session.get(UserOrm, username)

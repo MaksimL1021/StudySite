@@ -198,6 +198,8 @@ def test_invalid_form_is_refused(client):
         {"name": "Артём", "email": "not-an-email", "password": "secret123"},
         {"name": "Артём", "email": "student@mail.ru", "password": "short"},
         {"name": "", "email": "student@mail.ru", "password": "secret123"},
+        # Имя из одних пробелов: длину проходит, а в базу ушло бы пустым.
+        {"name": "   ", "email": "student@mail.ru", "password": "secret123"},
     ):
         response = client.post("/register", data=payload, follow_redirects=False)
         assert response.status_code == 200

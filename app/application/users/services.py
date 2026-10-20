@@ -35,6 +35,12 @@ class UserService:
     def _find_by_login(self, login: str) -> UserData | None:
         """Найти аккаунт по логину, а если в строке есть «@», то и по почте.
 
+        Логин саморегистрированного аккаунта это адрес, с которым он заведён, и
+        при смене почты он НЕ меняется (на него ссылаются сохранённые ответы).
+        Поэтому вход по логину принимается только у аккаунтов без почты (их
+        завёл админ) и у тех, чья почта логину равна: иначе прежний адрес
+        остался бы рабочим входом, хотя человек от него как раз и ушёл.
+
         Почту ищем только у строк с собакой: иначе поиск по адресу делался бы на
         каждую попытку входа старым логином, где его заведомо нет.
         """
@@ -42,7 +48,7 @@ class UserService:
         if not identifier:
             return None
         user = self._repository.get_user(identifier)
-        if user:
+        if user and (not user.email or user.email == identifier.lower()):
             return user
         if "@" in identifier:
             return self._repository.get_by_email(identifier)
@@ -114,6 +120,9 @@ class UserService:
 
     def set_email(self, username: str, email: str) -> bool:
         return self._repository.set_email(username, email)
+
+    def set_name(self, username: str, name: str) -> bool:
+        return self._repository.set_name(username, name)
 
     def delete_user(self, username: str, requester: str = "") -> bool:
         self._ensure_default_admin()

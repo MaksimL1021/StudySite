@@ -15,6 +15,8 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel, EmailStr, Field, ValidationError
 
+from app.common.forms import RequiredText
+
 from app.application.auth.codes import CodePurpose
 from app.application.auth.mailer import AuthMailer
 from app.application.users.services import UserService
@@ -28,7 +30,7 @@ class RegistrationForm(BaseModel):
 
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
-    name: str = Field(min_length=1, max_length=128)
+    name: RequiredText(128)  # type: ignore[valid-type]
 
 
 class NewPasswordForm(BaseModel):
@@ -76,7 +78,7 @@ class RegistrationService:
         user = self._users.create_user(
             username=address,
             password=form.password,
-            name=form.name.strip(),
+            name=form.name,
             role="user",
             created_by="",
             email=address,
