@@ -7,7 +7,8 @@ from app.infrastructure.db.session import Base
 class UserOrm(Base):
     __tablename__ = "users"
 
-    username: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # Логин: у саморегистрированных аккаунтов это их почта, поэтому 320.
+    username: Mapped[str] = mapped_column(String(320), primary_key=True)
     # 128 не хватало только впритык (bcrypt это 60 символов), но колонку всё
     # равно расширили: на случай перехода на argon2, где хэш длиннее.
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)

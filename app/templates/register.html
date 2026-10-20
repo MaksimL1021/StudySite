@@ -1,0 +1,70 @@
+{# register.html — Саморегистрация: имя, почта, пароль. Код подтверждения вводится на /verify. #}
+{% extends "base.html" %}
+{% block title %}Регистрация — StudySite{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<style>
+/* Футер прячем, чтобы он не сдвигал визуальный центр экрана */
+.footer {
+    display: none !important;
+}
+.auth-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px;
+}
+.auth-hint {
+    text-align: center;
+    font-size: 0.9rem;
+    margin-top: 20px;
+    color: #666;
+}
+.auth-hint a {
+    color: var(--color-green);
+    font-weight: 600;
+}
+.auth-note {
+    font-size: 0.8rem;
+    color: #777;
+    margin-top: -12px;
+    margin-bottom: 20px;
+}
+</style>
+<div class="auth-wrapper">
+    <div class="login-card">
+        <div style="text-align: center; margin-bottom: 32px;">
+            <h2 class="pill" style="font-size: 1.3rem; display: inline-block; margin: 0;">Регистрация</h2>
+        </div>
+
+        {% if error %}
+        <p class="login-error">
+            {{ error }}
+            {% if email_taken %}<br><a href="/login">Войти</a> или <a href="/verify?email={{ form.email }}">подтвердить почту</a>{% endif %}
+        </p>
+        {% endif %}
+
+        <form method="post" action="/register">
+            <div class="form-group">
+                <label for="name">Имя</label>
+                <input type="text" id="name" name="name" required maxlength="128" autocomplete="name" value="{{ form.name or '' }}" placeholder="Как вас зовут">
+            </div>
+            <div class="form-group">
+                <label for="email">Почта</label>
+                <input type="email" id="email" name="email" required autocomplete="email" value="{{ form.email or '' }}" placeholder="student@mail.ru">
+            </div>
+            <div class="form-group">
+                <label for="password">Пароль</label>
+                <input type="password" id="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Не короче 8 символов">
+            </div>
+            <p class="auth-note">На эту почту придёт код подтверждения.</p>
+            <button type="submit" class="btn btn--full">Зарегистрироваться</button>
+        </form>
+
+        <p class="auth-hint">Уже есть аккаунт? <a href="/login">Войти</a></p>
+    </div>
+</div>
+{% endblock %}

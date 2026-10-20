@@ -19,7 +19,7 @@ class AuthCodeOrm(Base):
 
     __tablename__ = "auth_codes"
 
-    username: Mapped[str] = mapped_column(String(64), primary_key=True)
+    username: Mapped[str] = mapped_column(String(320), primary_key=True)
     purpose: Mapped[str] = mapped_column(String(16), primary_key=True)
     code_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     # Что делаем, когда код сойдётся: для смены почты это новый адрес. Пустая

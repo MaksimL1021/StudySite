@@ -46,8 +46,8 @@ class _Copy:
     ttl_minutes: int
 
 
-def _minutes(n: int) -> str:
-    """Russian plural for minutes: 1 минуту, 2 минуты, 5 минут."""
+def plural_minutes(n: int) -> str:
+    """Склонение минут по-русски: 1 минуту, 2 минуты, 5 минут."""
     if n % 10 == 1 and n % 100 != 11:
         word = "минуту"
     elif 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
@@ -58,13 +58,13 @@ def _minutes(n: int) -> str:
 
 
 def _render(copy: _Copy, *, full_name: str, code: str, brand: str) -> RenderedEmail:
-    ttl = f"Код действует {_minutes(copy.ttl_minutes)}."
+    ttl = f"Код действует {plural_minutes(copy.ttl_minutes)}."
     greeting = f"Здравствуйте, {full_name}!"
 
     text = f"{greeting}\n\n{copy.intro}\n\n{code}\n\n{ttl} {copy.ignore}\n\n{brand}\n"
 
     safe_code = escape(code)
-    ttl_comment = escape(f"# код действует {_minutes(copy.ttl_minutes)}")
+    ttl_comment = escape(f"# код действует {plural_minutes(copy.ttl_minutes)}")
 
     html = f"""\
 <!doctype html>
