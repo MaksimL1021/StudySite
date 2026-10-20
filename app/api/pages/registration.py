@@ -8,13 +8,21 @@
 from fastapi import APIRouter, Depends, Form, Request
 from starlette.responses import RedirectResponse
 
+from app.application.auth.rate_limit import (
+    CODE_REQUEST_IDENTITY,
+    CODE_REQUEST_IP,
+    CODE_SUBMIT_IP,
+    REGISTER_IP,
+)
 from app.application.auth.registration import RegistrationService
 from app.core.config import settings
 from app.core.dependencies import get_current_user
 from app.infrastructure.email.templates import plural_minutes
+from app.core.security import client_ip
 from app.web.dependencies.services import get_registration_service
 
 from .common import templates
+from .guards import check_form
 
 
 router = APIRouter()
@@ -34,6 +42,36 @@ def _reset_sent_notice() -> str:
     return (
         "Если аккаунт с такой почтой есть, код уже отправлен. "
         f"Он действует {plural_minutes(settings.RESET_TTL_MINUTES)}."
+    )
+
+
+def _verify_page(request: Request, email: str, error: str = "", status_code: int = 200):
+    return templates.TemplateResponse(
+        request=request,
+        name="verify.html",
+        status_code=status_code,
+        context={
+            "request": request,
+            "user": None,
+            "email": email,
+            "error": error or None,
+            "notice": None,
+        },
+    )
+
+
+def _reset_page(request: Request, email: str, error: str = "", status_code: int = 200):
+    return templates.TemplateResponse(
+        request=request,
+        name="reset_password.html",
+        status_code=status_code,
+        context={
+            "request": request,
+            "user": None,
+            "email": email,
+            "error": error or None,
+            "notice": None,
+        },
     )
 
 
@@ -59,8 +97,23 @@ def page_register_post(
     name: str = Form(""),
     email: str = Form(...),
     password: str = Form(...),
+    csrf_token: str = Form(""),
     service: RegistrationService = Depends(get_registration_service),
 ):
+    guard = check_form(request, csrf_token, (REGISTER_IP, client_ip(request)))
+    if guard.blocked:
+        return templates.TemplateResponse(
+            request=request,
+            name="register.html",
+            status_code=guard.status_code,
+            context={
+                "request": request,
+                "user": None,
+                "error": guard.message,
+                "form": {"name": name, "email": email},
+            },
+        )
+
     result = service.register(email=email, password=password, name=name)
     if result.user is None:
         return templates.TemplateResponse(
@@ -111,21 +164,16 @@ def page_verify_post(
     request: Request,
     email: str = Form(...),
     code: str = Form(...),
+    csrf_token: str = Form(""),
     service: RegistrationService = Depends(get_registration_service),
 ):
+    guard = check_form(request, csrf_token, (CODE_SUBMIT_IP, client_ip(request)))
+    if guard.blocked:
+        return _verify_page(request, email, error=guard.message, status_code=guard.status_code)
+
     user = service.confirm_registration(email, code)
     if user is None:
-        return templates.TemplateResponse(
-            request=request,
-            name="verify.html",
-            context={
-                "request": request,
-                "user": None,
-                "email": email,
-                "error": _BAD_CODE,
-                "notice": None,
-            },
-        )
+        return _verify_page(request, email, error=_BAD_CODE)
     # Подтвердил почту — уже вошёл: второй раз пароль спрашивать незачем.
     request.session["username"] = user.username
     return RedirectResponse("/", status_code=302)
@@ -142,9 +190,25 @@ def page_forgot_password(request: Request):
 
 @router.post("/forgot-password")
 def page_forgot_password_post(
+    request: Request,
     email: str = Form(...),
+    csrf_token: str = Form(""),
     service: RegistrationService = Depends(get_registration_service),
 ):
+    guard = check_form(
+        request,
+        csrf_token,
+        (CODE_REQUEST_IP, client_ip(request)),
+        (CODE_REQUEST_IDENTITY, email),
+    )
+    if guard.blocked:
+        return templates.TemplateResponse(
+            request=request,
+            name="forgot_password.html",
+            status_code=guard.status_code,
+            context={"request": request, "user": None, "email": email, "error": guard.message},
+        )
+
     # Отвечаем одинаково независимо от того, есть ли такой аккаунт: иначе форма
     # сброса превращается в способ узнать, кто у нас зарегистрирован.
     service.request_password_reset(email)
@@ -172,28 +236,34 @@ def page_reset_password_post(
     email: str = Form(...),
     code: str = Form(...),
     password: str = Form(...),
+    csrf_token: str = Form(""),
     service: RegistrationService = Depends(get_registration_service),
 ):
+    guard = check_form(request, csrf_token, (CODE_SUBMIT_IP, client_ip(request)))
+    if guard.blocked:
+        return _reset_page(request, email, error=guard.message, status_code=guard.status_code)
+
     error = service.reset_password(email, code, password)
     if error:
-        return templates.TemplateResponse(
-            request=request,
-            name="reset_password.html",
-            context={
-                "request": request,
-                "user": None,
-                "email": email,
-                "error": error,
-                "notice": None,
-            },
-        )
+        return _reset_page(request, email, error=error)
     return RedirectResponse("/login?reset=1", status_code=302)
 
 
 @router.post("/verify/resend")
 def page_verify_resend(
+    request: Request,
     email: str = Form(...),
+    csrf_token: str = Form(""),
     service: RegistrationService = Depends(get_registration_service),
 ):
+    guard = check_form(
+        request,
+        csrf_token,
+        (CODE_REQUEST_IP, client_ip(request)),
+        (CODE_REQUEST_IDENTITY, email),
+    )
+    if guard.blocked:
+        return _verify_page(request, email, error=guard.message, status_code=guard.status_code)
+
     service.resend_registration_code(email)
     return _verify_redirect(email, sent=True)

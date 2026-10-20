@@ -12,6 +12,7 @@ from app.core.auth import _user_service_singleton
 from app.core.config import settings
 from app.infrastructure.db.session import reset_db_engine_cache
 from app.web.dependencies import services as service_dependencies
+from tests.helpers import post_form
 
 
 @pytest.fixture
@@ -40,9 +41,10 @@ def _register(client: TestClient, caplog, email: str = "student@mail.ru") -> str
     тот же путь, которым код читают при локальной разработке.
     """
     with caplog.at_level(logging.WARNING, logger="app.infrastructure.email.sender"):
-        response = client.post(
+        response = post_form(
+            client,
             "/register",
-            data={"name": "Артём", "email": email, "password": "secret123"},
+            {"name": "Артём", "email": email, "password": "secret123"},
             follow_redirects=False,
         )
     assert response.status_code == 302
@@ -55,18 +57,20 @@ def test_register_then_verify_then_login(client, caplog):
     code = _register(client, caplog)
 
     # Пароль верный, но почта не подтверждена: вход закрыт.
-    blocked = client.post(
+    blocked = post_form(
+        client,
         "/login",
-        data={"username": "student@mail.ru", "password": "secret123"},
+        {"username": "student@mail.ru", "password": "secret123"},
         follow_redirects=False,
     )
     assert blocked.status_code == 200
     assert "Почта не подтверждена" in blocked.text
     assert "/verify?email=student@mail.ru" in blocked.text
 
-    confirmed = client.post(
+    confirmed = post_form(
+        client,
         "/verify",
-        data={"email": "student@mail.ru", "code": code},
+        {"email": "student@mail.ru", "code": code},
         follow_redirects=False,
     )
     assert confirmed.status_code == 302
@@ -74,9 +78,10 @@ def test_register_then_verify_then_login(client, caplog):
     assert client.get("/numbers", follow_redirects=False).status_code == 200
 
     client.get("/logout")
-    allowed = client.post(
+    allowed = post_form(
+        client,
         "/login",
-        data={"username": "student@mail.ru", "password": "secret123"},
+        {"username": "student@mail.ru", "password": "secret123"},
         follow_redirects=False,
     )
     assert allowed.status_code == 302
@@ -85,16 +90,18 @@ def test_register_then_verify_then_login(client, caplog):
 def test_email_case_is_ignored(client, caplog):
     code = _register(client, caplog, email="Student@Mail.RU")
 
-    confirmed = client.post(
+    confirmed = post_form(
+        client,
         "/verify",
-        data={"email": "STUDENT@mail.ru", "code": code},
+        {"email": "STUDENT@mail.ru", "code": code},
         follow_redirects=False,
     )
     assert confirmed.status_code == 302
 
-    login = client.post(
+    login = post_form(
+        client,
         "/login",
-        data={"username": "student@MAIL.ru", "password": "secret123"},
+        {"username": "student@MAIL.ru", "password": "secret123"},
         follow_redirects=False,
     )
     assert login.status_code == 302
@@ -103,9 +110,10 @@ def test_email_case_is_ignored(client, caplog):
 def test_wrong_code_does_not_confirm(client, caplog):
     code = _register(client, caplog)
 
-    rejected = client.post(
+    rejected = post_form(
+        client,
         "/verify",
-        data={"email": "student@mail.ru", "code": "000000"},
+        {"email": "student@mail.ru", "code": "000000"},
         follow_redirects=False,
     )
     assert rejected.status_code == 200
@@ -113,9 +121,10 @@ def test_wrong_code_does_not_confirm(client, caplog):
 
     # Промах не сжёг код: верный ввод всё ещё проходит.
     assert (
-        client.post(
+        post_form(
+            client,
             "/verify",
-            data={"email": "student@mail.ru", "code": code},
+            {"email": "student@mail.ru", "code": code},
             follow_redirects=False,
         ).status_code
         == 302
@@ -124,12 +133,13 @@ def test_wrong_code_does_not_confirm(client, caplog):
 
 def test_code_is_single_use(client, caplog):
     code = _register(client, caplog)
-    client.post("/verify", data={"email": "student@mail.ru", "code": code})
+    post_form(client, "/verify", {"email": "student@mail.ru", "code": code})
     client.get("/logout")
 
-    repeated = client.post(
+    repeated = post_form(
+        client,
         "/verify",
-        data={"email": "student@mail.ru", "code": code},
+        {"email": "student@mail.ru", "code": code},
         follow_redirects=False,
     )
     assert repeated.status_code == 200
@@ -141,26 +151,29 @@ def test_resend_issues_a_new_code(client, caplog):
 
     with caplog.at_level(logging.WARNING, logger="app.infrastructure.email.sender"):
         caplog.clear()
-        resent = client.post(
+        resent = post_form(
+            client,
             "/verify/resend",
-            data={"email": "student@mail.ru"},
+            {"email": "student@mail.ru"},
             follow_redirects=False,
         )
     assert resent.status_code == 302
     second = re.search(r"\b(\d{6})\b", caplog.text).group(1)
 
     assert (
-        client.post(
+        post_form(
+            client,
             "/verify",
-            data={"email": "student@mail.ru", "code": first},
+            {"email": "student@mail.ru", "code": first},
             follow_redirects=False,
         ).status_code
         == 200
     )
     assert (
-        client.post(
+        post_form(
+            client,
             "/verify",
-            data={"email": "student@mail.ru", "code": second},
+            {"email": "student@mail.ru", "code": second},
             follow_redirects=False,
         ).status_code
         == 302
@@ -168,9 +181,10 @@ def test_resend_issues_a_new_code(client, caplog):
 
 
 def test_resend_is_silent_for_unknown_email(client):
-    response = client.post(
+    response = post_form(
+        client,
         "/verify/resend",
-        data={"email": "nobody@mail.ru"},
+        {"email": "nobody@mail.ru"},
         follow_redirects=False,
     )
 
@@ -183,9 +197,10 @@ def test_resend_is_silent_for_unknown_email(client):
 def test_duplicate_registration_is_refused(client, caplog):
     _register(client, caplog)
 
-    again = client.post(
+    again = post_form(
+        client,
         "/register",
-        data={"name": "Артём", "email": "student@mail.ru", "password": "secret123"},
+        {"name": "Артём", "email": "student@mail.ru", "password": "secret123"},
         follow_redirects=False,
     )
 
@@ -201,16 +216,17 @@ def test_invalid_form_is_refused(client):
         # Имя из одних пробелов: длину проходит, а в базу ушло бы пустым.
         {"name": "   ", "email": "student@mail.ru", "password": "secret123"},
     ):
-        response = client.post("/register", data=payload, follow_redirects=False)
+        response = post_form(client, "/register", payload, follow_redirects=False)
         assert response.status_code == 200
         assert "Проверьте почту" in response.text
 
 
 def test_existing_accounts_still_log_in_by_username(client):
     # Старые аккаунты заводил админ, почты у них нет: вход по логину остаётся.
-    response = client.post(
+    response = post_form(
+        client,
         "/login",
-        data={"username": "admin", "password": "admin"},
+        {"username": "admin", "password": "admin"},
         follow_redirects=False,
     )
 

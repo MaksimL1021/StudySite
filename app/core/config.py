@@ -41,6 +41,21 @@ class Settings(BaseSettings):
     # Сколько неверных попыток переживает один код, прежде чем его выбросят.
     CODE_MAX_ATTEMPTS: int = 5
 
+    # Рубильник лимита попыток (вход, регистрация, коды). Сами лимиты заданы
+    # правилами в app/application/auth/rate_limit.py; переменная нужна, чтобы
+    # погасить защиту одной правкой .env, если она начнёт мешать живым людям.
+    RATE_LIMIT_ENABLED: bool = True
+    # Верить ли X-Real-IP и X-Forwarded-For. Включать ТОЛЬКО за обратным прокси:
+    # без прокси заголовок подставляет сам клиент и обходит лимит попыток. Зато
+    # за прокси без этого все посетители выглядят одним адресом, и лимит на вход
+    # блокирует всех сразу.
+    TRUST_PROXY_HEADERS: bool = False
+
+    # Cookie сессии. Secure обязателен, когда сайт на https: иначе cookie
+    # уезжает и по голому http.
+    SESSION_COOKIE_SECURE: bool = False
+    SESSION_MAX_AGE_DAYS: int = 14
+
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True)
 
 

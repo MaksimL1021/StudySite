@@ -3,6 +3,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 import main
+from tests.helpers import login
 from app.core.config import settings
 from app.infrastructure.db.session import reset_db_engine_cache
 from app.web.dependencies import services as service_dependencies
@@ -21,11 +22,7 @@ def test_db_backend_links_and_variants_smoke(tmp_path: Path) -> None:
 
     try:
         with TestClient(main.app) as client:
-            login_resp = client.post(
-                "/login",
-                data={"username": "admin", "password": "admin"},
-                follow_redirects=False,
-            )
+            login_resp = login(client, "admin", "admin", follow_redirects=False)
             assert login_resp.status_code == 302
 
             links_page = client.get("/links")

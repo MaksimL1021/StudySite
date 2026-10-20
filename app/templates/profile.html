@@ -76,6 +76,7 @@
         <h2>Имя</h2>
         {% if name_error %}<p class="profile-error">{{ name_error }}</p>{% endif %}
         <form method="post" action="/profile/name">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
             <div class="form-group">
                 <label for="name">Как вас зовут</label>
                 <input type="text" id="name" name="name" required maxlength="128" value="{{ user.name }}">
@@ -90,6 +91,7 @@
         <p class="profile-hint">Код отправлен на {{ pending_email }}. Он действует {{ code_ttl }}. Пока код не введён, почта остаётся прежней.</p>
         {% if code_error %}<p class="profile-error">{{ code_error }}</p>{% endif %}
         <form method="post" action="/profile/email/confirm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
             <div class="form-group">
                 <label for="code">Код из письма</label>
                 <input type="text" id="code" name="code" class="code-input" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000">
@@ -100,6 +102,7 @@
 
         {% if email_error %}<p class="profile-error">{{ email_error }}</p>{% endif %}
         <form method="post" action="/profile/email" {% if pending_email %}style="margin-top: 24px;"{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
             <div class="form-group">
                 <label for="email">{% if pending_email %}Другой адрес{% else %}Новый адрес{% endif %}</label>
                 <input type="email" id="email" name="email" required autocomplete="email" placeholder="student@mail.ru">

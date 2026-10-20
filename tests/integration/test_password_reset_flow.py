@@ -12,6 +12,7 @@ from app.core.auth import _user_service_singleton
 from app.core.config import settings
 from app.infrastructure.db.session import reset_db_engine_cache
 from app.web.dependencies import services as service_dependencies
+from tests.helpers import post_form
 
 _SENDER_LOGGER = "app.infrastructure.email.sender"
 
@@ -47,11 +48,12 @@ def _last_code(caplog) -> str:
 def confirmed_user(client, caplog):
     """Подтверждённый аккаунт: ровно та точка, с которой начинается сброс."""
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        client.post(
+        post_form(
+            client,
             "/register",
-            data={"name": "Артём", "email": "student@mail.ru", "password": "secret123"},
+            {"name": "Артём", "email": "student@mail.ru", "password": "secret123"},
         )
-        client.post("/verify", data={"email": "student@mail.ru", "code": _last_code(caplog)})
+        post_form(client, "/verify", {"email": "student@mail.ru", "code": _last_code(caplog)})
     client.get("/logout")
     caplog.clear()
     return "student@mail.ru"
@@ -59,25 +61,27 @@ def confirmed_user(client, caplog):
 
 def test_reset_password_then_login(client, caplog, confirmed_user):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        requested = client.post(
-            "/forgot-password", data={"email": confirmed_user}, follow_redirects=False
+        requested = post_form(
+            client, "/forgot-password", {"email": confirmed_user}, follow_redirects=False
         )
         assert requested.status_code == 302
         assert "Сброс пароля" in caplog.text
         code = _last_code(caplog)
 
-    done = client.post(
+    done = post_form(
+        client,
         "/reset-password",
-        data={"email": confirmed_user, "code": code, "password": "newsecret1"},
+        {"email": confirmed_user, "code": code, "password": "newsecret1"},
         follow_redirects=False,
     )
     assert done.status_code == 302
     assert done.headers["location"] == "/login?reset=1"
 
     assert (
-        client.post(
+        post_form(
+            client,
             "/login",
-            data={"username": confirmed_user, "password": "newsecret1"},
+            {"username": confirmed_user, "password": "newsecret1"},
             follow_redirects=False,
         ).status_code
         == 302
@@ -85,9 +89,10 @@ def test_reset_password_then_login(client, caplog, confirmed_user):
     client.get("/logout")
     # Старый пароль больше не подходит.
     assert (
-        client.post(
+        post_form(
+            client,
             "/login",
-            data={"username": confirmed_user, "password": "secret123"},
+            {"username": confirmed_user, "password": "secret123"},
             follow_redirects=False,
         ).status_code
         == 200
@@ -96,20 +101,22 @@ def test_reset_password_then_login(client, caplog, confirmed_user):
 
 def test_wrong_reset_code_keeps_old_password(client, caplog, confirmed_user):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        client.post("/forgot-password", data={"email": confirmed_user})
+        post_form(client, "/forgot-password", {"email": confirmed_user})
 
-    rejected = client.post(
+    rejected = post_form(
+        client,
         "/reset-password",
-        data={"email": confirmed_user, "code": "000000", "password": "newsecret1"},
+        {"email": confirmed_user, "code": "000000", "password": "newsecret1"},
         follow_redirects=False,
     )
 
     assert rejected.status_code == 200
     assert "Код неверный" in rejected.text
     assert (
-        client.post(
+        post_form(
+            client,
             "/login",
-            data={"username": confirmed_user, "password": "secret123"},
+            {"username": confirmed_user, "password": "secret123"},
             follow_redirects=False,
         ).status_code
         == 302
@@ -118,12 +125,13 @@ def test_wrong_reset_code_keeps_old_password(client, caplog, confirmed_user):
 
 def test_short_password_is_refused(client, caplog, confirmed_user):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        client.post("/forgot-password", data={"email": confirmed_user})
+        post_form(client, "/forgot-password", {"email": confirmed_user})
         code = _last_code(caplog)
 
-    refused = client.post(
+    refused = post_form(
+        client,
         "/reset-password",
-        data={"email": confirmed_user, "code": code, "password": "short"},
+        {"email": confirmed_user, "code": code, "password": "short"},
         follow_redirects=False,
     )
 
@@ -133,16 +141,18 @@ def test_short_password_is_refused(client, caplog, confirmed_user):
 
 def test_reset_code_is_single_use(client, caplog, confirmed_user):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        client.post("/forgot-password", data={"email": confirmed_user})
+        post_form(client, "/forgot-password", {"email": confirmed_user})
         code = _last_code(caplog)
 
-    client.post(
+    post_form(
+        client,
         "/reset-password",
-        data={"email": confirmed_user, "code": code, "password": "newsecret1"},
+        {"email": confirmed_user, "code": code, "password": "newsecret1"},
     )
-    repeated = client.post(
+    repeated = post_form(
+        client,
         "/reset-password",
-        data={"email": confirmed_user, "code": code, "password": "othersecret1"},
+        {"email": confirmed_user, "code": code, "password": "othersecret1"},
         follow_redirects=False,
     )
 
@@ -152,8 +162,8 @@ def test_reset_code_is_single_use(client, caplog, confirmed_user):
 
 def test_unknown_email_sends_nothing_but_answers_the_same(client, caplog):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        response = client.post(
-            "/forgot-password", data={"email": "nobody@mail.ru"}, follow_redirects=False
+        response = post_form(
+            client, "/forgot-password", {"email": "nobody@mail.ru"}, follow_redirects=False
         )
 
     assert response.status_code == 302
@@ -164,15 +174,17 @@ def test_unknown_email_sends_nothing_but_answers_the_same(client, caplog):
 
 def test_registration_code_does_not_work_as_reset_code(client, caplog):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        client.post(
+        post_form(
+            client,
             "/register",
-            data={"name": "Артём", "email": "other@mail.ru", "password": "secret123"},
+            {"name": "Артём", "email": "other@mail.ru", "password": "secret123"},
         )
         registration_code = _last_code(caplog)
 
-    refused = client.post(
+    refused = post_form(
+        client,
         "/reset-password",
-        data={"email": "other@mail.ru", "code": registration_code, "password": "newsecret1"},
+        {"email": "other@mail.ru", "code": registration_code, "password": "newsecret1"},
         follow_redirects=False,
     )
 

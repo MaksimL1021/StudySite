@@ -69,6 +69,7 @@
         {% if error %}<p class="login-error">{{ error }}</p>{% endif %}
 
         <form method="post" action="/verify">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
             <div class="form-group">
                 <label for="email">Почта</label>
                 <input type="email" id="email" name="email" required autocomplete="email" value="{{ email or '' }}" placeholder="student@mail.ru">
@@ -81,6 +82,7 @@
         </form>
 
         <form method="post" action="/verify/resend" class="resend-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
             <input type="hidden" name="email" value="{{ email or '' }}">
             <button type="submit" class="resend-btn">Отправить код снова</button>
         </form>

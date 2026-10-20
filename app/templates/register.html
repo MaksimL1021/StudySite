@@ -48,6 +48,7 @@
         {% endif %}
 
         <form method="post" action="/register">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
             <div class="form-group">
                 <label for="name">Имя</label>
                 <input type="text" id="name" name="name" required maxlength="128" autocomplete="name" value="{{ form.name or '' }}" placeholder="Как вас зовут">

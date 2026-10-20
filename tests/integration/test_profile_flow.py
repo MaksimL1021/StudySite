@@ -12,6 +12,7 @@ from app.core.auth import _user_service_singleton
 from app.core.config import settings
 from app.infrastructure.db.session import reset_db_engine_cache
 from app.web.dependencies import services as service_dependencies
+from tests.helpers import post_form
 
 _SENDER_LOGGER = "app.infrastructure.email.sender"
 
@@ -47,11 +48,12 @@ def _last_code(caplog) -> str:
 def signed_in(client, caplog):
     """Вошедший подтверждённый аккаунт на почте old@mail.ru."""
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        client.post(
+        post_form(
+            client,
             "/register",
-            data={"name": "Артём", "email": "old@mail.ru", "password": "secret123"},
+            {"name": "Артём", "email": "old@mail.ru", "password": "secret123"},
         )
-        client.post("/verify", data={"email": "old@mail.ru", "code": _last_code(caplog)})
+        post_form(client, "/verify", {"email": "old@mail.ru", "code": _last_code(caplog)})
     caplog.clear()
     return "old@mail.ru"
 
@@ -64,14 +66,14 @@ def test_profile_requires_login(client):
 
 
 def test_rename(client, signed_in):
-    saved = client.post("/profile/name", data={"name": "Артём Л."}, follow_redirects=False)
+    saved = post_form(client, "/profile/name", {"name": "Артём Л."}, follow_redirects=False)
 
     assert saved.status_code == 302
     assert "Артём Л." in client.get("/profile").text
 
 
 def test_empty_name_is_refused(client, signed_in):
-    refused = client.post("/profile/name", data={"name": "   "}, follow_redirects=False)
+    refused = post_form(client, "/profile/name", {"name": "   "}, follow_redirects=False)
 
     assert refused.status_code == 200
     assert "Имя не может быть пустым" in refused.text
@@ -79,8 +81,8 @@ def test_empty_name_is_refused(client, signed_in):
 
 def test_email_change_needs_the_code(client, caplog, signed_in):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        requested = client.post(
-            "/profile/email", data={"email": "New@Mail.ru"}, follow_redirects=False
+        requested = post_form(
+            client, "/profile/email", {"email": "New@Mail.ru"}, follow_redirects=False
         )
         assert requested.status_code == 302
         # Письмо ушло на НОВЫЙ адрес и говорит именно о смене почты.
@@ -93,21 +95,22 @@ def test_email_change_needs_the_code(client, caplog, signed_in):
     assert "Код отправлен на new@mail.ru" in pending.text
     assert ">old@mail.ru<" in pending.text
 
-    confirmed = client.post("/profile/email/confirm", data={"code": code}, follow_redirects=False)
+    confirmed = post_form(client, "/profile/email/confirm", {"code": code}, follow_redirects=False)
     assert confirmed.status_code == 302
     assert ">new@mail.ru<" in client.get("/profile").text
 
 
 def test_login_moves_to_the_new_address(client, caplog, signed_in):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        client.post("/profile/email", data={"email": "new@mail.ru"})
-        client.post("/profile/email/confirm", data={"code": _last_code(caplog)})
+        post_form(client, "/profile/email", {"email": "new@mail.ru"})
+        post_form(client, "/profile/email/confirm", {"code": _last_code(caplog)})
     client.get("/logout")
 
     assert (
-        client.post(
+        post_form(
+            client,
             "/login",
-            data={"username": "new@mail.ru", "password": "secret123"},
+            {"username": "new@mail.ru", "password": "secret123"},
             follow_redirects=False,
         ).status_code
         == 302
@@ -115,9 +118,10 @@ def test_login_moves_to_the_new_address(client, caplog, signed_in):
     client.get("/logout")
     # Прежний адрес больше не вход: от него человек как раз и ушёл.
     assert (
-        client.post(
+        post_form(
+            client,
             "/login",
-            data={"username": "old@mail.ru", "password": "secret123"},
+            {"username": "old@mail.ru", "password": "secret123"},
             follow_redirects=False,
         ).status_code
         == 200
@@ -126,9 +130,11 @@ def test_login_moves_to_the_new_address(client, caplog, signed_in):
 
 def test_wrong_code_keeps_the_old_address(client, caplog, signed_in):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
-        client.post("/profile/email", data={"email": "new@mail.ru"})
+        post_form(client, "/profile/email", {"email": "new@mail.ru"})
 
-    refused = client.post("/profile/email/confirm", data={"code": "000000"}, follow_redirects=False)
+    refused = post_form(
+        client, "/profile/email/confirm", {"code": "000000"}, follow_redirects=False
+    )
 
     assert refused.status_code == 200
     assert "Код неверный" in refused.text
@@ -136,7 +142,7 @@ def test_wrong_code_keeps_the_old_address(client, caplog, signed_in):
 
 
 def test_current_address_is_refused(client, signed_in):
-    refused = client.post("/profile/email", data={"email": "old@mail.ru"}, follow_redirects=False)
+    refused = post_form(client, "/profile/email", {"email": "old@mail.ru"}, follow_redirects=False)
 
     assert refused.status_code == 200
     assert "уже ваша почта" in refused.text
@@ -145,12 +151,15 @@ def test_current_address_is_refused(client, signed_in):
 def test_address_of_another_account_is_refused(client, caplog, signed_in):
     with caplog.at_level(logging.WARNING, logger=_SENDER_LOGGER):
         # Второй аккаунт на том адресе, который хочет забрать первый.
-        client.post(
+        post_form(
+            client,
             "/register",
-            data={"name": "Никита", "email": "taken@mail.ru", "password": "secret123"},
+            {"name": "Никита", "email": "taken@mail.ru", "password": "secret123"},
         )
 
-    refused = client.post("/profile/email", data={"email": "taken@mail.ru"}, follow_redirects=False)
+    refused = post_form(
+        client, "/profile/email", {"email": "taken@mail.ru"}, follow_redirects=False
+    )
 
     assert refused.status_code == 200
     assert "занята другим аккаунтом" in refused.text
