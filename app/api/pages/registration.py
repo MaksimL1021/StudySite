@@ -30,6 +30,13 @@ def _code_sent_notice() -> str:
     )
 
 
+def _reset_sent_notice() -> str:
+    return (
+        "Если аккаунт с такой почтой есть, код уже отправлен. "
+        f"Он действует {plural_minutes(settings.RESET_TTL_MINUTES)}."
+    )
+
+
 def _verify_redirect(email: str, sent: bool = False) -> RedirectResponse:
     suffix = "&sent=1" if sent else ""
     return RedirectResponse(f"/verify?email={email}{suffix}", status_code=302)
@@ -122,6 +129,65 @@ def page_verify_post(
     # Подтвердил почту — уже вошёл: второй раз пароль спрашивать незачем.
     request.session["username"] = user.username
     return RedirectResponse("/", status_code=302)
+
+
+@router.get("/forgot-password")
+def page_forgot_password(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="forgot_password.html",
+        context={"request": request, "user": None, "email": ""},
+    )
+
+
+@router.post("/forgot-password")
+def page_forgot_password_post(
+    email: str = Form(...),
+    service: RegistrationService = Depends(get_registration_service),
+):
+    # Отвечаем одинаково независимо от того, есть ли такой аккаунт: иначе форма
+    # сброса превращается в способ узнать, кто у нас зарегистрирован.
+    service.request_password_reset(email)
+    return RedirectResponse(f"/reset-password?email={email}&sent=1", status_code=302)
+
+
+@router.get("/reset-password")
+def page_reset_password(request: Request, email: str = "", sent: int = 0):
+    return templates.TemplateResponse(
+        request=request,
+        name="reset_password.html",
+        context={
+            "request": request,
+            "user": None,
+            "email": email,
+            "error": None,
+            "notice": _reset_sent_notice() if sent else None,
+        },
+    )
+
+
+@router.post("/reset-password")
+def page_reset_password_post(
+    request: Request,
+    email: str = Form(...),
+    code: str = Form(...),
+    password: str = Form(...),
+    service: RegistrationService = Depends(get_registration_service),
+):
+    error = service.reset_password(email, code, password)
+    if error:
+        return templates.TemplateResponse(
+            request=request,
+            name="reset_password.html",
+            context={
+                "request": request,
+                "user": None,
+                "email": email,
+                "error": error,
+                "notice": None,
+            },
+        )
+    return RedirectResponse("/login?reset=1", status_code=302)
 
 
 @router.post("/verify/resend")

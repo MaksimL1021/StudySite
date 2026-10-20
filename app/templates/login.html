@@ -10,6 +10,12 @@
 .footer {
     display: none !important;
 }
+.login-notice {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--color-green);
+    margin-bottom: 16px;
+}
 .login-links {
     margin-top: 20px;
     display: flex;
@@ -42,6 +48,10 @@
         <div style="text-align: center; margin-bottom: 32px;">
             <h2 class="pill" style="font-size: 1.3rem; display: inline-block; margin: 0;">Вход</h2>
         </div>
+
+        {% if notice %}
+        <p class="login-notice">{{ notice }}</p>
+        {% endif %}
 
         {% if error %}
         <p class="login-error">

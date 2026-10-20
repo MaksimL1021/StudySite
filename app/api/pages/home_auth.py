@@ -23,14 +23,19 @@ async def page_home(request: Request):
 
 
 @router.get("/login")
-async def page_login(request: Request):
+async def page_login(request: Request, reset: int = 0):
     user = get_current_user(request)
     if user:
         return RedirectResponse("/", status_code=302)
     return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={"request": request, "user": None, "error": None},
+        context={
+            "request": request,
+            "user": None,
+            "error": None,
+            "notice": "Пароль обновлён. Войдите с новым паролем." if reset else None,
+        },
     )
 
 
