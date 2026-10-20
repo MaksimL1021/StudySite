@@ -1,8 +1,13 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.infrastructure.db.models.user import UserOrm
 from app.infrastructure.db.session import get_session_factory
 from app.repositories.users import UserData, UserRepository
+
+
+def normalize_email(email: str) -> str:
+    """Привести адрес к виду, в котором он лежит в базе: без пробелов, в нижнем регистре."""
+    return (email or "").strip().lower()
 
 
 class DbUserRepository(UserRepository):
@@ -19,6 +24,8 @@ class DbUserRepository(UserRepository):
             role=user.role,
             created_by=user.created_by,
             created_at=user.created_at,
+            email=user.email or "",
+            email_verified=bool(user.email_verified),
         )
 
     def list_users(self) -> list[UserData]:
@@ -37,6 +44,20 @@ class DbUserRepository(UserRepository):
                 return None
             return self._to_data(row)
 
+    def get_by_email(self, email: str) -> UserData | None:
+        normalized = normalize_email(email)
+        if not normalized:
+            return None
+        with self._session_factory()() as session:
+            # Сравниваем в нижнем регистре и на стороне базы: адреса старых
+            # записей могли попасть туда как их набрал человек.
+            row = session.execute(
+                select(UserOrm).where(func.lower(UserOrm.email) == normalized)
+            ).scalar_one_or_none()
+            if not row:
+                return None
+            return self._to_data(row)
+
     def create_user(self, data: UserData) -> UserData | None:
         with self._session_factory()() as session:
             existing = session.get(UserOrm, data.username)
@@ -50,6 +71,8 @@ class DbUserRepository(UserRepository):
                 role=data.role,
                 created_by=data.created_by,
                 created_at=data.created_at,
+                email=normalize_email(data.email) or None,
+                email_verified=data.email_verified,
             )
             session.add(row)
             session.commit()
@@ -62,5 +85,24 @@ class DbUserRepository(UserRepository):
                 return False
 
             session.delete(row)
+            session.commit()
+            return True
+
+    def set_password_hash(self, username: str, password_hash: str) -> bool:
+        return self._update(username, password_hash=password_hash)
+
+    def set_email_verified(self, username: str, verified: bool) -> bool:
+        return self._update(username, email_verified=verified)
+
+    def set_email(self, username: str, email: str) -> bool:
+        return self._update(username, email=normalize_email(email) or None)
+
+    def _update(self, username: str, **fields: object) -> bool:
+        with self._session_factory()() as session:
+            row = session.get(UserOrm, username)
+            if not row:
+                return False
+            for name, value in fields.items():
+                setattr(row, name, value)
             session.commit()
             return True
