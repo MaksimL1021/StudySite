@@ -20,7 +20,7 @@ from app.infrastructure.email.templates import plural_minutes
 from app.web.dependencies.services import get_profile_service
 
 from .common import templates
-from .guards import check_form
+from .guards import check_form, require_mailer
 
 
 router = APIRouter()
@@ -91,7 +91,7 @@ def page_profile_name(
     return RedirectResponse("/profile?saved=name", status_code=302)
 
 
-@router.post("/profile/email")
+@router.post("/profile/email", dependencies=[Depends(require_mailer)])
 def page_profile_email(
     request: Request,
     email: str = Form(...),
@@ -119,7 +119,7 @@ def page_profile_email(
     return RedirectResponse("/profile?saved=code", status_code=302)
 
 
-@router.post("/profile/email/confirm")
+@router.post("/profile/email/confirm", dependencies=[Depends(require_mailer)])
 def page_profile_email_confirm(
     request: Request,
     code: str = Form(...),
