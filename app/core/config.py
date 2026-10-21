@@ -58,17 +58,5 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True)
 
-    @property
-    def registration_enabled(self) -> bool:
-        """Можно ли регистрироваться и менять почту.
-
-        Весь флоу держится на письме с кодом. Без настроенного релея письмо
-        печатается в лог: в разработке это рабочий режим, а на проде ученик
-        зарегистрировался бы и остался с заблокированным аккаунтом, потому что
-        кода он никогда не увидит. Поэтому на проде без SMTP_HOST регистрация
-        просто закрыта, а не «вроде работает».
-        """
-        return bool(self.SMTP_HOST) or self.DEBUG
-
 
 settings = Settings()

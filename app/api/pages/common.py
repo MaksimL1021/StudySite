@@ -1,6 +1,5 @@
 from fastapi.templating import Jinja2Templates
 
-from app.core.config import settings
 from app.core.security import csrf_token
 
 
@@ -8,9 +7,6 @@ templates = Jinja2Templates(directory="app/templates")
 # Шаблоны берут токен сами: иначе его пришлось бы прокладывать в контекст
 # каждой страницы, где есть форма.
 templates.env.globals["csrf_token"] = csrf_token
-# Функция, а не значение: настройки подменяются в тестах, и замороженный флаг
-# врал бы про состояние почты.
-templates.env.globals["registration_enabled"] = lambda: settings.registration_enabled
 
 _DESCS = {
     1: "Анализ информационных моделей",

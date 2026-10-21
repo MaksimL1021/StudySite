@@ -7,10 +7,9 @@
 
 from dataclasses import dataclass
 
-from fastapi import HTTPException, Request
+from fastapi import Request
 
 from app.application.auth.rate_limit import Rule
-from app.core.config import settings
 from app.core.security import client_ip, csrf_ok, retry_message, too_many_attempts
 
 _STALE_FORM = "Страница устарела. Обновите её и попробуйте снова."
@@ -41,13 +40,3 @@ def check_form(request: Request, submitted_token: str, *checks: tuple[Rule, str]
     if retry_after:
         return GuardResult(retry_message(retry_after), 429)
     return GuardResult()
-
-
-def require_mailer(request: Request) -> None:
-    """Закрыть экран, который без почты бессмыслен.
-
-    Отдаём 404, а не 503: страницы, которой не из чего работать, для
-    посетителя просто нет, и её адрес не стоит показывать как «временно».
-    """
-    if not settings.registration_enabled:
-        raise HTTPException(status_code=404, detail="Регистрация недоступна")

@@ -85,7 +85,6 @@
         </form>
     </div>
 
-    {% if registration_enabled() %}
     <div class="profile-card">
         <h2>Почта</h2>
         {% if pending_email %}
@@ -111,6 +110,5 @@
             <button type="submit" class="btn btn--outline">Отправить код</button>
         </form>
     </div>
-    {% endif %}
 </div>
 {% endblock %}

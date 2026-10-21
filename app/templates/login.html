@@ -73,12 +73,10 @@
             <button type="submit" class="btn btn--full">Войти</button>
         </form>
 
-        {% if registration_enabled() %}
         <p class="login-links">
             <a href="/forgot-password">Забыли пароль?</a>
             <span>Нет аккаунта? <a href="/register">Зарегистрироваться</a></span>
         </p>
-        {% endif %}
     </div>
 </div>
 {% endblock %}

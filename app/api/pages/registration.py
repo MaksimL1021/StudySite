@@ -22,7 +22,7 @@ from app.core.security import client_ip
 from app.web.dependencies.services import get_registration_service
 
 from .common import templates
-from .guards import check_form, require_mailer
+from .guards import check_form
 
 
 router = APIRouter()
@@ -80,7 +80,7 @@ def _verify_redirect(email: str, sent: bool = False) -> RedirectResponse:
     return RedirectResponse(f"/verify?email={email}{suffix}", status_code=302)
 
 
-@router.get("/register", dependencies=[Depends(require_mailer)])
+@router.get("/register")
 def page_register(request: Request):
     if get_current_user(request):
         return RedirectResponse("/", status_code=302)
@@ -91,7 +91,7 @@ def page_register(request: Request):
     )
 
 
-@router.post("/register", dependencies=[Depends(require_mailer)])
+@router.post("/register")
 def page_register_post(
     request: Request,
     name: str = Form(""),
@@ -144,7 +144,7 @@ def page_register_post(
     return _verify_redirect(result.user.email, sent=True)
 
 
-@router.get("/verify", dependencies=[Depends(require_mailer)])
+@router.get("/verify")
 def page_verify(request: Request, email: str = "", sent: int = 0):
     return templates.TemplateResponse(
         request=request,
@@ -159,7 +159,7 @@ def page_verify(request: Request, email: str = "", sent: int = 0):
     )
 
 
-@router.post("/verify", dependencies=[Depends(require_mailer)])
+@router.post("/verify")
 def page_verify_post(
     request: Request,
     email: str = Form(...),
@@ -179,7 +179,7 @@ def page_verify_post(
     return RedirectResponse("/", status_code=302)
 
 
-@router.get("/forgot-password", dependencies=[Depends(require_mailer)])
+@router.get("/forgot-password")
 def page_forgot_password(request: Request):
     return templates.TemplateResponse(
         request=request,
@@ -188,7 +188,7 @@ def page_forgot_password(request: Request):
     )
 
 
-@router.post("/forgot-password", dependencies=[Depends(require_mailer)])
+@router.post("/forgot-password")
 def page_forgot_password_post(
     request: Request,
     email: str = Form(...),
@@ -215,7 +215,7 @@ def page_forgot_password_post(
     return RedirectResponse(f"/reset-password?email={email}&sent=1", status_code=302)
 
 
-@router.get("/reset-password", dependencies=[Depends(require_mailer)])
+@router.get("/reset-password")
 def page_reset_password(request: Request, email: str = "", sent: int = 0):
     return templates.TemplateResponse(
         request=request,
@@ -230,7 +230,7 @@ def page_reset_password(request: Request, email: str = "", sent: int = 0):
     )
 
 
-@router.post("/reset-password", dependencies=[Depends(require_mailer)])
+@router.post("/reset-password")
 def page_reset_password_post(
     request: Request,
     email: str = Form(...),
@@ -249,7 +249,7 @@ def page_reset_password_post(
     return RedirectResponse("/login?reset=1", status_code=302)
 
 
-@router.post("/verify/resend", dependencies=[Depends(require_mailer)])
+@router.post("/verify/resend")
 def page_verify_resend(
     request: Request,
     email: str = Form(...),
