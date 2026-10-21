@@ -6,21 +6,8 @@
 |---|---|---|---|
 | GET | / | Главная | public |
 | GET | /login | Страница логина | public |
-| POST | /login | Вход (почта или логин) | public |
+| POST | /login | Вход | public |
 | GET | /logout | Выход | auth |
-| GET | /register | Форма регистрации | public |
-| POST | /register | Создать аккаунт и отправить код | public |
-| GET | /verify | Ввод кода подтверждения | public |
-| POST | /verify | Подтвердить почту и войти | public |
-| POST | /verify/resend | Отправить код заново | public |
-| GET | /forgot-password | Запрос кода сброса | public |
-| POST | /forgot-password | Отправить код сброса | public |
-| GET | /reset-password | Новый пароль по коду | public |
-| POST | /reset-password | Задать новый пароль | public |
-| GET | /profile | Профиль | auth |
-| POST | /profile/name | Сменить имя | auth |
-| POST | /profile/email | Код на новый адрес | auth |
-| POST | /profile/email/confirm | Подтвердить новый адрес | auth |
 | GET | /numbers | Список номеров заданий | auth |
 | GET | /numbers/{number} | Карточка номера (КР/ДЗ) | auth |
 | GET | /numbers/{number}/{content_type} | Страница заданий по шаблону | auth |
@@ -28,17 +15,14 @@
 | GET | /links | Полезные ссылки | auth |
 | GET | /admin | Админ-панель | admin |
 
-Все POST-формы входа, кодов и профиля требуют поле `csrf_token` из сессии и
-считаются лимитом попыток: без токена ответ 400, при превышении лимита 429.
-
 ## 2. JSON API (prefix /api/v1)
 
 ### users
 
 | Method | Path | Описание |
 |---|---|---|
-| GET | /users/ | Список пользователей (с email и email_verified) |
-| POST | /users/ | Создание пользователя (логин-почта пишется и в email) |
+| GET | /users/ | Список пользователей |
+| POST | /users/ | Создание пользователя |
 | DELETE | /users/{username} | Удаление пользователя |
 
 Текущая реализация users endpoints проходит через auth/service/repository слой и поддерживает backend selector (json/db) без изменения внешнего API контракта.

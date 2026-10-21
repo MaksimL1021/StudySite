@@ -175,20 +175,4 @@ author имеет уровень authors внутри year-блока.
 Для variants сохраняется совместимый UI-формат чтения (real/yandex/author), но в БД данные лежат в плоском виде по scope-группам.
 
 - users:
-  - username, password_hash, name, role, created_by, created_at, email,
-    email_verified
-  - username это логин; у саморегистрированных аккаунтов он равен почте, с
-    которой аккаунт заведён, и при смене почты НЕ меняется (на него ссылаются
-    user_page_states)
-  - email лежит как NULL, когда адреса нет: под UNIQUE пустые строки друг с
-    другом не уживаются
-  - email_verified = false закрывает вход; аккаунты, созданные админом, сразу
-    подтверждены (подтверждать их почту нечем)
-- auth_codes:
-  - username, purpose (register | reset | email_change), code_hash, payload,
-    expires_at, attempts, created_at
-  - ключ составной (аккаунт + цель), поэтому код одной цели не подменяет
-    другую, а повторная отправка перезаписывает строку
-  - сам код не хранится, только bcrypt-хэш
-- auth_rate_limits:
-  - key, count, expires_at (фиксированное окно попыток)
+  - username, password_hash, role, created_by, created_at

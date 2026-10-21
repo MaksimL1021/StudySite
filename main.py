@@ -11,7 +11,6 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.core.config import settings
-from app.core.startup import check_secret_key
 from app.infrastructure.db.session import init_db, reset_db_engine_cache
 from app.api.v1 import router as api_v1_router
 from app.api.pages import router as pages_router
@@ -30,15 +29,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-check_secret_key(settings)
-
-app.add_middleware(
-    SessionMiddleware,
-    secret_key=settings.SECRET_KEY,
-    max_age=settings.SESSION_MAX_AGE_DAYS * 24 * 60 * 60,
-    same_site="lax",
-    https_only=settings.SESSION_COOKIE_SECURE,
-)
+app.add_middleware(SessionMiddleware, secret_key=settings.SECRET_KEY)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 

@@ -9,21 +9,8 @@
 - SECRET_KEY
 - DEBUG
 - DATABASE_URL (SQLAlchemy URL, по умолчанию sqlite:///data/studysite.db)
-- PRODUCT_NAME, SMTP_* (почта для кодов подтверждения)
-- VERIFICATION_TTL_MINUTES, RESET_TTL_MINUTES, EMAIL_CHANGE_TTL_MINUTES, CODE_MAX_ATTEMPTS
-- RATE_LIMIT_ENABLED, TRUST_PROXY_HEADERS
-- SESSION_COOKIE_SECURE, SESSION_MAX_AGE_DAYS
 
-.env читается автоматически, образец лежит в .env.example.
-
-Две переменные важны для прода:
-
-- SECRET_KEY: с дефолтным значением приложение НЕ поднимется при DEBUG=false
-  (им подписана cookie сессии, и с дефолтом её подделает кто угодно);
-- TRUST_PROXY_HEADERS: включать только за nginx. Без прокси заголовок
-  X-Real-IP подставляет сам клиент и обходит лимит попыток, а за прокси без
-  этой переменной все посетители выглядят одним адресом, и лимит на вход
-  блокирует всех сразу.
+.env читается автоматически.
 
 Новый принцип wiring для сервисов:
 
@@ -39,38 +26,9 @@
 
 ### Вход
 
-- POST /login с Form-полями username/password (принимается и почта, и логин)
-  плюс csrf_token.
-- Пароли хранятся bcrypt-хэшем (app/core/passwords.py). Старый sha256 ещё
-  проверяется и молча заменяется на bcrypt при удачном входе: пароль есть в
-  руках ровно в этот момент.
-- Вход закрыт, пока почта не подтверждена (users.email_verified).
+- POST /login с Form-полями username/password.
+- Сравнение sha256(password) с записью пользователя в БД.
 - В сессию кладется request.session["username"].
-
-### Регистрация, коды и профиль
-
-- Страницы: /register, /verify (+ /verify/resend), /forgot-password,
-  /reset-password, /profile (имя и смена почты).
-- Флоу и его правила перенесены из SFC: шестизначный код, один живой код на
-  аккаунт и цель, одноразовость, бюджет в CODE_MAX_ATTEMPTS неверных попыток.
-- Коды лежат в таблице auth_codes bcrypt-хэшем: файл базы версионируется в
-  git, и живой код в снапшоте означал бы чужой доступ к аккаунту.
-- Письма рисует app/infrastructure/email/templates.py, отправляет sender.py.
-  Пустой SMTP_HOST это режим разработки: письмо печатается в лог с кодом.
-- settings.registration_enabled = есть SMTP_HOST или DEBUG. При DEBUG=false без
-  релея экраны регистрации, сброса пароля и смены почты отдают 404, а ссылки на
-  них не рисуются (guards.require_mailer, глобал шаблонов registration_enabled).
-- Смена почты в профиле: код уходит на НОВЫЙ адрес, до ввода кода остаётся
-  прежняя почта. Логин аккаунта при смене НЕ меняется (на него ссылаются
-  сохранённые ответы учеников), но вход по прежнему адресу закрывается.
-
-### Защита форм
-
-- Все POST-формы входа, кодов и профиля несут csrf_token из сессии
-  (app/core/security.py, глобал шаблонов в app/api/pages/common.py).
-- Лимит попыток: app/application/auth/rate_limit.py, счётчики в таблице
-  auth_rate_limits. Правила те же, что в SFC: вход 10/5мин по адресу и 5/15мин
-  по логину, регистрация 5/час, запрос кода 3/час на адрес.
 
 ### Зависимости FastAPI
 

@@ -21,8 +21,10 @@ class UserRecord:
     role: str = "user"  # "admin" or "user"
     created_by: str = ""  # username администратора, создавшего этого пользователя
     created_at: str = field(default="")
-    email: str = ""
-    email_verified: bool = True
+
+
+def _hash_password(password: str) -> str:
+    return UserService.hash_password(password)
 
 
 def _to_record(data: UserData) -> UserRecord:
@@ -33,8 +35,6 @@ def _to_record(data: UserData) -> UserRecord:
         role=data.role,
         created_by=data.created_by,
         created_at=data.created_at,
-        email=getattr(data, "email", ""),
-        email_verified=getattr(data, "email_verified", True),
     )
 
 
@@ -50,14 +50,8 @@ def _get_user_service() -> UserService:
     return _user_service_singleton(settings.DATABASE_URL)
 
 
-def authenticate(login: str, password: str) -> UserRecord | None:
-    """Проверить пару логин-пароль. `login` это логин аккаунта либо его почта."""
-    user = _get_user_service().authenticate(login, password)
-    return _to_record(user) if user else None
-
-
-def get_user_by_email(email: str) -> UserRecord | None:
-    user = _get_user_service().get_by_email(email)
+def authenticate(username: str, password: str) -> UserRecord | None:
+    user = _get_user_service().authenticate(username, password)
     return _to_record(user) if user else None
 
 
@@ -67,36 +61,10 @@ def get_user(username: str) -> UserRecord | None:
 
 
 def create_user(
-    username: str,
-    password: str,
-    name: str = "",
-    role: str = "user",
-    created_by: str = "",
-    email: str = "",
-    email_verified: bool = True,
+    username: str, password: str, name: str = "", role: str = "user", created_by: str = ""
 ) -> UserRecord | None:
-    user = _get_user_service().create_user(
-        username,
-        password,
-        name,
-        role,
-        created_by=created_by,
-        email=email,
-        email_verified=email_verified,
-    )
+    user = _get_user_service().create_user(username, password, name, role, created_by=created_by)
     return _to_record(user) if user else None
-
-
-def set_password(username: str, password: str) -> bool:
-    return _get_user_service().set_password(username, password)
-
-
-def mark_email_verified(username: str) -> bool:
-    return _get_user_service().mark_email_verified(username)
-
-
-def set_email(username: str, email: str) -> bool:
-    return _get_user_service().set_email(username, email)
 
 
 def delete_user(username: str, requester: str = "") -> bool:

@@ -3,7 +3,6 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 import main
-from tests.helpers import login
 from app.core.config import settings
 from app.infrastructure.db.session import reset_db_engine_cache
 from app.web.dependencies import services as service_dependencies
@@ -30,7 +29,11 @@ def test_login_and_numbers_page_smoke(tmp_path: Path) -> None:
         login_page = client.get("/login")
         assert login_page.status_code == 200
 
-        login_resp = login(client, "admin", "admin", follow_redirects=False)
+        login_resp = client.post(
+            "/login",
+            data={"username": "admin", "password": "admin"},
+            follow_redirects=False,
+        )
         assert login_resp.status_code == 302
         assert login_resp.headers["location"] == "/"
 
