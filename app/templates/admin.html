@@ -110,7 +110,6 @@
                     <tr>
                         <th>Логин</th>
                         <th>Имя</th>
-                        <th>Почта</th>
                         <th>Роль</th>
                         <th>Дата регистрации</th>
                         <th>Управление</th>
@@ -121,14 +120,6 @@
                     <tr data-username="{{ u.username }}">
                         <td><strong>{{ u.username }}</strong></td>
                         <td><strong>{{ u.name }}</strong></td>
-                        <td style="font-size: 0.9em;">
-                            {% if u.email %}
-                                {{ u.email }}
-                                {% if not u.email_verified %}<br><span style="color: #c0392b;">не подтверждена</span>{% endif %}
-                            {% else %}
-                                <span style="color: #ccc;">нет</span>
-                            {% endif %}
-                        </td>
                         <td>
                             {% if u.role == 'admin' %}
                                 <span class="pill" style="border-color: #9b59b6; color: #9b59b6;">Админ</span>

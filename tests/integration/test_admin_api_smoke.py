@@ -3,7 +3,6 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 import main
-from tests.helpers import login
 from app.core.config import settings
 from app.infrastructure.db.session import reset_db_engine_cache
 from app.web.dependencies import services as service_dependencies
@@ -30,7 +29,11 @@ def test_admin_mutation_endpoints_smoke(tmp_path: Path) -> None:
         )
         assert forbidden_no_auth.status_code == 303
 
-        login_resp = login(client, "admin", "admin", follow_redirects=False)
+        login_resp = client.post(
+            "/login",
+            data={"username": "admin", "password": "admin"},
+            follow_redirects=False,
+        )
         assert login_resp.status_code == 302
 
         create_link_resp = client.post(

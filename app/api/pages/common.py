@@ -1,12 +1,7 @@
 from fastapi.templating import Jinja2Templates
 
-from app.core.security import csrf_token
-
 
 templates = Jinja2Templates(directory="app/templates")
-# Шаблоны берут токен сами: иначе его пришлось бы прокладывать в контекст
-# каждой страницы, где есть форма.
-templates.env.globals["csrf_token"] = csrf_token
 
 _DESCS = {
     1: "Анализ информационных моделей",
