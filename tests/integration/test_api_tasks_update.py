@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import main
+from tests.helpers import login
 from app.api.v1.endpoints import tasks as tasks_endpoint
 from app.application.tasks.services import TaskService
 from app.core.config import settings
@@ -21,11 +22,7 @@ def _clear_service_caches() -> None:
 
 
 def _login_admin(client: TestClient) -> None:
-    login_resp = client.post(
-        "/login",
-        data={"username": "admin", "password": "admin"},
-        follow_redirects=False,
-    )
+    login_resp = login(client, "admin", "admin", follow_redirects=False)
     assert login_resp.status_code == 302
 
 

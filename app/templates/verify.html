@@ -1,0 +1,93 @@
+{# verify.html — Ввод 6-значного кода из письма. После подтверждения сразу вход. #}
+{% extends "base.html" %}
+{% block title %}Подтверждение почты — StudySite{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<style>
+.footer {
+    display: none !important;
+}
+.auth-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px;
+}
+.auth-hint {
+    text-align: center;
+    font-size: 0.9rem;
+    margin-top: 20px;
+    color: #666;
+}
+.auth-hint a {
+    color: var(--color-green);
+    font-weight: 600;
+}
+.auth-notice {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--color-green);
+    margin-bottom: 16px;
+}
+.code-input {
+    text-align: center !important;
+    letter-spacing: 10px;
+    font-size: 1.4rem !important;
+    font-weight: 700;
+}
+.resend-form {
+    margin-top: 16px;
+}
+.resend-btn {
+    width: 100%;
+    background: transparent;
+    border: 1.5px solid var(--color-green);
+    color: var(--color-green);
+    border-radius: var(--radius-pill);
+    padding: 12px 32px;
+    font-family: var(--font-family);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+.resend-btn:hover {
+    background: var(--color-green);
+    color: var(--color-white);
+}
+</style>
+<div class="auth-wrapper">
+    <div class="login-card">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <h2 class="pill" style="font-size: 1.3rem; display: inline-block; margin: 0;">Код из письма</h2>
+        </div>
+
+        {% if notice %}<p class="auth-notice">{{ notice }}</p>{% endif %}
+        {% if error %}<p class="login-error">{{ error }}</p>{% endif %}
+
+        <form method="post" action="/verify">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+            <div class="form-group">
+                <label for="email">Почта</label>
+                <input type="email" id="email" name="email" required autocomplete="email" value="{{ email or '' }}" placeholder="student@mail.ru">
+            </div>
+            <div class="form-group">
+                <label for="code">Код</label>
+                <input type="text" id="code" name="code" class="code-input" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000">
+            </div>
+            <button type="submit" class="btn btn--full">Подтвердить</button>
+        </form>
+
+        <form method="post" action="/verify/resend" class="resend-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+            <input type="hidden" name="email" value="{{ email or '' }}">
+            <button type="submit" class="resend-btn">Отправить код снова</button>
+        </form>
+
+        <p class="auth-hint"><a href="/login">Вернуться ко входу</a></p>
+    </div>
+</div>
+{% endblock %}
