@@ -1,0 +1,587 @@
+[
+  {
+    "id": "kim-25107025",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Демоверсия",
+    "source_url": "https://kompege.ru/variant?kim=25107025",
+    "timecodes": null,
+    "position": 0
+  },
+  {
+    "id": "kim-25135392",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "ЕГКР 13.12.25",
+    "source_url": "https://kompege.ru/variant?kim=25135392",
+    "timecodes": null,
+    "position": 1
+  },
+  {
+    "id": "kim-25163454",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Апробация 04.03.26",
+    "source_url": "https://kompege.ru/variant?kim=25163454",
+    "timecodes": null,
+    "position": 2
+  },
+  {
+    "id": "kim-25164989",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Апробация 04.03.26 II",
+    "source_url": "https://kompege.ru/variant?kim=25164989",
+    "timecodes": null,
+    "position": 3
+  },
+  {
+    "id": "kim-25177268",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Досрочная волна 2026",
+    "source_url": "https://kompege.ru/variant?kim=25177268",
+    "timecodes": null,
+    "position": 4
+  },
+  {
+    "id": "kim-25181217",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "ЕГКР 18.04.26",
+    "source_url": "https://kompege.ru/variant?kim=25181217",
+    "timecodes": null,
+    "position": 5
+  },
+  {
+    "id": "kim-25185395",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Открытый вариант",
+    "source_url": "https://kompege.ru/variant?kim=25185395",
+    "timecodes": null,
+    "position": 6
+  },
+  {
+    "id": "kim-25192097",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Апробация 14.05.26",
+    "source_url": "https://kompege.ru/variant?kim=25192097",
+    "timecodes": null,
+    "position": 7
+  },
+  {
+    "id": "kim-25203213",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Основная волна 18.06.26",
+    "source_url": "https://kompege.ru/variant?kim=25203213",
+    "timecodes": null,
+    "position": 8
+  },
+  {
+    "id": "kim-25203290",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Основная волна 19.06.26",
+    "source_url": "https://kompege.ru/variant?kim=25203290",
+    "timecodes": null,
+    "position": 9
+  },
+  {
+    "id": "kim-25203502",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Резервная волна 22.06.26",
+    "source_url": "https://kompege.ru/variant?kim=25203502",
+    "timecodes": null,
+    "position": 10
+  },
+  {
+    "id": "kim-25205244",
+    "year": "2025/2026",
+    "section": "Открытые пробники и реальные варианты",
+    "name": "Пересдача 08.07.26",
+    "source_url": "https://kompege.ru/variant?kim=25205244",
+    "timecodes": null,
+    "position": 11
+  },
+  {
+    "id": "kim-25112400",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 1",
+    "source_url": "https://kompege.ru/variant?kim=25112400",
+    "timecodes": null,
+    "position": 1000
+  },
+  {
+    "id": "kim-25121225",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 2",
+    "source_url": "https://kompege.ru/variant?kim=25121225",
+    "timecodes": null,
+    "position": 1001
+  },
+  {
+    "id": "kim-25141101",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 3",
+    "source_url": "https://kompege.ru/variant?kim=25141101",
+    "timecodes": null,
+    "position": 1002
+  },
+  {
+    "id": "kim-25141693",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 4",
+    "source_url": "https://kompege.ru/variant?kim=25141693",
+    "timecodes": null,
+    "position": 1003
+  },
+  {
+    "id": "kim-25149146",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 5",
+    "source_url": "https://kompege.ru/variant?kim=25149146",
+    "timecodes": null,
+    "position": 1004
+  },
+  {
+    "id": "kim-25143017",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 6",
+    "source_url": "https://kompege.ru/variant?kim=25143017",
+    "timecodes": null,
+    "position": 1005
+  },
+  {
+    "id": "kim-25165560",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 7",
+    "source_url": "https://kompege.ru/variant?kim=25165560",
+    "timecodes": null,
+    "position": 1006
+  },
+  {
+    "id": "kim-25145224",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 8",
+    "source_url": "https://kompege.ru/variant?kim=25145224",
+    "timecodes": null,
+    "position": 1007
+  },
+  {
+    "id": "kim-25176679",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 9",
+    "source_url": "https://kompege.ru/variant?kim=25176679",
+    "timecodes": null,
+    "position": 1008
+  },
+  {
+    "id": "kim-25183809",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 10",
+    "source_url": "https://kompege.ru/variant?kim=25183809",
+    "timecodes": null,
+    "position": 1009
+  },
+  {
+    "id": "kim-25188676",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 11",
+    "source_url": "https://kompege.ru/variant?kim=25188676",
+    "timecodes": null,
+    "position": 1010
+  },
+  {
+    "id": "kim-25193685",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 12",
+    "source_url": "https://kompege.ru/variant?kim=25193685",
+    "timecodes": null,
+    "position": 1011
+  },
+  {
+    "id": "kim-25197370",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 13",
+    "source_url": "https://kompege.ru/variant?kim=25197370",
+    "timecodes": null,
+    "position": 1012
+  },
+  {
+    "id": "kim-25198084",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 14",
+    "source_url": "https://kompege.ru/variant?kim=25198084",
+    "timecodes": null,
+    "position": 1013
+  },
+  {
+    "id": "kim-25199692",
+    "year": "2025/2026",
+    "section": "Варианты от Л. Шастина и Д. Бахтиева",
+    "name": "Вариант 15",
+    "source_url": "https://kompege.ru/variant?kim=25199692",
+    "timecodes": null,
+    "position": 1014
+  },
+  {
+    "id": "kim-25114534",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 1",
+    "source_url": "https://kompege.ru/variant?kim=25114534",
+    "timecodes": null,
+    "position": 2000
+  },
+  {
+    "id": "kim-25116548",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 2",
+    "source_url": "https://kompege.ru/variant?kim=25116548",
+    "timecodes": null,
+    "position": 2001
+  },
+  {
+    "id": "kim-25120738",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 3",
+    "source_url": "https://kompege.ru/variant?kim=25120738",
+    "timecodes": null,
+    "position": 2002
+  },
+  {
+    "id": "kim-25126584",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 4",
+    "source_url": "https://kompege.ru/variant?kim=25126584",
+    "timecodes": null,
+    "position": 2003
+  },
+  {
+    "id": "kim-25136078",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 5",
+    "source_url": "https://kompege.ru/variant?kim=25136078",
+    "timecodes": null,
+    "position": 2004
+  },
+  {
+    "id": "kim-25147031",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 6",
+    "source_url": "https://kompege.ru/variant?kim=25147031",
+    "timecodes": null,
+    "position": 2005
+  },
+  {
+    "id": "kim-25155916",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 7",
+    "source_url": "https://kompege.ru/variant?kim=25155916",
+    "timecodes": null,
+    "position": 2006
+  },
+  {
+    "id": "kim-25167211",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 8",
+    "source_url": "https://kompege.ru/variant?kim=25167211",
+    "timecodes": null,
+    "position": 2007
+  },
+  {
+    "id": "kim-25175418",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 9",
+    "source_url": "https://kompege.ru/variant?kim=25175418",
+    "timecodes": null,
+    "position": 2008
+  },
+  {
+    "id": "kim-25184231",
+    "year": "2025/2026",
+    "section": "Варианты от В. Лашина и К. Иглина",
+    "name": "Вариант 10",
+    "source_url": "https://kompege.ru/variant?kim=25184231",
+    "timecodes": null,
+    "position": 2009
+  },
+  {
+    "id": "kim-25109507",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 1",
+    "source_url": "https://kompege.ru/variant?kim=25109507",
+    "timecodes": null,
+    "position": 3000
+  },
+  {
+    "id": "kim-25115343",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 2",
+    "source_url": "https://kompege.ru/variant?kim=25115343",
+    "timecodes": null,
+    "position": 3001
+  },
+  {
+    "id": "kim-25124397",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 3",
+    "source_url": "https://kompege.ru/variant?kim=25124397",
+    "timecodes": null,
+    "position": 3002
+  },
+  {
+    "id": "kim-25135264",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 4",
+    "source_url": "https://kompege.ru/variant?kim=25135264",
+    "timecodes": null,
+    "position": 3003
+  },
+  {
+    "id": "kim-25143077",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 5",
+    "source_url": "https://kompege.ru/variant?kim=25143077",
+    "timecodes": null,
+    "position": 3004
+  },
+  {
+    "id": "kim-25154203",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 6",
+    "source_url": "https://kompege.ru/variant?kim=25154203",
+    "timecodes": null,
+    "position": 3005
+  },
+  {
+    "id": "kim-25167515",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 7",
+    "source_url": "https://kompege.ru/variant?kim=25167515",
+    "timecodes": null,
+    "position": 3006
+  },
+  {
+    "id": "kim-25177298",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 8",
+    "source_url": "https://kompege.ru/variant?kim=25177298",
+    "timecodes": null,
+    "position": 3007
+  },
+  {
+    "id": "kim-25189996",
+    "year": "2025/2026",
+    "section": "Варианты от Д. Байта",
+    "name": "Вариант 9",
+    "source_url": "https://kompege.ru/variant?kim=25189996",
+    "timecodes": null,
+    "position": 3008
+  },
+  {
+    "id": "kim-25122069",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Вариант 1",
+    "source_url": "https://kompege.ru/variant?kim=25122069",
+    "timecodes": null,
+    "position": 4000
+  },
+  {
+    "id": "kim-25124687",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Вариант 2",
+    "source_url": "https://kompege.ru/variant?kim=25124687",
+    "timecodes": null,
+    "position": 4001
+  },
+  {
+    "id": "kim-25134173",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Вариант 3",
+    "source_url": "https://kompege.ru/variant?kim=25134173",
+    "timecodes": null,
+    "position": 4002
+  },
+  {
+    "id": "kim-25142942",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Вариант 4",
+    "source_url": "https://kompege.ru/variant?kim=25142942",
+    "timecodes": null,
+    "position": 4003
+  },
+  {
+    "id": "kim-25151832",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Любовные приключения",
+    "source_url": "https://kompege.ru/variant?kim=25151832",
+    "timecodes": null,
+    "position": 4004
+  },
+  {
+    "id": "kim-25170061",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Вариант 6",
+    "source_url": "https://kompege.ru/variant?kim=25170061",
+    "timecodes": null,
+    "position": 4005
+  },
+  {
+    "id": "kim-25177284",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Вариант 7",
+    "source_url": "https://kompege.ru/variant?kim=25177284",
+    "timecodes": null,
+    "position": 4006
+  },
+  {
+    "id": "kim-25193609",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Вариант 8",
+    "source_url": "https://kompege.ru/variant?kim=25193609",
+    "timecodes": null,
+    "position": 4007
+  },
+  {
+    "id": "kim-25196170",
+    "year": "2025/2026",
+    "section": "Варианты от С. Сергеева и М. Вардоева",
+    "name": "Вариант 9",
+    "source_url": "https://kompege.ru/variant?kim=25196170",
+    "timecodes": null,
+    "position": 4008
+  },
+  {
+    "id": "kim-25138308",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 1",
+    "source_url": "https://kompege.ru/variant?kim=25138308",
+    "timecodes": null,
+    "position": 5000
+  },
+  {
+    "id": "kim-25138309",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 2",
+    "source_url": "https://kompege.ru/variant?kim=25138309",
+    "timecodes": null,
+    "position": 5001
+  },
+  {
+    "id": "kim-25138311",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 3",
+    "source_url": "https://kompege.ru/variant?kim=25138311",
+    "timecodes": null,
+    "position": 5002
+  },
+  {
+    "id": "kim-25138312",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 4",
+    "source_url": "https://kompege.ru/variant?kim=25138312",
+    "timecodes": null,
+    "position": 5003
+  },
+  {
+    "id": "kim-25138313",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 5",
+    "source_url": "https://kompege.ru/variant?kim=25138313",
+    "timecodes": null,
+    "position": 5004
+  },
+  {
+    "id": "kim-25138319",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 6",
+    "source_url": "https://kompege.ru/variant?kim=25138319",
+    "timecodes": null,
+    "position": 5005
+  },
+  {
+    "id": "kim-25140442",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 7",
+    "source_url": "https://kompege.ru/variant?kim=25140442",
+    "timecodes": null,
+    "position": 5006
+  },
+  {
+    "id": "kim-25140443",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 8",
+    "source_url": "https://kompege.ru/variant?kim=25140443",
+    "timecodes": null,
+    "position": 5007
+  },
+  {
+    "id": "kim-25140444",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 9",
+    "source_url": "https://kompege.ru/variant?kim=25140444",
+    "timecodes": null,
+    "position": 5008
+  },
+  {
+    "id": "kim-25140445",
+    "year": "2025/2026",
+    "section": "Варианты от А. Рогова",
+    "name": "Вариант 10",
+    "source_url": "https://kompege.ru/variant?kim=25140445",
+    "timecodes": null,
+    "position": 5009
+  }
+]

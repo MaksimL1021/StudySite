@@ -1,0 +1,16 @@
+/* Цвета схемы «IDLE Classic» (Python IDLE → Options → Highlights). */
+.keyword {
+  color: #ff7700;
+}
+.builtin {
+  color: #900090;
+}
+.string {
+  color: #00aa00;
+}
+.comment {
+  color: #dd0000;
+}
+.definition {
+  color: #0000ff;
+}

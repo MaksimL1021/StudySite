@@ -1,0 +1,77 @@
+/* Готовность по номерам: заливка внутри самих цифр (см. NumbersReadiness.tsx).
+   Ряд равных колонок, цифра занимает колонку целиком, поэтому ряд тянется во всю
+   ширину полосы. */
+.row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(20px, 2.5vw, 56px);
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Потолок нужен только для очень широких мониторов: без него на 2400px цифра
+   разрослась бы во весь экран. */
+.glyph {
+  position: relative;
+  width: min(100%, clamp(180px, 19vw, 320px));
+  aspect-ratio: 7 / 6;
+}
+.glyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.text {
+  font-family: var(--font);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+/* Непройденная часть цифры. Обводки нет (см. грабли в NumbersReadiness.tsx), поэтому
+   читаемость номера держит именно этот цвет: приглушённый серо-зелёный, который
+   виден на белом, но не спорит с зелёной заливкой. */
+.base {
+  fill: #bfc7c1;
+}
+/* Заливка едет вверх: смещение по вертикали считает компонент (полоса прописных, а не
+   высота кадра), здесь только плавность. Кривая та же, что у морфа точек в
+   globals.css, движение по сайту одинаковое. */
+.fill {
+  fill: var(--green);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+
+.count {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.count b {
+  font-weight: 700;
+  color: var(--graphite);
+}
+.of {
+  color: var(--muted-2);
+}
+
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+}

@@ -1,0 +1,150 @@
+/* Ресет UA-хрома для «голых» кнопок (общего ресета фона в globals.css нет). */
+.tab {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+}
+
+/* Поля страницы даёт глобальный `.container`, как у номеров: карточки тянутся от
+   «К курсам» до профиля в шапке курса. --head = высота шапки курса (74px + 1px). */
+.page {
+  --head: 75px;
+  padding-top: clamp(20px, 2.4vw, 36px);
+  padding-bottom: clamp(60px, 8vw, 120px);
+}
+
+/* ── Сегмент-контрол по номерам ──────────────────────────────────────────── */
+/* Светлая пилюля-подложка, выбранный номер белым «бегунком» с лёгкой тенью. Номеров
+   может стать много: тогда полоса прокручивается вбок, а не переносится. */
+.bar {
+  display: flex;
+  margin-bottom: clamp(16px, 2vw, 24px);
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: var(--radius-pill);
+  background: var(--highlight);
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  flex: none;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-3);
+  white-space: nowrap;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+.tab:hover {
+  color: var(--graphite);
+}
+.tab:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.tabOn,
+.tabOn:hover {
+  background: var(--white);
+  color: var(--green);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Заголовок раздела скрыт визуально, но остаётся для скринридера. */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Браузерные поля списка гасим руками: общего ресета `ul` в globals.css нет, и без
+   этого карточки уезжали на 40px вправо от своей колонки. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── Пустое состояние ────────────────────────────────────────────────────── */
+/* Зелёный пунктирный бокс — тот же язык, что у пустой грани «NEW» в таблице номера
+   (`.newEmpty`): прозрачная заливка, dashed-обводка цвета `--green`, текст по центру. */
+/* Пустое состояние занимает весь экран под шапкой курса: область раздувается на всю
+   высоту вьюпорта (`.pageEmpty`), а сам пунктирный блок растягивается на неё целиком
+   (`flex: 1` по ширине, `align-items: stretch` по высоте). Так снизу не остаётся
+   пустоты, а блок читается как полноценный экран, а не карточка в углу. */
+.pageEmpty {
+  min-height: calc(100dvh - var(--head));
+  display: flex;
+  align-items: stretch;
+  padding-bottom: clamp(20px, 2.4vw, 36px);
+}
+.empty {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 320px;
+  padding: clamp(32px, 5vw, 56px);
+  /* Звезда с текстом сидят чуть выше геометрического центра: добавляем нижний вес,
+     и центрируемая группа поднимается вверх. */
+  padding-bottom: clamp(88px, 15vh, 190px);
+  text-align: center;
+  background: transparent;
+  border: 1.5px dashed var(--green);
+  border-radius: 20px;
+}
+/* Звезда над текстом — тот же значок, что ставит задачу в «Избранное»: прямой намёк,
+   чем наполняется раздел. Без подложки — только контур. */
+.emptyStar {
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+.emptyStar svg {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.emptyTitle {
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+}
+.emptyText {
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: var(--muted-3);
+}

@@ -1,0 +1,405 @@
+/* Маршрут: группы-тиры с заголовком «65+/…» сверху, слева колонка кружков
+   (порядковый номер), справа крупная карточка с КР/ДЗ-галочками. Кружки соединены
+   линией внутри тира. Токены из globals.css, длинного тире в текстах нет. */
+
+.route {
+  --seq-col: 36px;
+  --seq-gap: 16px;
+  --row-gap: 14px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+/* Единая сплошная линия через все кружки маршрута (в т.ч. сквозь разделители
+   баллов). Позицию (top/height) задаёт компонент замером первого/последнего
+   кружка. Проходит в колонке кружков, под ними (кружки z-index выше). */
+.spine {
+  position: absolute;
+  left: calc(var(--seq-col) / 2);
+  transform: translateX(-50%);
+  width: 2px;
+  border-radius: 2px;
+  background: var(--green);
+  opacity: 0.4;
+  z-index: 0;
+}
+
+/* ─────────── Тир целевого балла ─────────── */
+.tier {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+}
+
+/* Заголовок тира: балл по центру линии, сдвинут на ширину колонки кружков. */
+.tierHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: calc(var(--seq-col) + var(--seq-gap));
+  opacity: 0.62;
+  transition: opacity 0.18s;
+}
+.tierHeadOn {
+  opacity: 1;
+}
+.tierText {
+  flex: none;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--tier-color, var(--muted-2));
+}
+.hair {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tier-color, var(--border-soft));
+  opacity: 0.4;
+  transition: opacity 0.18s;
+}
+.tierHeadOn .hair {
+  opacity: 0.7;
+}
+
+/* ─────────── Строка-блок ─────────── */
+.rowWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--seq-gap);
+}
+/* Кружок с порядковым номером; отмеченный (номер пройден) залит зелёным. */
+.node {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  align-self: center;
+  width: var(--seq-col);
+  height: var(--seq-col);
+  border-radius: var(--radius-pill);
+  display: grid;
+  place-items: center;
+  background: var(--white);
+  border: 1.5px solid var(--green);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.18s,
+    color 0.18s;
+}
+.nodeDone {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--white);
+}
+
+/* ─────────── Инфо-блоки (приветствие, установка ПО, прощание) ─────────── */
+/* Полноценный шаг маршрута: живёт в .rowWrap (кружок слева), карточка занимает слот
+   карточки номера. Заголовок слева, галочка справа; hover-обводка как у карточек. */
+.infoCard {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.infoCard:hover {
+  border-color: var(--green);
+  box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
+}
+.infoTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--graphite);
+}
+@media (max-width: 560px) {
+  .infoCard {
+    padding: 14px 16px;
+  }
+}
+
+/* ─────────── Карточка ─────────── */
+.card {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+.card:hover {
+  border-color: var(--green);
+  box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
+}
+.cardDone {
+  background: var(--green-tint);
+  border-color: rgba(47, 90, 67, 0.28);
+}
+/* Шапка блока = ссылка на таблицу номера (без визуальных отличий от прежнего вида). */
+.cardTop {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.cardTop:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.cardN {
+  flex: none;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--graphite);
+}
+.topic {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* ─────────── Работы в два столбика (слева классные, справа домашние) ─────────── */
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 16px;
+}
+/* Номер без работ: пунктирная плашка с пояснением вместо пустых столбиков, тот же
+   приём, что у пустой грани на странице номера (`.newEmpty`), но пунктир серый:
+   это пояснение, а не место под работу. */
+.pending {
+  padding: 14px 18px;
+  border: 1.5px dashed var(--border-soft);
+  border-radius: 12px;
+}
+.pendingText {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* Оба столбика сидят на общих строках сетки (subgrid): КР и ДЗ одной строки всегда
+   одной высоты, даже если подпись одной из них переносится на лишнюю строку (так
+   разъезжался №26). Число строк — по длинному столбику, его ставит `--rows`. */
+.col {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span var(--rows, 1);
+}
+
+/* ─────────── Python-подблок как отдельный шаг маршрута ─────────── */
+/* Живёт в .rowWrap с кружком, карточка — как инфо-блок (полная ширина, заголовок
+   слева, галочка справа). Отдельный класс на случай будущих отличий (иконка/акцент). */
+.pyCard {
+  gap: 12px;
+}
+.pyText {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pyText:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+/* «Python» + название — точно как шапка номера: маркер графитом (как №10), название
+   зелёным (как топик номера). */
+.pyKind {
+  font-weight: 800;
+  color: var(--graphite);
+}
+.pyName {
+  margin-left: 10px;
+  font-size: 15px; /* один размер с топиком номера (.topic) — зелёный текст везде одинаков */
+  font-weight: 600;
+  color: var(--green);
+}
+@media (max-width: 560px) {
+  .pyText {
+    white-space: normal;
+  }
+}
+
+/* Строка одной работы: текст-ссылка слева, галочка-тумблер справа. Единый стиль
+   статусной карточки, как на странице номера и в «Вариантах»: акцент-полоса слева,
+   готовность читается фоном (.workOn — зелёная заливка), лёгкая тень отделяет от
+   белого тела карточки. */
+.work {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 14px 17px 14px 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(24, 35, 29, 0.06);
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    box-shadow 0.15s;
+}
+/* Акцент-полоса слева — всегда зелёная (как .bar у карточек номера/«Вариантов»). */
+.work::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--green);
+}
+.work:hover {
+  border-color: var(--green);
+  box-shadow: var(--shadow-soft);
+}
+/* Текст работы = ссылка на конкретную КР/ДЗ (сбрасываем стили якоря, вид как прежде). */
+.workText {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+.workText:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.workType {
+  font-weight: 600;
+  color: var(--graphite);
+}
+.workName {
+  color: var(--muted-2);
+  font-weight: 500;
+}
+/* Галочка-тумблер «пройдено» отдельным лейблом, чтобы клик по ней не переходил по
+   ссылке работы. Сам чекбокс визуально спрятан, состояние показывает .box. */
+.toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.box {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-input);
+  background: var(--white);
+  position: relative;
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+/* Наведение на галочку — рамка зеленеет, как у чекбокса в таблице номеров
+   (NumberScreen .check:hover). Наведение на весь ряд рамку галочки не трогает. */
+.toggle:hover .box {
+  border-color: var(--green);
+}
+/* Галочка — SVG во всю коробку (значит по центру), «рисуется» по stroke. */
+.check {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.checkPath {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.28s ease 0.04s;
+}
+.workOn {
+  border-color: color-mix(in srgb, var(--green) 30%, transparent);
+  background: var(--green-tint);
+}
+.workOn .box {
+  background: var(--green);
+  border-color: var(--green);
+}
+.workOn .checkPath {
+  stroke-dashoffset: 0;
+}
+/* Отметка инфо-блока: та же заливка коробки и рисование галочки, что у работ.
+   Идёт ПОСЛЕ .box, иначе фон .box (одинаковая специфичность) перебивал бы заливку. */
+.boxOn {
+  background: var(--green);
+  border-color: var(--green);
+}
+.boxOn .checkPath {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .checkPath {
+    transition: none;
+  }
+}
+.toggle input:focus-visible + .box {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* ─────────── Адаптив ─────────── */
+@media (max-width: 560px) {
+  .route {
+    --seq-col: 32px;
+    --seq-gap: 12px;
+  }
+  .card {
+    padding: 14px 16px;
+  }
+  .topic {
+    white-space: normal;
+  }
+  /* Столбики работ складываются в один. */
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}

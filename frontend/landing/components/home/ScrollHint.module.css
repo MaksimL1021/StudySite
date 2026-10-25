@@ -1,0 +1,30 @@
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  /* reset native button chrome */
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 14px;
+  cursor: pointer;
+  color: var(--muted-2);
+  /* out of flex flow so it doesn't disturb the hero's vertical centering */
+  opacity: 0.85;
+  transition:
+    opacity 0.45s ease,
+    visibility 0.45s ease,
+    color 0.18s ease;
+}
+.hint:hover {
+  color: var(--green);
+  opacity: 1;
+}
+.hint svg {
+  display: block;
+}
+.hidden {
+  opacity: 0;
+  visibility: hidden;
+}

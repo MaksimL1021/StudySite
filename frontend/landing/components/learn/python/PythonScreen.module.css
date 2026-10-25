@@ -1,0 +1,1051 @@
+/* Страница «Python»: раскладка как в хендбуке Яндекса — слева большое sticky-
+   «Содержание» (блок → подблок), справа область чтения. Токены из globals.css,
+   длинного тире в текстах нет. --head = высота шапки курса (74px + 1px бордер). */
+
+.layout {
+  --head: 75px;
+  --side: clamp(300px, 27vw, 384px);
+  /* Одна длительность на всё сворачивание: панель, читалка, колонка текста и
+     кнопка-стрелка должны ехать синхронно, иначе движение разваливается. */
+  --nav-anim: 0.3s;
+  /* «Мера» колонки чтения: ею же считается перецентровка при сворачивании. */
+  --col: 720px;
+
+  /* Палитра сайдбара «Содержание» — как в хендбуке Яндекс Образования: панель
+     СЕРАЯ, наведённый блок целиком поднимается белой карточкой, активная тема
+     в нашем зелёном, наведение на тему = только подчёркивание. Серый фон здесь
+     несущий: без него белая карточка наведения не видна. Меняешь тему панели —
+     правишь этот блок. */
+  /* Серый один в один с Яндекс Образованием: #f5f5f5 — их системный фон
+     (им залиты карточки и навигационные блоки портала). Нейтральный, без
+     примеси зелёного, поэтому и соседние серые здесь нейтральные.
+     Пробовали заливать цветом линии под шапкой (--border, #eaeaea): темно и
+     грязно, панель наваливается на читалку. Не возвращаться. */
+  --nav-bg: #f5f5f5;
+  --nav-title: #18231d;
+  --nav-divider: #e6e6e6;
+  --nav-block-num: #18231d;
+  --nav-block-title: #18231d;
+  --nav-chev: #3a463f;
+  --nav-prog: #8f8f8f;
+  --nav-prog-done: var(--green); /* блок пройден целиком — счётчик зеленеет */
+  --nav-sub: #586059;
+  --nav-subnum: #9aa19d;
+  /* Активная тема — изумруд: холоднее и звонче базового var(--green), поэтому не
+     сливается с зелёной галочкой «пройдено». Без плашки и рамки: только цвет и
+     начертание. Контраст на панели 5.93 к 1 (WCAG AA для основного текста). */
+  --nav-active: #146b50;
+  --nav-frame: #ffffff; /* наведение: блок становится белым */
+  --nav-check: #2f5a43; /* кружок «пройдено» — зелёный… */
+  --nav-check-mark: #ffffff; /* …с белой галочкой */
+  --nav-check-empty: #d6d6d6;
+  --nav-branch: #c4cac6; /* ветка-уголок у ссылки «задачи» */
+  --nav-task: #6b736e;
+
+  position: relative;
+  /* Страница ровно во всю высоту под шапкой и НЕ скроллится сама — скроллится только
+     правая колонка (см. .reader). Тогда шапка и панель слева неподвижны, как у Яндекса. */
+  height: calc(100dvh - var(--head));
+  overflow: hidden;
+}
+
+/* ───────── Сайдбар «Содержание» ───────── */
+/* Левая колонка ЗАФИКСИРОВАНА: не пружинит при оверскролле, скроллится только
+   правая (как у Яндекса). Кнопка-стрелка тоже fixed → неподвижна вместе с панелью. */
+/* Панель сама НЕ скроллится: она колонка из неподвижной шапки «Содержание» и
+   списка под ней. Скроллится только список, поэтому заголовок всегда лежит
+   поверх, всегда полной высоты и всегда состыкован с шапкой курса. Sticky для
+   этого не годится: верхний паддинг скролл-контейнера входит в область
+   прилипания, и заголовок либо вставал бы ниже шапки, либо схлопывался. */
+.sidebar {
+  position: fixed;
+  top: var(--head);
+  left: 0;
+  width: var(--side);
+  height: calc(100dvh - var(--head));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Границы нет: серая панель отделяется от белой читалки материалом, а не линией. */
+  background: var(--nav-bg);
+  transition:
+    transform var(--nav-anim) cubic-bezier(0.4, 0, 0.2, 1),
+    visibility var(--nav-anim);
+}
+/* Свёрнуто: панель уезжает за левый край, читалка одновременно разъезжается на
+   её место. visibility гасится в КОНЦЕ перехода (свойство дискретное), поэтому
+   уехавшая панель не остаётся в таб-порядке и не читается скринридером. */
+.layoutCollapsed .sidebar {
+  transform: translateX(-100%);
+  visibility: hidden;
+}
+/* Неподвижная шапка панели: не уезжает, не сжимается, её серое поле продолжает
+   шапку курса. Список скроллится под ней. */
+.sideHead {
+  flex: none;
+  padding: 26px 20px 14px;
+  background: var(--nav-bg);
+}
+.sideTitle {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--nav-title);
+}
+.paneIcon {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+/* ───────── Кнопка «свернуть/открыть содержание» ───────── */
+/* Живёт ВНЕ панели, сразу справа от неё (как в хендбуке Яндекса), и едет вместе
+   с ней при сворачивании. Плоская: ни круга, ни тени — в дизайн-системе парящих
+   элементов нет. Иконка панели вместо стрелки: видно, ЧТО сворачивается. */
+.toggle {
+  position: fixed;
+  top: calc(var(--head) + 18px);
+  left: calc(var(--side) + 6px);
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  /* Выше шапки курса (z-index: 20), чтобы кнопка не уезжала ЗА неё при скролле. */
+  z-index: 30;
+  transition:
+    left var(--nav-anim) cubic-bezier(0.4, 0, 0.2, 1),
+    background 0.15s,
+    color 0.15s;
+}
+/* Свёрнуто — у левого края экрана, на месте уехавшей панели. */
+.layoutCollapsed .toggle {
+  left: 14px;
+}
+.toggle:hover {
+  background: #f0f0f0;
+  color: var(--graphite);
+}
+
+/* Единственная скроллящаяся область панели. */
+.nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain; /* оверскролл списка не уходит на документ */
+  padding: 0 20px 60px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ───────── Группа-блок ───────── */
+.group {
+  position: relative;
+  border-radius: 14px;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+/* Разделитель — тонкая инсет-линия: чуть не доходит до скруглённых углов фрейма. */
+.group::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 1px;
+  background: var(--nav-divider);
+  transition: opacity 0.15s;
+}
+.group:last-child::after {
+  display: none;
+}
+/* Наведение в любом месте блока (шапка или любая его тема) поднимает ВЕСЬ блок
+   белой карточкой с серой панели. Обе линии-разделителя вокруг блока при этом
+   пропадают, чтобы он читался единым фреймом: своя нижняя линия + нижняя линия
+   предыдущего блока (= линия над наведённым). Предыдущего соседа достаём через
+   :has — обратного комбинатора в CSS нет. */
+.group:hover {
+  background: var(--nav-frame);
+}
+.group:hover::after,
+.group:has(+ .group:hover)::after {
+  opacity: 0;
+}
+
+.groupHead {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 22px 14px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.groupHead:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.groupTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+/* Названия блоков: кегль чуть крупнее подпунктов, начертание умеренное. Жирность
+   800 давала стену из тяжёлого текста на девять блоков подряд. */
+.groupNum {
+  flex: none;
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--nav-block-num);
+  font-variant-numeric: tabular-nums;
+}
+.groupTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--nav-block-title);
+}
+.chevron {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  color: var(--nav-chev);
+  transition: transform 0.22s ease;
+}
+.chevron svg {
+  width: 20px;
+  height: 20px;
+}
+.chevronUp {
+  transform: rotate(180deg);
+}
+/* «Пройдено X/Y» — под названием, с отступом на ширину номера. */
+.groupProg {
+  padding-left: 26px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nav-prog);
+  font-variant-numeric: tabular-nums;
+}
+.groupProgDone {
+  color: var(--nav-prog-done);
+}
+
+/* ───────── Подблоки ───────── */
+.subs {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* Свёрнутый блок: атрибут hidden сам по себе перебивается display:flex выше
+   (author-стиль > UA), поэтому явно прячем список большей специфичностью. */
+.subs[hidden] {
+  display: none;
+}
+.subRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 14px;
+}
+/* Текст подблока — кнопка выбора темы (справа откроется область чтения). */
+.subMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.subLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 11px 6px 11px 0;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+/* Под темой есть «задачи»: низ ссылки поджат, ветка начинается сразу под ней. */
+.subLinkWithTasks {
+  padding-bottom: 4px;
+}
+.subLink:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.subNum {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nav-subnum);
+  font-variant-numeric: tabular-nums;
+}
+.subTitle {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--nav-sub);
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition:
+    color 0.14s,
+    text-decoration-color 0.14s;
+}
+/* Наведение на НЕактивную тему — просто подчёркивание. */
+.subLink:not(.subLinkActive):hover .subTitle {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+}
+/* Активная тема (на которой стоишь) — зелёная и жирнее соседей: одного цвета
+   текста на серой панели мало, чтобы поймать её взглядом. */
+.subLinkActive .subNum,
+.subLinkActive .subTitle {
+  color: var(--nav-active);
+  font-weight: 700;
+}
+
+/* Круглая отметка «пройдено» справа. Галочка не проявляется, а РИСУЕТСЯ по
+   контуру: тот же приём, что на «Вариантах» и в «Номерах» (pathLength=1 +
+   stroke-dashoffset), только коробка круглая, а не со скруглением 7px. */
+.mark {
+  position: relative;
+  flex: none;
+  /* Выровнена по центру ПЕРВОЙ строки подблока (subLink padding-top + пол-строки). */
+  margin-top: 9px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--nav-check-empty);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.markIcon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.markPath {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.28s ease 0.04s;
+}
+.markOn .markPath {
+  stroke-dashoffset: 0;
+}
+.mark:hover {
+  border-color: var(--nav-active);
+}
+.mark:focus-visible {
+  outline: 2px solid var(--nav-active);
+  outline-offset: 2px;
+}
+.markOn {
+  background: var(--nav-check);
+  border-color: var(--nav-check);
+  color: var(--nav-check-mark);
+}
+
+/* ───────── Область чтения (страница урока) ───────── */
+.reader {
+  margin-left: var(--side); /* место под зафиксированную панель слева */
+  height: 100%;
+  overflow-y: auto; /* скроллится ТОЛЬКО правая колонка */
+  overscroll-behavior: contain; /* оверскролл не уходит на всю страницу */
+  /* Левый отступ заметно больше правого: с открытой панелью текст должен отойти
+     от неё, иначе колонка липнет к списку. У Яндекса разрыв ещё шире, тут взят
+     умеренный. Порядок значений: верх / право / низ / ЛЕВО. */
+  padding: clamp(28px, 4vw, 60px) clamp(24px, 5vw, 72px) clamp(64px, 9vw, 120px)
+    clamp(28px, 7.5vw, 130px);
+  min-width: 0;
+  transition:
+    margin-left var(--nav-anim) cubic-bezier(0.4, 0, 0.2, 1),
+    padding-left var(--nav-anim) cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Свёрнуто: панели нет, колонка чтения не расширяется, а встаёт по центру окна
+   (как у Яндекса). Центруем именно паддингом читалки и считаем от 100vw, а не от
+   процента её ширины: ширина сама анимируется, и произведение двух движений
+   давало откат текста назад в конце хода. Тут же и место под плавающую стрелку.
+   На узком экране значение уходит в ноль и отступ остаётся базовым. */
+.layoutCollapsed .reader {
+  margin-left: 0;
+  padding-left: calc((100vw - var(--col)) / 2);
+}
+/* Колонка текста фиксированной «меры»: не растягивается на всю ширину.
+   Перецентровкой при сворачивании занимается padding читалки (см. ниже), а не
+   собственный отступ колонки: так у текста ровно один источник движения. */
+.article {
+  max-width: var(--col);
+}
+
+.crumbs {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted-2);
+}
+.h1 {
+  margin-top: 10px;
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--graphite);
+}
+.h1num {
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+/* Дек — короткий подзаголовок темы. Есть не у каждого параграфа (из рукописи,
+   не выдумываем для остальных), поэтому не часть .h1 и рендерится опционально. */
+.dek {
+  margin-top: 10px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--muted-3);
+}
+
+/* Тело статьи: markdown-разметка (PyMarkdown) рендерится БЕЗ обёртки — её блоки
+   (p/h2/ul/таблицы/код-карточки) ложатся сюда прямыми детьми наравне с врезкой
+   «Ключевые вопросы». Поэтому вертикальный ритм держим margin-top на каждом типе
+   блока (не flex-gap: он был бы завязан на то, что все дети действительно на
+   одном уровне вложенности, а с markdown-выводом это не гарантировано). */
+.body {
+  margin-top: 26px;
+}
+.body > *:first-child {
+  margin-top: 0;
+}
+.p {
+  margin-top: 20px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--graphite);
+}
+/* Скриншот в тексте параграфа и заглушка под него (пока скрина нет). */
+/* Скрин без рамки: окна macOS сняты вместе со своей тенью и прозрачными полями,
+   рамка обводила бы эти поля пустым прямоугольником. */
+.shot {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 4px 0;
+}
+/* Два скрина в одном абзаце (`![…](a) ![…](b)`) встают рядом, как задумано в
+   заглушках «Два скрина рядом»: ширина делится по пропорциям картинок (flex-grow
+   ставит onLoad), поэтому высота у них одна. На узком экране друг под другом. */
+.p:has(> .shot + .shot) {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.p:has(> .shot + .shot) > .shot {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .p:has(> .shot + .shot) {
+    flex-direction: column;
+  }
+}
+.shotSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 180px;
+  justify-content: center;
+  padding: 20px 22px;
+  border: 1.5px dashed rgba(47, 90, 67, 0.35);
+  border-radius: 14px;
+  background: var(--green-tint);
+}
+.shotTag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.shotDesc {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted-3);
+}
+
+/* Фрейм-схема (шаблон вроде `имя_переменной = значение`): не код, его не копируют. */
+.plainBlock,
+.plainBlock * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Ссылка в тексте параграфа. */
+.link {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 0.15s;
+}
+.link:hover {
+  color: var(--green-deep);
+}
+.link:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* Инлайн-код — моноширинная «таблетка» на светлом фоне. */
+.code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--highlight);
+  color: var(--green-deep);
+}
+
+/* Подзаголовки внутри параграфа. Три уровня используются по факту рукописи:
+   ## — крупные смысловые разделы темы, ### — именованные подпункты (методы,
+   примеры), #### — самый мелкий уровень, нужен только внутри насыщенных тем
+   вроде «Работы с файлами» (глава 8). */
+.h2 {
+  margin-top: 36px;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+}
+.h3 {
+  margin-top: 28px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--graphite);
+}
+.h4 {
+  margin-top: 22px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--green-deep);
+}
+/* Списки: буллеты и нумерация. Маркер отдельным цветом, чтобы не спорил с
+   инлайн-кодом внутри пункта. */
+.list,
+.listOrdered {
+  margin-top: 20px;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--graphite);
+}
+.list {
+  list-style: disc;
+}
+.listOrdered {
+  list-style: decimal;
+}
+.list::marker,
+.listOrdered::marker,
+.list li::marker,
+.listOrdered li::marker {
+  color: var(--muted-2);
+}
+/* Вложенный список (грабли главы 8: «Шаг 3.1» и т.п.) — без лишнего верхнего
+   отступа, чтобы не отъезжал от родительского пункта. */
+.list .list,
+.list .listOrdered,
+.listOrdered .list,
+.listOrdered .listOrdered {
+  margin-top: 6px;
+}
+
+/* Таблицы (таблицы истинности в главе 4). Горизонтальный скролл на узких
+   экранах — колонок мало, но подписи операторов не должны переноситься криво. */
+.tableWrap {
+  margin-top: 20px;
+  overflow-x: auto;
+}
+.table {
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.table th,
+.table td {
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  text-align: center;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.table th {
+  font-weight: 700;
+  background: var(--highlight);
+}
+/* Средняя колонка («Что делает») не растягивает таблицу длинным описанием —
+   ограничиваем её ширину, текст переносится; крайняя колонка «Пример» остаётся
+   по своему содержимому. */
+.table td:nth-child(2),
+.table th:nth-child(2) {
+  max-width: 300px;
+}
+/* «Пример» и «Результат» — короткие, держим в одну строку. */
+.table td:nth-child(3),
+.table th:nth-child(3),
+.table td:nth-child(4),
+.table th:nth-child(4) {
+  white-space: nowrap;
+}
+/* «Результат» делаем одинаково широким в обеих таблицах множеств (операции и
+   сравнения): ширина по самому длинному результату `{1, 2, 3, 4, 5}`, чтобы узкие
+   True/False в сравнениях не сужали колонку. */
+.table td:nth-child(4),
+.table th:nth-child(4) {
+  min-width: 167px;
+}
+
+/* Врезка «Важно» / «Ключевые вопросы параграфа» — акцентная полоса слева,
+   зелёная подложка. Общий контейнер для обоих: текст (p) и нумерованный
+   список вопросов оформлены одинаково. */
+.callout {
+  position: relative;
+  overflow: hidden;
+  margin-top: 20px;
+  padding: 16px 18px 16px 22px;
+  border: 1px solid rgba(47, 90, 67, 0.2);
+  border-radius: 14px;
+  background: var(--green-tint);
+}
+.callout::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--green);
+}
+.calloutTag {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+.callout p,
+.calloutList {
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted-3);
+}
+.calloutList {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Выбор ОС в инструкции по установке (1.3): две равные карточки с логотипом. */
+.osPicker {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.osBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--graphite);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+.osBtn:hover {
+  border-color: rgba(47, 90, 67, 0.45);
+}
+.osBtn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.osBtnOn,
+.osBtnOn:hover {
+  border-color: var(--green);
+  background: var(--green-tint);
+  color: var(--green-deep);
+}
+.osLogo {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  fill: currentColor;
+}
+
+/* Блок кода: карточка, копирование иконкой в шапке (`.codeBar`). */
+.codeBlock {
+  position: relative;
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #f6f8f7;
+  overflow: hidden;
+}
+.pre {
+  margin: 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--graphite);
+}
+/* Шапка кода: ярлык «Код» слева, копирование справа (как на странице номера).
+   Фиксированная высота вместо вертикальных паддингов `.blockLabel`, чтобы кнопка
+   26px не раздувала шапку относительно «Вывода». Два класса: `.blockLabel` объявлен
+   ниже и иначе перебил бы display и padding. */
+.blockLabel.codeBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 34px;
+  padding: 0 7px 0 20px;
+}
+/* Кнопка копирования: только иконка (для скринридера aria-label). Реакции на
+   наведение нет намеренно, единственная обратная связь — галочка после копирования. */
+.copyBtn {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--muted-2);
+}
+.copyBtn svg {
+  width: 16px;
+  height: 16px;
+}
+.copyBtn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+.copyBtnOn {
+  color: var(--green);
+}
+
+/* ─── Три сущности примера: Код / Вывод / Пояснение ─────────────────────────
+   Единый ярлык-шапка для всех трёх (`.blockLabel`) — одинаковый стиль, чтобы
+   блоки читались как одна серия. Код и Вывод — моноширинные карточки
+   (`.codeBlock` / `.codeBlock.outputBlock`), Пояснение — текстовый блок. */
+.blockLabel {
+  display: block;
+  padding: 9px 20px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-3);
+  border-bottom: 1px solid var(--border);
+  background: rgba(24, 35, 29, 0.025);
+}
+
+/* Вывод программы — ровно такой же фрейм, как у кода (по просьбе автора: без
+   отдельного акцента). Отличается только текст ярлыка («Вывод»); класс оставлен
+   на случай, если оформление снова захотят развести. Цвет текста у вывода синий,
+   как stdout в оболочке IDLE (код красит pyHighlight в цвета IDLE). */
+.outputBlock .pre {
+  color: #0000ff;
+}
+/* Входные данные чёрные: их набирает человек, синим в IDLE пишет только программа. */
+.inputBlock .pre {
+  color: var(--graphite);
+}
+
+/* Пояснение — обычный текст (не моноширинный), в карточке с тем же ярлыком. */
+.explain {
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.explainBody {
+  padding: 2px 20px 16px;
+}
+.explainBody > :first-child {
+  margin-top: 14px;
+}
+
+/* Тумблер «Параграф прочитан» — свитч в нашем зелёном. */
+.readSwitch {
+  margin-top: 32px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.readSwitch:hover {
+  border-color: var(--green);
+}
+.readSwitchOn {
+  background: var(--green-tint);
+  border-color: rgba(47, 90, 67, 0.28);
+}
+.switchTrack {
+  flex: none;
+  width: 46px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  background: var(--border-soft);
+  position: relative;
+  transition: background 0.2s;
+}
+.switchKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.readSwitchOn .switchTrack {
+  background: var(--green);
+}
+.readSwitchOn .switchKnob {
+  transform: translateX(20px);
+}
+.switchLabel {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--graphite);
+}
+
+/* Предыдущая/следующая тема. */
+.prevNext {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.navSpacer {
+  display: block;
+}
+.navCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--white);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.navCard:hover {
+  border-color: var(--green);
+  box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
+  transform: translateY(-1px);
+}
+.navNext {
+  text-align: right;
+  align-items: flex-end;
+}
+.navDir {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-2);
+}
+.navTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--graphite);
+}
+@media (max-width: 620px) {
+  .prevNext {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ───────── Адаптив: на узком экране сайдбар сверху, чтение снизу ───────── */
+@media (max-width: 900px) {
+  /* На мобиле — обычный скролл всей страницы (без внутренней колонки). */
+  .layout {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  /* Тут панель не отдельная колонка со своим скроллом: она просто блок над
+     читалкой, и прокручивается вся страница. */
+  .sidebar {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav {
+    overflow: visible;
+    padding-bottom: 24px;
+  }
+  /* Свёрнутую панель тут просто убираем из потока: уехавшая за край, но занимающая
+     место (visibility) оставила бы дыру над читалкой. Ехать ей всё равно некуда. */
+  .layoutCollapsed .sidebar {
+    display: none;
+  }
+  /* Колонка и так во всю ширину: центровать нечего. */
+  .layoutCollapsed .reader {
+    padding-left: 20px;
+  }
+  .reader {
+    margin-left: 0;
+    height: auto;
+    overflow: visible;
+  }
+  /* Кнопка в углу, а не посреди экрана: панели справа от неё тут нет. */
+  .toggle {
+    left: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .reader,
+  .toggle,
+  .chevron,
+  .markPath,
+  .subTitle,
+  .switchTrack,
+  .switchKnob,
+  .navCard {
+    transition: none;
+  }
+}
+
+/* ─── «задачи n/k» под подглавой ───
+   Кнопка по базовой линии: нижний край ветки (SVG 24px) стоит на базовой линии
+   текста, отчего строка вырастает вверх на высоту ветки. Отрицательный верхний
+   отступ это съедает: «задачи» стоят вплотную к названию, а вертикаль ветки
+   заходит вверх, к нему. */
+.taskLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: -11px 0 8px 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--nav-task);
+  cursor: pointer;
+  transition: color 0.14s;
+}
+.taskLabel {
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.14s;
+}
+/* Наведение: цвет тот же, появляется только подчёркивание «упражнения», как у тем. */
+.taskLink:hover .taskLabel {
+  text-decoration-color: currentColor;
+}
+.taskLink:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.taskBranch {
+  flex: none;
+  width: 16px;
+  height: 24px;
+  overflow: visible;
+  color: var(--nav-branch);
+}
+.taskCount {
+  color: var(--nav-subnum);
+  font-variant-numeric: tabular-nums;
+}
+.taskCountDone {
+  color: var(--green);
+}
+
+/* Якорь конца параграфа: прокрутка ставит его не впритык к верху читалки. */
+.tasksAnchor {
+  scroll-margin-top: 24px;
+}

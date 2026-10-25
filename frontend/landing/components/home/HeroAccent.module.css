@@ -1,0 +1,139 @@
+.accent {
+  position: relative;
+  width: 100%;
+  /* Потолок поднят с 460px: на широких мониторах акцент растёт вместе с типографикой
+     hero (единый масштаб варианта A). До ~1024px ширина упирается в колонку грида, а
+     не в этот максимум, поэтому мелкие/средние экраны не меняются. */
+  max-width: 640px;
+  aspect-ratio: 1 / 1;
+  margin-inline: auto;
+}
+.accent > span {
+  position: absolute;
+  border-radius: 50%;
+}
+.ring {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.ring1 {
+  width: 99%;
+  height: 99%;
+  border: 1px solid var(--border);
+}
+.ring2 {
+  width: 73%;
+  height: 73%;
+  border: 1px solid var(--border);
+}
+.axis {
+  top: 63.2%;
+  left: 54.8%;
+  width: 109.3%;
+  height: 1px;
+  background: #eef2f0;
+  border-radius: 0;
+  transform: translate(-50%, -50%) rotate(-20deg);
+}
+.orbit {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 86%;
+  height: 86%;
+  border: 1px dashed rgba(47, 90, 67, 0.28);
+  animation: spin 26s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform-origin: center;
+}
+.disc {
+  width: 45%;
+  height: 45%;
+  left: 9%;
+  top: 13%;
+  background: radial-gradient(circle at 34% 30%, #3a6b51, #2f5a43);
+  box-shadow: var(--shadow-soft);
+}
+.dot {
+  width: 11.25%;
+  height: 11.25%;
+  right: 14%;
+  bottom: 16%;
+  background: var(--graphite);
+}
+.orbitDot {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  animation: spin 26s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform-origin: center;
+}
+.orbitDot::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.orbitWhite {
+  position: absolute;
+  inset: 0;
+}
+.isDisc {
+  clip-path: circle(22.5% at 31.5% 35.5%);
+}
+.isDot {
+  clip-path: circle(5.625% at 80.375% 78.375%);
+}
+.orbitWhite > span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 86%;
+  height: 86%;
+  border-radius: 50%;
+  animation: spin 26s linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform-origin: center;
+}
+.orbitWhite > span::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* Keyframes MUST live in this module: CSS Modules scope `animation` name
+   references, so a global @keyframes named `spin` would never match the
+   rewritten reference (the orbit/dots would silently never rotate). */
+@keyframes spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit,
+  .orbitDot,
+  .orbitWhite > span {
+    animation: none;
+  }
+}

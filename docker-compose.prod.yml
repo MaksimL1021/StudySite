@@ -1,0 +1,356 @@
+# Production stack for a dedicated server (single origin, one VPS).
+#
+# Everything the site needs, in containers, behind an nginx gateway on :80:
+#   postgres + redis + minio (object storage) + 8 FastAPI services + landing + gateway
+#
+# Run from the repo root on the server:
+#   cp .env.prod.example .env   # fill secrets (see deploy/README.md)
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Detached (-d) + restart: unless-stopped => survives SSH disconnect AND reboot.
+# Each backend container applies its own migrations on start.
+#
+# Images (task PNGs, later video) live in the on-server MinIO. Populate it once
+# MinIO on the server is the single source of truth for content (see deploy/README.md).
+#
+# Домен + HTTPS: задай SITE_DOMAIN в .env и выпусти сертификат (ранбук в
+# deploy/README.md). Пока сертификата нет, сайт честно работает по http на
+# http://<SERVER_IP>/ — шлюз от этого не падает.
+name: sfc
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sfc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sfc}
+      # Без дефолта намеренно: потерянный .env должен ронять стек, а не поднимать
+      # прод с паролем changeme.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?нужен в .env}
+      POSTGRES_DB: ${POSTGRES_DB:-sfc}
+      # Нужен только при первой инициализации кластера (см. init-app-role.sh).
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
+    # Not published to the host: only the compose network reaches it.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Роль sfc_app, от которой сервисы ходят в базу в рантайме. На чистом
+      # кластере заводится сама, на существующем применяется руками (ранбук).
+      - ./deploy/sql/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+      - ./deploy/sql/app-role.sql:/opt/sfc/app-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sfc} -d ${POSTGRES_DB:-sfc}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Ежедневный дамп базы с ротацией (deploy/backup.sh). Отдельный контейнер, а не
+  # systemd-таймер на хосте: так расписание лежит в репозитории, уезжает
+  # автодеплоем и видно в `docker compose ps` и в логах стека.
+  #
+  # Дампы в именованном томе `backups`, НЕ в bind-mount внутрь /root/sfc: там
+  # git clone, который автодеплой каждый раз откатывает `reset --hard`.
+  backup:
+    # Своя сборка ради openssl: в дампе персональные данные учеников, и лежать
+    # незашифрованным он не должен (см. deploy/backup.Dockerfile).
+    build:
+      context: .
+      dockerfile: deploy/backup.Dockerfile
+    image: sfc-backup:local
+    container_name: sfc-backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-sfc}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      PGDATABASE: ${POSTGRES_DB:-sfc}
+      BACKUP_KEEP: ${BACKUP_KEEP:-2}
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-86400}
+      # Пусто — дамп кладётся открытым и скрипт пишет об этом в лог.
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    volumes:
+      - ./deploy/backup.sh:/usr/local/bin/backup.sh:ro
+      - backups:/backups
+    # Минуя штатный entrypoint образа postgres: нам нужен не сервер, а скрипт.
+    entrypoint: ["sh", "/usr/local/bin/backup.sh"]
+
+  # Архив тома MinIO: картинки, приложенные файлы, видео-разборы. Раз в неделю,
+  # потому что контент меняется редко, а весит на порядки больше базы. Образ тот
+  # же, что у backup, ради openssl.
+  media-backup:
+    build:
+      context: .
+      dockerfile: deploy/backup.Dockerfile
+    image: sfc-backup:local
+    container_name: sfc-media-backup
+    restart: unless-stopped
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MEDIA_KEEP: ${MEDIA_KEEP:-1}
+      MEDIA_INTERVAL: ${MEDIA_INTERVAL:-604800}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+    volumes:
+      - ./deploy/backup-media.sh:/usr/local/bin/backup-media.sh:ro
+      # Только на чтение: задача архиватора — снять копию, а не править данные.
+      - miniodata:/media:ro
+      - backups:/backups
+    entrypoint: ["sh", "/usr/local/bin/backup-media.sh"]
+
+  redis:
+    image: redis:7-alpine
+    container_name: sfc-redis
+    restart: unless-stopped
+    # Пароль обязателен. Наружу Redis не опубликован, но в нём лежат коды
+    # подтверждения почты и счётчики лимитов входа: без пароля их читает и
+    # правит любой контейнер стека, то есть компрометация одного сервиса
+    # сразу превращается в подделку входа.
+    command:
+      ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?нужен в .env}"]
+    environment:
+      # Нужен healthcheck'у ниже; сервисы берут пароль из REDIS_URL.
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?нужен в .env}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      # Без пароля redis-cli получает NOAUTH, контейнер навсегда остаётся
+      # unhealthy, и за ним не стартует ничего, что его ждёт.
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # On-server S3-compatible object storage for course content (task images, later
+  # video). This volume is the only copy: back it up, there is nowhere to re-pull from.
+  # Root creds ARE the S3_* creds the content service signs URLs with — set both
+  # from the same values in .env.
+  minio:
+    # Docker Hub's minio/minio is gated; use the quay.io mirror.
+    image: quay.io/minio/minio:latest
+    container_name: sfc-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    ports:
+      # ТОЛЬКО localhost. Наружу этот порт отдавал бы S3 API по голому http:
+      # ученику он не нужен (подписанные ссылки идут через шлюз по https), а
+      # интернету доставалась бы лишняя точка для перебора ключей. Снаружи к
+      # хранилищу ходят по https://<домен>/<бакет>/ — тем же шлюзом.
+      # Разработчику, который наливает себе контент (PROD_S3_ENDPOINT), тоже
+      # нужен домен, а не этот порт.
+      - "127.0.0.1:9000:9000"
+      # Admin console bound to localhost only — reach it via an SSH tunnel.
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - miniodata:/data
+
+  auth:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    container_name: sfc-auth
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?нужен в .env}@redis:6379/0
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  user:
+    build:
+      context: .
+      dockerfile: services/user/Dockerfile
+    container_name: sfc-user
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?нужен в .env}@redis:6379/0
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  progress:
+    build:
+      context: .
+      dockerfile: services/progress/Dockerfile
+    container_name: sfc-progress
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
+      ROOT_PATH: /api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  content:
+    build:
+      context: .
+      dockerfile: services/content/Dockerfile
+    container_name: sfc-content
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
+      ROOT_PATH: /api
+      # Course catalogue: an announcement is published only into a course that
+      # exists (a typo in the id would otherwise land in nowhere).
+      # Internal storage address: S3_ENDPOINT is the browser-facing one (used to
+      # sign links), while the service itself must reach MinIO inside the network.
+      S3_INTERNAL_ENDPOINT: http://minio:9000
+      # S3_ENDPOINT comes from .env and MUST be the browser-reachable address
+      # (http://<SERVER_IP>:9000): the service only SIGNS URLs, the browser opens
+      # them, so the host in the signature must resolve for the browser.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      minio:
+        condition: service_started
+    # Migrations -> seed tasks from the bucket (only if the table is empty) -> serve.
+    command: sh -c "alembic upgrade head && python -m app.seed_content && python -m app.seed_variants && python -m app.seed_blocks && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  # Раз в сутки выкладывает слепок контента в бакет (app/dump_seeds.py): задачи,
+  # названия работ, витрину вариантов. Из него разработчики наливают себе локальную
+  # базу, поэтому выгрузка должна идти сама, а не по памяти автора. Тот же образ,
+  # что у content, но без сервера.
+  seeds-dump:
+    build:
+      context: .
+      dockerfile: services/content/Dockerfile
+    container_name: sfc-seeds-dump
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
+      S3_INTERNAL_ENDPOINT: http://minio:9000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+      content:
+        condition: service_started
+    command: python -m app.dump_seeds --every ${SEED_DUMP_INTERVAL:-86400}
+
+  # Раз в сутки сверяет витрину «Варианты» с архивом KompEGE и заводит новые
+  # варианты (app/sync_variants.py). Тот же образ, что у content, но без сервера.
+  variants-sync:
+    build:
+      context: .
+      dockerfile: services/content/Dockerfile
+    container_name: sfc-variants-sync
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?нужен в .env, см. deploy/README.md}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      content:
+        condition: service_started
+    command: python -m app.sync_variants --every 86400
+
+  landing:
+    build:
+      context: frontend/landing
+      dockerfile: Dockerfile
+    container_name: sfc-landing
+    restart: unless-stopped
+    environment:
+      # Рубильник CSP. true — политика только жалуется в консоль браузера,
+      # ничего не блокируя. Нужен, чтобы проверить политику на живом сайте, не
+      # рискуя уронить то, что она не предусмотрела (frontend/landing/middleware.ts).
+      CSP_REPORT_ONLY: ${CSP_REPORT_ONLY:-false}
+    depends_on:
+      - auth
+
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: sfc-gateway
+    restart: unless-stopped
+    depends_on:
+      - landing
+      - auth
+      - user
+      - progress
+      - content
+    ports:
+      # Whole site on one origin: 80 -> редирект на https (и ACME-проверка),
+      # 443 -> сам сайт. Пока сертификата нет, сайт отдаётся прямо с :80.
+      - "80:80"
+      - "443:443"
+    environment:
+      # Домен сайта. Из него собираются server_name и пути к сертификату.
+      # Не задан -> стек работает по IP и по http, как до домена.
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
+      # Имя бакета: с него начинается путь подписанной ссылки, и по нему шлюз
+      # узнаёт запрос к хранилищу. Должно совпадать с S3_BUCKET у content,
+      # иначе ссылки уедут в landing и вернут 404 вместо картинки.
+      S3_BUCKET: ${S3_BUCKET:-sfccontent}
+      # envsubst в шаблонах подставляет ТОЛЬКО эти две переменные. В конфиге
+      # полно собственных переменных nginx (host, request_uri, upstream_*), и
+      # подстановка по всему окружению могла бы их съесть.
+      NGINX_ENVSUBST_FILTER: "^(SITE_DOMAIN|S3_BUCKET)$$"
+    volumes:
+      # Маршруты общие с локальным стеком (routes.inc), прод-обвязка своя:
+      # ACME, редирект на https и TLS-серверы. Режим выбирает 40-tls.sh.
+      - ./nginx/prod.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/tls.conf.template:/etc/nginx/tls.conf.template:ro
+      - ./nginx/routes.inc:/etc/nginx/routes.inc:ro
+      - ./nginx/prod-hardening.inc:/etc/nginx/prod-hardening.inc:ro
+      - ./nginx/40-tls.sh:/docker-entrypoint.d/40-tls.sh:ro
+      - ./nginx/50-reload.sh:/docker-entrypoint.d/50-reload.sh:ro
+      - letsencrypt:/etc/letsencrypt:ro
+      - certbot-webroot:/var/www/certbot:ro
+
+  # Сертификат Let's Encrypt. Выпускается руками один раз (ранбук в
+  # deploy/README.md), дальше контейнер сам проверяет продление дважды в сутки.
+  # Перечитать продлённый сертификат шлюзу помогает его же петля (50-reload.sh):
+  # достучаться до соседнего контейнера certbot не может.
+  certbot:
+    # Тег прибит к версии: с latest продление сертификата однажды приедет
+    # на другой мажорной версии, и узнаем мы об этом в день, когда оно не сработает.
+    image: certbot/certbot:v5.8.0
+    container_name: sfc-certbot
+    restart: unless-stopped
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot
+    # `renew` ничего не делает, пока до конца срока больше 30 дней, так что
+    # гонять его часто безопасно: это и есть рекомендованный режим certbot.
+    entrypoint: /bin/sh
+    command: -c 'trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done'
+
+volumes:
+  pgdata:
+  backups:
+  redisdata:
+  miniodata:
+  # Сертификаты Let's Encrypt (certbot пишет, шлюз читает).
+  letsencrypt:
+  # Webroot для ACME-проверки: certbot кладёт файл-ответ, шлюз отдаёт его.
+  certbot-webroot:

@@ -1,0 +1,14 @@
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+**/*.pyc
+.git/
+.github/
+.venv/
+venv/
+node_modules/
+.next/
+**/.env
+.claude/
+frontend/

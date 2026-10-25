@@ -1,0 +1,17 @@
+.head {
+  display: inline-block;
+  font-size: clamp(32px, 4.4vw, 56px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--graphite);
+  border-bottom: 3px solid var(--green);
+  padding-bottom: 10px;
+}
+
+/* underline={false}: снимаем зелёный акцент (одно-тарифный блок «Разовая»).
+   Определено после .head в том же модуле → детерминированно перекрывает border. */
+.bare {
+  border-bottom: none;
+  padding-bottom: 0;
+}

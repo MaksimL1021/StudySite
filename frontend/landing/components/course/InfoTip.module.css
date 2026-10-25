@@ -1,0 +1,135 @@
+.wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  margin-left: 1px;
+  /* sit above the baseline like a superscript / exponent */
+  top: -0.5em;
+}
+
+.trigger {
+  display: block;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-2);
+  cursor: help;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease;
+}
+.trigger:hover,
+.trigger:focus-visible {
+  color: var(--green);
+  border-color: var(--green);
+  outline: none;
+}
+/* Компактный вариант: «?» меньше и меньше бросается в глаза (мелкий текст). */
+.triggerSm {
+  width: 11px;
+  height: 11px;
+}
+
+/* «?» drawn as SVG text and centred geometrically (font-metric-independent) */
+.glyph {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.glyph text {
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  fill: currentColor;
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 5;
+  width: max-content;
+  max-width: 250px;
+  /* grows out of the «?» below it */
+  transform-origin: bottom center;
+  transform: translate(-50%, 8px) scale(0.94);
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--highlight);
+  box-shadow: var(--shadow-soft);
+  color: var(--graphite);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    transform 0.26s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.26s;
+}
+/* small pointer under the popup */
+.tip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -55%) rotate(45deg);
+  background: var(--highlight);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.wrap:hover .tip,
+.wrap:focus-within .tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* Popup would overflow the left edge on narrow screens → pin it left-aligned */
+@media (max-width: 560px) {
+  .tip {
+    left: 0;
+    transform-origin: bottom left;
+    transform: translate(0, 8px) scale(0.94);
+    max-width: min(250px, 78vw);
+  }
+  .tip::after {
+    left: 8px;
+  }
+  .wrap:hover .tip,
+  .wrap:focus-within .tip {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+/* Respect reduced-motion: fade only, no slide/scale */
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    transform: translate(-50%, 0);
+    transition:
+      opacity 0.18s ease,
+      visibility 0.18s ease;
+  }
+  .wrap:hover .tip,
+  .wrap:focus-within .tip {
+    transform: translate(-50%, 0);
+  }
+  @media (max-width: 560px) {
+    .tip,
+    .wrap:hover .tip,
+    .wrap:focus-within .tip {
+      transform: translate(0, 0);
+    }
+  }
+}

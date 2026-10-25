@@ -1,0 +1,111 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  padding: clamp(24px, 2vw, 30px);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+  border-color: #d8e0dc;
+}
+/* Зелёная полоска-акцент сверху карточки во всю ширину (гасим padding карточки
+   отрицательными отступами). Верхние углы скругляет overflow:hidden карточки. */
+.strip {
+  display: block;
+  height: 8px;
+  background: var(--green);
+  margin-inline: calc(-1 * clamp(24px, 2vw, 30px));
+  margin-top: calc(-1 * clamp(24px, 2vw, 30px));
+  margin-bottom: clamp(20px, 2vw, 28px);
+}
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+/* Учебный год под названием курса — мелкая приглушённая подпись с иконкой-календарём. */
+.year {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+/* Календарь слева от года — в размер текста, того же приглушённого цвета. */
+.yearIcon {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+.desc {
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.band {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 20px;
+  min-height: 92px;
+}
+.access {
+  margin-right: auto;
+  padding-bottom: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.bandArt {
+  width: 62%;
+  max-width: 260px;
+  height: auto;
+  align-self: flex-end;
+  flex: none;
+}
+.foot {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+}
+.actions :global(.btn) {
+  flex: 1;
+  white-space: nowrap;
+}
+/* Невидимая ссылка-оверлей на всю карточку (ближайший позиционированный предок —
+   .card). Клик по любому месту блока ведёт на страницу курса. */
+.cardLink {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+/* Кнопки должны оставаться кликабельными поверх оверлея. */
+.action {
+  position: relative;
+  z-index: 2;
+}

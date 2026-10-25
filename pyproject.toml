@@ -1,17 +1,43 @@
+# Root config for repo-wide Python tooling (ruff + mypy).
+# Each service has its own pyproject for runtime deps; this one only holds
+# shared linter/type-checker settings so every service is checked the same way.
 [tool.ruff]
+target-version = "py312"
 line-length = 100
-target-version = "py311"
+src = ["services", "shared"]
+extend-exclude = [".venv", "alembic/versions"]
 
 [tool.ruff.lint]
-select = ["F"]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "ASYNC", # flake8-async
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+]
+ignore = ["E501"]  # line length handled by the formatter
 
 [tool.ruff.lint.isort]
-known-first-party = ["app"]
+known-first-party = ["sfc_schemas"]
+
+[tool.ruff.lint.per-file-ignores]
+# Integration tests skip at module level before importing the app, so their
+# imports legitimately sit below that guard.
+"**/test_api_integration.py" = ["E402"]
 
 [tool.mypy]
-python_version = "3.11"
-pretty = true
-show_error_codes = true
-warn_unused_configs = true
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+exclude = ["(^|/)alembic/"]
+
+# boto3/botocore ship no type stubs — the content service touches them only in a
+# thin storage helper that hands back concrete str/bytes.
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*"]
 ignore_missing_imports = true
-exclude = ["^app/static/", "^alembic/"]

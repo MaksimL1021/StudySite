@@ -1,0 +1,462 @@
+.page {
+  padding-bottom: clamp(64px, 8vw, 120px);
+}
+
+/* ─────────────────────────── Хиро (открытая композиция) ─────────────────────────── */
+/* Без карточек: блоки на белом, разделяют только воздух и тонкие линии. Слева одной
+   ширины идут балл-ось, полукруг готовности и линейка объёма; справа геом-акцент. */
+.hero {
+  position: relative;
+  padding: clamp(16px, 2.5vh, 40px) 0 clamp(18px, 3vh, 36px);
+  overflow: hidden;
+}
+.heroInner {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2vh, 26px);
+}
+
+/* Снизу: слева кольцо готовности (колонка по ширине круга), справа линейка.
+   Колонки одной высоты (по кругу), чтобы линейку можно было центрировать. */
+.readRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 60px);
+  align-items: stretch;
+}
+.readReady {
+  min-width: 0;
+}
+.readVol {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Метрики центрируются по вертикали относительно круга (заголовок блока сверху). */
+.readVol .ruler {
+  margin-block: auto;
+}
+.lbl {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+  margin-bottom: 12px;
+}
+
+/* ── Целевой балл: ось с точками ── */
+.axis {
+  position: relative;
+  width: 100%;
+  padding-top: 2px;
+}
+/* Заглушка на время чтения сохранённого балла: занимает ровно ту же высоту, что и
+   ось (.axis padding-top + .axisStops), чтобы хиро не дёргался, когда ось появится. */
+.axisPlaceholder {
+  width: 100%;
+  height: 46px;
+}
+.axisLine {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: #e4e7e3;
+  border-radius: 2px;
+}
+.axisFill {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  height: 2px;
+  background: var(--green);
+  border-radius: 2px;
+  transition: width 0.22s ease;
+}
+.axisStops {
+  position: relative;
+  height: 44px;
+}
+/* Четыре точки-маркера: крайние прижаты к краям блока, средние — на равных
+   третях. Сам выбор — слайдером поверх (.range/.thumb ниже). */
+.stop {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+}
+.stop:nth-child(1) {
+  left: 0;
+  align-items: flex-start;
+}
+.stop:nth-child(2) {
+  left: calc(6px + (100% - 12px) / 3);
+  transform: translateX(-50%);
+}
+.stop:nth-child(3) {
+  left: calc(6px + (100% - 12px) * 2 / 3);
+  transform: translateX(-50%);
+}
+.stop:nth-child(4) {
+  left: 100%;
+  transform: translateX(-100%);
+  align-items: flex-end;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: inset 0 0 0 2px var(--muted-2);
+}
+.val {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.18s;
+}
+.stopOn .val {
+  color: var(--graphite);
+  font-weight: 700;
+}
+
+/* Слайдер: нативный range сверху (перетаскивание/клик по треку/клавиатура),
+   полностью прозрачный. Видимый бегунок — .thumb, стоит на активной точке. */
+.range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: grab;
+  z-index: 4;
+}
+.range:active {
+  cursor: grabbing;
+}
+/* Во время перетаскивания бегунок и заливка едут за пальцем без анимации;
+   плавный «доводчик» включается только на прилипании к точке (когда отпустил). */
+.dragging .thumb,
+.dragging .axisFill {
+  transition: none;
+}
+.range::-webkit-slider-runnable-track {
+  background: transparent;
+  border: 0;
+}
+.range::-moz-range-track {
+  background: transparent;
+  border: 0;
+}
+/* Нативный бегунок прозрачный и узкий (12px) — value отображается через .thumb;
+   ширина 12px даёт точное соответствие позиций value и наших точек. */
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 0;
+}
+.range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 0;
+}
+.thumb {
+  position: absolute;
+  top: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 3px solid var(--white);
+  box-shadow: 0 1px 5px rgba(24, 35, 29, 0.28);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+  transition: left 0.15s ease;
+}
+.range:focus-visible ~ .thumb {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+
+/* ── Готовность: кольцо из 100 палочек, процент в центре ── */
+.ring {
+  position: relative;
+  width: clamp(170px, 22vw, 210px);
+  aspect-ratio: 1 / 1;
+}
+.ringArt {
+  position: absolute;
+  inset: 0;
+}
+.ringArt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ringCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ringNum {
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+.ringPc {
+  font-size: 0.46em;
+  color: var(--muted);
+  font-weight: 600;
+  margin-left: 2px;
+}
+.ringNote {
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ── Линейка объёма ──────────────────────────────────────────────── */
+.ruler {
+  margin-top: 6px;
+}
+.metric {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: clamp(10px, 1.6vw, 22px);
+  align-items: center;
+  padding: 7px 0;
+}
+.metric + .metric {
+  border-top: 1px solid var(--border);
+}
+.metricLabel {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.metricBar {
+  min-width: 0;
+}
+/* Высота засечек фиксирована в пикселях (SVG растягивается по ширине через
+   preserveAspectRatio="none"). Меняешь размер полосок — меняешь тут. */
+.metricBar svg {
+  display: block;
+  width: 100%;
+  height: 20px;
+}
+.metricValue {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.metricValueRec {
+  color: var(--muted-2);
+  font-weight: 400;
+}
+/* Сделано не меньше плана — левое число зелёное. */
+.metricValueDone {
+  color: var(--green);
+}
+
+/* ─────────────────────────── Маршрут ─────────────────────────── */
+.block {
+  margin-top: clamp(20px, 3vw, 44px);
+}
+.h2 {
+  font-size: var(--fs-sec);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+  margin-bottom: 20px;
+}
+.roadmap {
+  display: grid;
+  gap: 30px;
+}
+.stage {
+  display: grid;
+  gap: 14px;
+}
+.stageTitle {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted-2);
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--white);
+  transition:
+    border-color 0.18s,
+    background 0.18s;
+}
+.item:hover {
+  border-color: var(--border-soft);
+}
+.itemDone {
+  background: var(--green-tint);
+  border-color: rgba(47, 90, 67, 0.28);
+}
+.itemN {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--graphite);
+  min-width: 42px;
+}
+.grani {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.gran {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-3);
+  transition:
+    border-color 0.18s,
+    color 0.18s;
+}
+.gran:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.granCount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-2);
+}
+.gran:hover .granCount {
+  color: var(--green);
+}
+
+/* Галочка прохождения */
+.check {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.check input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.checkBox {
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--white);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+  position: relative;
+}
+.check input:checked + .checkBox {
+  background: var(--green);
+  border-color: var(--green);
+}
+.check input:checked + .checkBox::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 4px;
+  width: 5px;
+  height: 10px;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(45deg);
+}
+.check input:focus-visible + .checkBox {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.note {
+  margin-top: 22px;
+  max-width: 74ch;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* ─────────────────────────── Адаптив ─────────────────────────── */
+@media (max-width: 720px) {
+  /* На узком экране кольцо и линейка встают друг под другом. */
+  .readRow {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .ring {
+    margin: 0 auto;
+  }
+}
+@media (max-width: 560px) {
+  /* 49 засечек в строку на телефоне становятся частоколом: метка уходит
+     наверх, прямая получает всю ширину. */
+  .metric {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'label value'
+      'bar bar';
+    gap: 4px 12px;
+  }
+  .metricLabel {
+    grid-area: label;
+  }
+  .metricValue {
+    grid-area: value;
+    justify-self: end;
+  }
+  .metricBar {
+    grid-area: bar;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .axisFill,
+  .thumb,
+  .val {
+    transition: none;
+  }
+}

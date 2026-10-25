@@ -1,0 +1,317 @@
+/* Экран-«стол»: заголовок сверху, веер карт снизу. Высота под вьюпорт (минус шапка).
+   Центр экрана — «сцена», куда выезжает раскрытая карта. */
+.section {
+  position: relative;
+  /* высота шапки ровно 75px → так секция достаёт до самого низа экрана, без белой полосы */
+  min-height: calc(100dvh - 75px);
+  overflow: hidden;
+  padding-top: clamp(28px, 4vw, 48px);
+}
+
+.head {
+  position: relative;
+  max-width: 640px;
+}
+.title {
+  display: inline-block;
+  font-size: clamp(32px, 4.4vw, 56px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--graphite);
+  border-bottom: 3px solid var(--green);
+  padding-bottom: 10px;
+}
+.lead {
+  margin-top: clamp(16px, 1.8vw, 24px);
+  max-width: 52ch;
+  font-size: var(--fs-lead);
+  color: var(--muted);
+  line-height: 1.6;
+}
+/* Инструкция про наведение нужна только там, где есть веер (десктоп) */
+@media (max-width: 720px) {
+  .leadHint {
+    display: none;
+  }
+}
+
+/* --- Веер --- */
+/* li — нулевой якорь на оси веера (left:50%), без трансформа: чтобы вложенный
+   .full мог быть position:fixed относительно вьюпорта (трансформ у предка сломал бы fixed). */
+.fan {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  left: 50%;
+  /* Веер чуть опущен (peek снизу меньше) — освобождает место сверху под окно отзыва.
+     Согласовано с расчётом --pop-scale в ReviewsSection (там base reach уменьшен на ту же
+     величину). overflow:hidden секции клипает лишнее снизу. */
+  bottom: -28px;
+  width: 0;
+  height: 0;
+}
+/* Порядок наложения задаём порядком в DOM (правая карта позже → рисуется поверх левой),
+   без z-index — тогда при наведении карта НЕ выходит на передний план поверх соседних. */
+.card {
+  --x: 0px;
+  --y: 0px;
+  --rot: 0deg;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+
+/* Лицо карты остаётся в веере и служит зоной наведения (курсор с него не сходит).
+   Зелёная «рубашка» игральной карты со светлым текстом. */
+.face {
+  position: absolute;
+  left: -155px; /* половина ширины → центр карты на оси веера */
+  bottom: -104px; /* уход под нижний край в покое (карты сидят ниже) */
+  width: 310px;
+  height: 452px;
+  border-radius: 18px;
+  background: var(--green);
+  border: 1px solid var(--green-deep);
+  box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
+  overflow: hidden;
+  /* Карты не кликабельны: раскрытие только по наведению (и Tab-фокусу), клик мышью
+     ничего не «залипает» — курсор обычный. */
+  cursor: default;
+  transform-origin: 50% 50%;
+  /* --s (масштаб веера) ставит ReviewsSection на .fan из JS, чтобы веер фиксированной
+     ширины (~1307px) всегда влезал по ширине/высоте экрана и не резался по бокам и не
+     забирался слишком высоко на узких/коротких вьюпортах. По умолчанию 1 (полный размер). */
+  transform: translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1)))
+    rotate(var(--rot)) scale(var(--s, 1));
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.5s ease,
+    border-color 0.4s ease;
+}
+/* при наведении лицо чуть приподнимается и подсвечивается (курсор остаётся над ним) */
+.card:hover .face,
+.card:focus-within .face {
+  transform: translateY(calc(-30px * var(--s, 1)))
+    translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1))) rotate(var(--rot))
+    scale(calc(1.02 * var(--s, 1)));
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 30px 60px -20px rgba(24, 35, 29, 0.6);
+}
+.card:focus-visible .face {
+  outline: 2px solid var(--green-deep);
+  outline-offset: 3px;
+}
+.face::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 9px;
+  pointer-events: none;
+}
+.rank {
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.95;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+.rankBottom {
+  top: auto;
+  left: auto;
+  right: 22px;
+  bottom: 20px;
+  transform: rotate(180deg); /* второй ранг вверх ногами, как на игральной карте */
+}
+.emblem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150px;
+  height: 150px;
+  transform: translate(-50%, -50%);
+  /* MathArt рисует зелёным → перекрашиваем в белый под зелёный фон */
+  filter: brightness(0) invert(1);
+  opacity: 0.85;
+}
+
+/* Раскрытый отзыв — окно fixed в правом верхнем углу, ПОД шапкой (привязка по ВЕРХУ →
+   шапка всегда свободна, как в референсе). pointer-events:none, чтобы не перехватывать
+   наведение у лица карты. Чтобы на низких экранах окно не налезало на веер, оно
+   пропорционально уменьшается: --pop-scale задаёт ReviewsSection по высоте свободного
+   места между шапкой и веером (на высоких экранах = 1, т.е. ровно как в референсе).
+   Масштаб — трансформом от верхнего правого угла, так верх и правый край не сдвигаются. */
+.full {
+  position: fixed;
+  top: clamp(96px, 13vh, 140px);
+  /* Правый край окна = правый контент-край .container (совпадает с правым краем шапки,
+     «Регистрация»). На экранах шире --maxw контейнер центрируется, поэтому к гаттеру
+     добавляем внешнее поле (100vw - min(100vw, --maxw))/2. */
+  right: calc((100vw - min(100vw, var(--maxw))) / 2 + var(--gutter));
+  left: auto;
+  bottom: auto;
+  /* Шире влево (окно прижато вправо, растёт левым краем). Точную ширину считает
+     ReviewsSection (--pop-w): максимально широко, но с зазором ≥20px до текста лида слева
+     на любой ширине. Фолбэк-clamp — для SSR до расчёта. */
+  width: var(--pop-w, clamp(440px, 48vw, 820px));
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 44px 90px -30px rgba(24, 35, 29, 0.35);
+  opacity: 0;
+  /* Чуть ниже по высоте; низ короче верха. */
+  padding: 28px 38px 20px;
+  transform-origin: 100% 0;
+  transform: scale(var(--pop-scale, 1)) translateY(10px);
+  transition:
+    opacity 0.28s ease,
+    transform 0.3s ease;
+  pointer-events: none;
+  z-index: 200;
+}
+.card:hover .full,
+.card:focus-within .full {
+  opacity: 1;
+  transform: scale(var(--pop-scale, 1));
+}
+
+/* Карта «100» открыта ПО УМОЛЧАНИЮ (постоянно). На загрузке — мягкий въезд.
+   Анимация без forwards → после въезда действует базовое (открытое) состояние,
+   поэтому карта остаётся раскрытой, а наведение на другие карты всё ещё работает. */
+.intro .face {
+  transform: translateY(calc(-30px * var(--s, 1)))
+    translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1))) rotate(var(--rot))
+    scale(calc(1.02 * var(--s, 1)));
+  box-shadow: 0 30px 60px -20px rgba(24, 35, 29, 0.6);
+  border-color: rgba(255, 255, 255, 0.55);
+  animation: introFaceIn 0.7s ease 0.1s backwards;
+}
+.intro .full {
+  opacity: 1;
+  transform: scale(var(--pop-scale, 1));
+  animation: introFullIn 0.7s ease 0.1s backwards;
+}
+/* Пока наводят/фокусят ДРУГУЮ карту — «100» временно закрывается, чтобы окно было одно */
+.fan:hover .intro:not(:hover) .face,
+.fan:focus-within .intro:not(:focus-within) .face {
+  transform: translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1)))
+    rotate(var(--rot)) scale(var(--s, 1));
+  box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
+  border-color: var(--green-deep);
+}
+.fan:hover .intro:not(:hover) .full,
+.fan:focus-within .intro:not(:focus-within) .full {
+  opacity: 0;
+  transform: scale(var(--pop-scale, 1)) translateY(10px);
+}
+@keyframes introFaceIn {
+  from {
+    transform: translate(calc(var(--x) * var(--s, 1)), calc(var(--y) * var(--s, 1)))
+      rotate(var(--rot)) scale(var(--s, 1));
+    box-shadow: 0 18px 40px -18px rgba(24, 35, 29, 0.5);
+    border-color: var(--green-deep);
+  }
+}
+@keyframes introFullIn {
+  from {
+    opacity: 0;
+    transform: scale(var(--pop-scale, 1)) translateY(10px);
+  }
+}
+
+.scoreRow {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.score {
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--green);
+}
+.scoreCap {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-2);
+}
+.text {
+  margin: 22px 0 auto;
+  color: var(--graphite);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.who {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+}
+
+/* Узкие экраны: веер не годится → вертикальный список раскрытых карт */
+@media (max-width: 720px) {
+  .section {
+    min-height: auto;
+    overflow: visible;
+    padding-bottom: clamp(40px, 8vw, 64px);
+  }
+  .fan {
+    position: static;
+    width: 100%;
+    height: auto;
+    margin-top: clamp(28px, 6vw, 40px);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    position: static;
+  }
+  .face {
+    display: none;
+  }
+  .full {
+    position: static;
+    width: 100%;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    box-shadow: var(--shadow-soft);
+    padding: clamp(22px, 5vw, 30px);
+  }
+  .text {
+    margin: 14px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face,
+  .full {
+    transition: none;
+  }
+  .intro .face,
+  .intro .full {
+    animation: none;
+  }
+}

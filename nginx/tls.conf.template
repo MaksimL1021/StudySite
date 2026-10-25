@@ -1,0 +1,85 @@
+# TLS-серверы прод-шлюза. Кладётся в /etc/nginx/mode/tls.conf скриптом
+# docker-entrypoint.d/40-tls.sh — ТОЛЬКО если сертификат на ${SITE_DOMAIN} уже
+# выпущен. Пути ниже ведут на симлинки certbot: при продлении меняется их цель,
+# а имена остаются, поэтому достаточно `nginx -s reload`.
+
+# Общие настройки TLS: наследуются обоими серверами ниже.
+ssl_certificate /etc/letsencrypt/live/${SITE_DOMAIN}/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/${SITE_DOMAIN}/privkey.pem;
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:SSL:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+
+# Сам сайт.
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name ${SITE_DOMAIN};
+
+    # Год. Продление автоматическое (контейнер certbot), так что риска
+    # «сертификат протух, а браузер не пускает» нет. includeSubDomains
+    # намеренно НЕ ставим: поддомены заводятся без оглядки на этот заголовок.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    include /etc/nginx/prod-hardening.inc;
+
+    # Хранилище: картинки задач, приложенные файлы и видео-разборы. Ученик
+    # открывает подписанные ссылки сам, поэтому отдавать их надо по https —
+    # иначе браузер заблокирует их на https-странице как mixed content, и курс
+    # останется без единой иллюстрации.
+    #
+    # Отдельного поддомена под это нет намеренно: ссылки path-style, то есть
+    # <endpoint>/<бакет>/<ключ>, и достаточно отдать путь бакета с того же
+    # origin. Подпись SigV4 считается в том числе по Host, а он тут ровно тот,
+    # которым content подписывал ссылку.
+    #
+    # ВАЖНО: ни одного proxy_set_header здесь быть не должно. Они заданы на
+    # уровне server (routes.inc), а первый же добавленный внутрь location
+    # обрывает наследование ЦЕЛИКОМ — пришлось бы перечислять все четыре.
+    # Префикс БЕЗ завершающего слеша. boto3 запрашивает список объектов как
+    # `/<бакет>?list-type=2`, без слеша, и с `/<бакет>/` такой запрос сюда не
+    # попадал: уходил в landing и отвечал редиректом, на котором ломается
+    # наливка локальной копии контента (app.sync_local).
+    location /${S3_BUCKET} {
+        resolver 127.0.0.11 valid=10s ipv6=off;
+
+        # MinIO шлёт свой HSTS, причём с includeSubDomains: на апексе это
+        # распространило бы принудительный https на ВСЕ будущие поддомены.
+        # Снимаем его и ставим свой, такой же, как у остальных страниц.
+        # (add_header внутри location отменяет наследование серверного, поэтому
+        # заголовок здесь повторён осознанно.)
+        proxy_hide_header Strict-Transport-Security;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        # add_header выше оборвал наследование серверных заголовков, поэтому
+        # те, что нужны и здесь, перечислены заново. nosniff тут не формальность:
+        # через этот маршрут отдаются файлы, загруженные редактором.
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+        # Отдаём байты потоком. Разбор это гигабайты, и с буферизацией шлюз
+        # сначала сложил бы файл во временный у себя, а уже потом начал отдавать:
+        # перемотка по таймкоду (Range-запрос, ответ 206) встала бы колом.
+        proxy_buffering off;
+        proxy_max_temp_file_size 0;
+        proxy_read_timeout 1h;
+
+        # Без пути в proxy_pass: URI уходит в MinIO КАК ЕСТЬ, вместе с именем
+        # бакета. Срежем префикс — не сойдётся подпись, она считается по пути.
+        set $upstream_minio minio;
+        proxy_pass http://$upstream_minio:9000;
+    }
+
+    include /etc/nginx/routes.inc;
+}
+
+# www -> apex. Это не косметика: токены лежат в localStorage, а он у www свой,
+# то есть вход на www.домен не виден на домене. Origin должен быть один.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.${SITE_DOMAIN};
+
+    return 301 https://${SITE_DOMAIN}$request_uri;
+}

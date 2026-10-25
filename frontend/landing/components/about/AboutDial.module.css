@@ -1,0 +1,755 @@
+/* Монолитный экран «О себе»: вся страница помещается в один вьюпорт под шапкой
+   (74px + 1px бордер = 75px), без вертикальной прокрутки. Высота фиксирована,
+   контент раскладывается флексом и масштабируется под остаток высоты. */
+.section {
+  /* шапка = 74px + 1px бордер; ещё 1px запаса, чтобы точно не появлялся скроллбар */
+  height: calc(100dvh - 76px);
+  min-height: 540px;
+  overflow: hidden;
+  display: flex;
+  padding-block: clamp(12px, 2.4vh, 32px);
+}
+.inner {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Шапка страницы: заголовок + кнопка на курсы (единственный funnel) */
+.head {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+.intro {
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  display: inline-block;
+  width: fit-content;
+  background: var(--highlight);
+  padding: 0.08em 0.22em;
+  border-radius: 12px;
+}
+.introName {
+  color: var(--green);
+}
+.introSub {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: clamp(14px, 1.3vw, 16px);
+}
+.cta {
+  flex: none;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+/* Сетка фото | полукруг, растянутая на остаток высоты */
+.grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: clamp(24px, 3.4vw, 52px);
+  align-items: stretch;
+}
+
+/* ----- Фотоколонка (масштабируется по высоте) ----- */
+.photoCol {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.photoStage {
+  position: relative;
+  flex: none;
+  /* Ширину карточки задаём как ДЛИНУ, а не выводим из height через aspect-ratio:
+     Safari НЕ отдаёт intrinsic-ширину из aspect-ratio в auto-грид-трек / fit-content,
+     из-за чего фотоколонка схлопывалась и весь экран разъезжался (в Chromium/Яндексе
+     работало). Значение подобрано под прежний height:90% (карточка ~85.7dvh) с учётом
+     высоты шапки, padding-block и плашки — совпадает попиксельно, вид не меняется. */
+  width: calc(57dvh - 80px);
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+}
+.frame {
+  --plate-h: 52px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-course);
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: var(--shadow-soft);
+  z-index: 1;
+}
+/* окно под родную пропорцию снимка (853×1280 = 2:3) → object-fit: cover не режет.
+   Ширину задаём как длину (на .photoStage), высоту берём из aspect-ratio 2:3 — это
+   направление (ширина → высота) Safari считает надёжно. Раньше было наоборот (высота
+   явно, ширина из aspect-ratio) → Safari не выводил intrinsic-ширину и карточка гибла. */
+.media {
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  background: var(--highlight);
+}
+.photo {
+  object-fit: cover;
+}
+/* Плашка-подпись: нижняя часть той же карточки, отделена 1px-линией */
+.plate {
+  flex: none;
+  height: var(--plate-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 18px;
+  border-top: 1px solid var(--border);
+  /* тот же цвет, что и футер (Footer.module.css → .footer) */
+  background: var(--highlight);
+}
+.plateName {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(16px, 1.5vw, 19px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+}
+/* квадрат-маркер повторяет зелёные точки меток на дуге справа */
+.plateName::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--green);
+}
+.plateRole {
+  padding-left: 16px;
+  font-size: clamp(12px, 1.1vw, 13.5px);
+  font-weight: 500;
+  color: var(--muted);
+}
+/* ----- Полукруг ----- */
+.dialCol {
+  /* сдвиг дуги вправо, чтобы правый край «Ученики: 88» встал вровень с правым
+     краем шапки. Узел на 86% ширины колонки (HUB.x+RX), плюс половина ширины
+     пилюли (~72px). Правый край = 0.86·W + 72; сдвигаем на (0.14·W − 72),
+     т.е. calc(14% − 72px) — корректно при любой ширине. */
+  --dial-shift: calc(14% - 72px);
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transform: translateX(var(--dial-shift));
+}
+.arc {
+  fill: none;
+  stroke: rgba(47, 90, 67, 0.28);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 5;
+  stroke-linecap: round;
+}
+.spoke {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+  opacity: 0.9;
+  transition:
+    stroke 0.3s ease,
+    stroke-width 0.3s ease,
+    opacity 0.3s ease;
+}
+.spokeOn {
+  stroke: var(--green);
+  stroke-width: 1.6;
+  opacity: 1;
+}
+
+/* Метки на дуге */
+.labels {
+  position: absolute;
+  inset: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  transform: translateX(var(--dial-shift));
+}
+.labelSlot {
+  position: absolute;
+  left: var(--lx);
+  top: var(--ly);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+  background: var(--white);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+  padding: 10px 18px;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+.label:hover {
+  transform: translateY(-1px);
+}
+.labelDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--border-soft);
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+.labelOn {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--white);
+  box-shadow: var(--shadow-soft);
+}
+.labelOn .labelDot {
+  background: var(--white);
+  transform: scale(1.2);
+}
+
+/* Сцена: центр контента слева от веера */
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 46%;
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+.stageInner {
+  width: 100%;
+  padding-right: clamp(12px, 2vw, 28px);
+}
+.stageTitle {
+  font-size: var(--fs-sec);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--graphite);
+  animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stageText {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.6;
+  max-width: 34ch;
+  animation: slideIn 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.awardsWrap {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 42ch;
+}
+.awards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+.award {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 13px;
+  animation: slideIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.awardDot {
+  width: 7px;
+  height: 7px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: var(--green);
+}
+.awardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.awardLabel {
+  font-size: 15.5px;
+  color: var(--graphite);
+  line-height: 1.3;
+}
+.awardHighlight {
+  font-weight: 700;
+  color: var(--green);
+}
+.awardSource,
+.awardSourceText {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.awardSource {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+.awardSource:hover,
+.awardSource:focus-visible {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.awardArrow {
+  font-size: 11px;
+  transition: transform 0.18s ease;
+}
+.awardSource:hover .awardArrow,
+.awardSource:focus-visible .awardArrow {
+  transform: translate(1px, -1px);
+}
+.credential {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+}
+.credentialLogo {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.credentialText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.credentialCap {
+  font-size: 12px;
+  color: var(--muted);
+}
+.credentialLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--graphite);
+  transition: color 0.18s ease;
+}
+.credential:hover .credentialLink,
+.credential:focus-visible .credentialLink {
+  color: var(--green);
+}
+.credential:hover .credentialLink .awardArrow,
+.credential:focus-visible .credentialLink .awardArrow {
+  transform: translate(1px, -1px);
+}
+.stageViz {
+  margin-top: clamp(16px, 2.2vh, 28px);
+  animation: fadeScale 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+/* ----- визуал: строки данных (действующий разработчик) ----- */
+.dbWrap {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 42ch;
+}
+.db {
+  width: 230px;
+}
+/* Широкий словесный логотип компании: белый силуэт с прозрачностью, поэтому
+   красим его в фирменный красный шапки cornerstone.ru через css-маску
+   (сама картинка = альфа-трафарет, цвет даёт background-color). */
+.credentialLogoCs {
+  /* только квадратный значок (первые 50x50 из 283x50): элемент квадратный,
+     маска по высоте, слово «cornerstone» уезжает за правый край и обрезается.
+     Чуть меньше логотипа на «Студент» (44x44). */
+  width: 38px;
+  height: 38px;
+  flex: none;
+  background-color: #92021c;
+  -webkit-mask: url('/about/cornerstone_logo.webp') no-repeat left center / auto 100%;
+  mask: url('/about/cornerstone_logo.webp') no-repeat left center / auto 100%;
+}
+.dbRows {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.dbRow {
+  height: 13px;
+  border-radius: 4px;
+  background: var(--highlight);
+  transform-origin: left center;
+  animation: growX 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dbRowOn {
+  background: var(--green);
+}
+
+/* ----- визуал: бары 88 / 58 ----- */
+.bars {
+  position: relative;
+  max-width: 320px;
+}
+.barRow {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.barLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-3);
+}
+.barTrack {
+  height: 12px;
+  background: var(--highlight);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transform-origin: left center;
+  animation: growX 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.barMine {
+  background: var(--green);
+}
+.barCountry {
+  background: #757d77;
+}
+.barVal {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+.barTick {
+  display: inline-block;
+  margin-top: 2px;
+  padding-left: 102px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* ----- визуал: дизер-сетка учеников ----- */
+.dotsWrap {
+  max-width: 260px;
+}
+.dots {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+  max-width: 180px;
+}
+.dot {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  background: var(--green);
+  animation: pop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dotFaded {
+  background: rgba(47, 90, 67, 0.32);
+}
+.vizNote {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+
+/* ----- визуал: рост (вуз) ----- */
+
+/* ----- визуал: таймлайн опыта ----- */
+.timeline {
+  width: 250px;
+}
+.tlBig {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--graphite);
+  line-height: 1;
+}
+.tlTrack {
+  position: relative;
+  height: 22px;
+  margin-top: 18px;
+}
+.tlSolid {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 62%;
+  height: 2px;
+  background: var(--green);
+  transform: translateY(-50%);
+}
+.tlDashed {
+  position: absolute;
+  left: 62%;
+  top: 50%;
+  right: 0;
+  height: 0;
+  border-top: 2px dashed var(--border-soft);
+  transform: translateY(-50%);
+}
+.tlPin {
+  position: absolute;
+  left: 62%;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px var(--green-tint);
+}
+.tlNow {
+  position: absolute;
+  left: 62%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+/* ----- анимации (keyframes в этом же модуле: CSS Modules скоупит имена) ----- */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadeScale {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes growX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ----- адаптив: веер → список с панелью; экран остаётся монолитным ----- */
+@media (max-width: 920px) {
+  /* жёсткий предел = контентная ширина контейнера, страхует от перелива по X */
+  .head,
+  .grid,
+  .dialCol {
+    max-width: calc(100vw - 2 * var(--gutter));
+  }
+  .head {
+    position: static;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-bottom: 12px;
+  }
+  .introSub {
+    display: none;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .photoCol {
+    flex: none;
+    justify-content: center;
+  }
+  .plate {
+    height: auto;
+    padding: 8px 11px;
+  }
+  .plateName {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .plateRole {
+    display: none;
+  }
+  .photoStage {
+    height: auto;
+    width: clamp(140px, 26vh, 190px);
+    max-width: 55%;
+  }
+  .frame {
+    width: 100%;
+    height: auto;
+  }
+  .media {
+    flex: none;
+    width: 100%;
+    height: auto;
+  }
+  .dialCol {
+    --dial-shift: 0px;
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .wires {
+    display: none;
+  }
+  .labels {
+    position: static;
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .labelSlot {
+    position: static;
+    transform: none;
+    min-width: 0;
+  }
+  /* самый длинный заголовок (репетитор) на всю ширину, чтобы не резался */
+  .labelSlot:first-child {
+    grid-column: 1 / -1;
+  }
+  .label {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 10px 14px;
+    font-size: 13px;
+    gap: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .labelDot {
+    flex: none;
+  }
+  .stage {
+    position: static;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    align-items: flex-start;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-course);
+    padding: clamp(16px, 4vw, 26px);
+  }
+  .stageInner {
+    padding-right: 0;
+  }
+  .stageText {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stageTitle,
+  .stageText,
+  .stageViz,
+  .dbRow,
+  .barFill,
+  .dot,
+  .award {
+    animation: none;
+  }
+  .label,
+  .labelDot,
+  .spoke {
+    transition: none;
+  }
+}

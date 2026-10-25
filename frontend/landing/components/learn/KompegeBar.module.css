@@ -1,0 +1,64 @@
+/* Длинная плашка под видео: во всю ширину колонки, в одну строку. Заливка
+   светлая (--highlight из системы), текст графитовый: зелёного на странице уже
+   хватает (обложка плеера, рельсы таймкодов, отметка), поэтому здесь он остаётся
+   одной точкой в кружке стрелки. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  /* Низкая: страница помещается в один экран, и высоту забирает плеер, а не
+     плашка. По горизонтали она по-прежнему во всю ширину. */
+  padding: clamp(12px, 1.1vw, 16px) clamp(18px, 2vw, 26px);
+  border-radius: 14px;
+  background: var(--highlight);
+  color: var(--graphite);
+  transition: background 0.18s;
+}
+.bar:hover {
+  background: #e6ece9;
+}
+.text {
+  font-size: clamp(16px, 1.1vw, 19px);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+/* Правая часть: адрес и кружок со стрелкой. */
+.side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+/* Адрес назначения рядом со стрелкой: показывает, куда именно уводит плашка.
+   Отдельной ссылкой быть не может (ссылка это вся плашка), поэтому это подпись. */
+.host {
+  font-size: 14px;
+  color: var(--muted);
+}
+.arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+}
+/* Размер иконки чётный и делит кружок нацело (36 − 18 = 18, по 9px с каждой
+   стороны): при нечётном 17px оставалось по 9.5px и стрелка вставала на
+   пол-пикселя мимо центра. `display: block` убирает базовый отступ инлайн-svg. */
+.arrow svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+@media (max-width: 560px) {
+  .bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}

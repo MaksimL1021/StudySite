@@ -1,0 +1,135 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(150%) blur(10px);
+  -webkit-backdrop-filter: saturate(150%) blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+/* Шапка использует тот же центрированный .container, что и страница: левый край nav
+   и правый край блока аккаунта совпадают с контентом на любом экране (симметричные поля).
+   position:relative оставлен под (сейчас скрытый) абсолютный логотип. */
+.header :global(.container) {
+  position: relative;
+}
+.inner {
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+.left {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+.brand {
+  position: absolute;
+  left: 24px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+.brand img {
+  border-radius: 9px;
+  display: block;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 38px;
+}
+.nav a {
+  font-size: 16px;
+  color: var(--muted);
+  font-weight: 500;
+  transition: color 0.18s;
+}
+.nav a:hover {
+  color: var(--graphite);
+}
+.active {
+  color: var(--graphite) !important;
+  font-weight: 600 !important;
+  position: relative;
+}
+.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -26px;
+  height: 2px;
+  background: var(--green);
+  border-radius: 2px;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.login {
+  font-weight: 500;
+  color: var(--graphite);
+  transition: color 0.18s;
+}
+.login:hover {
+  color: var(--green);
+}
+/* Залогиненное состояние — одна пилюля «Профиль» с аватаром-инициалом. */
+.profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--graphite);
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+}
+.profile:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.profileName {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+}
+.avatar svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.profileActive {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-tint);
+}
+
+@media (max-width: 920px) {
+  .nav {
+    display: none;
+  }
+}

@@ -1,0 +1,518 @@
+/* Блок «Задачи» в конце параграфа (PyQuiz.tsx). Степпер и карточка задачи — копия
+   страницы номера (NumberScreen.module.css), чтобы задачи в курсе выглядели одинаково. */
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 48px 0 20px;
+}
+.title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--graphite);
+}
+
+/* ─── Степпер (как на странице номера) ─── */
+.carousel {
+  width: 100%;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.navBtn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--graphite);
+  cursor: pointer;
+  transition:
+    border-color 0.18s,
+    color 0.18s,
+    opacity 0.18s;
+}
+.navBtn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.navBtn:hover:not(:disabled) {
+  border-color: var(--green);
+  color: var(--green);
+}
+.navBtn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.navBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.stepTrack {
+  position: relative;
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 32px;
+  min-width: 0;
+}
+.stepTick {
+  --tick: var(--border);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+}
+/* Итог задачи на засечке: решена — зелёная, последняя попытка неверная — розовая. */
+.tickRight {
+  --tick: #9dbcaa;
+}
+.tickWrong {
+  --tick: #e7b3ab;
+}
+.stepTick::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 8px;
+  border-radius: 4px;
+  background: var(--tick);
+  transition:
+    background 0.14s,
+    height 0.14s;
+}
+.stepTick:hover::before {
+  background: var(--green-tint);
+  height: 26px;
+  border-radius: 7px;
+}
+.stepTick:hover .stepNum {
+  opacity: 1;
+}
+.stepTick:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.stepNum {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--green-deep);
+  opacity: 0;
+  transition: opacity 0.14s;
+  pointer-events: none;
+}
+.stepThumb {
+  position: absolute;
+  top: 2px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: var(--white);
+  border-radius: 8px;
+  box-shadow: var(--shadow-soft);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 2;
+  transform-origin: 50% 50%;
+  transition:
+    left 0.36s cubic-bezier(0.34, 1.15, 0.4, 1),
+    width 0.2s ease;
+}
+/* keyframes здесь же, в модуле: глобальный @keyframes с заскоупленным именем
+   анимации не совпадёт (см. «Грабли» в CLAUDE.md). */
+.flow {
+  animation: stepFlow 0.36s ease;
+}
+@keyframes stepFlow {
+  0% {
+    transform: scaleY(1);
+  }
+  42% {
+    transform: scaleY(0.34);
+  }
+  72% {
+    transform: scaleY(1.08);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+/* ─── Карточка задачи (как qCard на странице номера) ─── */
+.card {
+  margin-top: 24px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: var(--shadow-soft);
+  padding: 22px clamp(20px, 3vw, 32px) 26px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-soft);
+  background: var(--highlight);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--graphite);
+}
+.kind {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rule {
+  border-top: 1px solid var(--border);
+}
+.body {
+  padding: 20px 0;
+}
+
+/* Условие: PyMarkdown рисует абзацы и карточки кода с отступом 20px сверху,
+   внутри карточки задачи их поджимаем. */
+.prompt > :first-child {
+  margin-top: 0;
+}
+.prompt p {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--muted-3);
+}
+.prompt > p:first-child {
+  margin-top: 0;
+}
+.prompt > div {
+  margin-top: 14px;
+}
+
+/* ─── Варианты ─── */
+.options {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.option:hover {
+  border-color: rgba(47, 90, 67, 0.45);
+}
+.option:has(.native:disabled) {
+  cursor: default;
+}
+.option:has(.native:disabled):hover {
+  border-color: var(--border);
+}
+.option:has(.native:focus-visible) {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.optionPicked,
+.optionPicked:hover {
+  border-color: var(--green);
+  background: var(--green-tint);
+}
+.optionRight,
+.option.optionRight:hover {
+  border-color: var(--green);
+  background: rgba(47, 90, 67, 0.12);
+}
+.optionWrong,
+.option.optionWrong:hover {
+  border-color: var(--error);
+  background: rgba(192, 57, 43, 0.06);
+}
+
+/* Настоящий input остаётся в DOM для клавиатуры и скринридеров, видим свой кружок. */
+.native {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.mark {
+  flex: none;
+  position: relative;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 50%;
+  background: var(--white);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.markSquare {
+  border-radius: 5px;
+}
+.optionPicked .mark,
+.optionRight .mark,
+.optionWrong .mark {
+  border-color: var(--green);
+  background: var(--green);
+  box-shadow: inset 0 0 0 3px var(--white);
+}
+.optionWrong .mark {
+  border-color: var(--error);
+  background: var(--error);
+}
+.optionPicked .markSquare,
+.optionRight .markSquare,
+.optionWrong .markSquare {
+  box-shadow: none;
+}
+.optionPicked .markSquare::after,
+.optionRight .markSquare::after,
+.optionWrong .markSquare::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 1px;
+  width: 4px;
+  height: 9px;
+  border: solid var(--white);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.optionText {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.optionText > :first-child {
+  margin-top: 0;
+}
+.optionText p {
+  margin-top: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.optionText p + * {
+  margin-top: 10px;
+}
+
+/* ─── Свой ответ ─── */
+.input {
+  display: block;
+  width: 100%;
+  max-width: 360px;
+  margin-top: 16px;
+  padding: 11px 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-input);
+  border-radius: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  color: var(--graphite);
+  background: var(--white);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.inputRight,
+.inputRight:focus {
+  border-color: var(--green);
+  background: rgba(47, 90, 67, 0.12);
+}
+.inputWrong,
+.inputWrong:focus {
+  border-color: var(--error);
+  background: rgba(192, 57, 43, 0.06);
+}
+
+/* ─── Проверка ─── */
+.actions {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-height: 48px;
+}
+.checkBtn,
+.nextBtn,
+.retryBtn {
+  height: 48px;
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.checkBtn,
+.nextBtn {
+  padding: 0 30px;
+  border: none;
+  background: var(--green);
+  color: var(--white);
+}
+.checkBtn:hover:not(:disabled),
+.nextBtn:hover {
+  background: var(--green-deep);
+}
+.checkBtn:disabled {
+  background: var(--border-soft);
+  cursor: default;
+}
+.nextBtn {
+  margin-left: auto;
+  padding: 0 24px;
+}
+.nextBtn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.retryBtn {
+  margin-left: auto;
+  padding: 0 30px;
+  border: 1.5px solid var(--green);
+  background: transparent;
+  color: var(--green);
+}
+.retryBtn:hover {
+  background: var(--green-tint);
+}
+.checkBtn:focus-visible,
+.nextBtn:focus-visible,
+.retryBtn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.againBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted-3);
+  cursor: pointer;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.againBtn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s ease;
+}
+.againBtn:hover {
+  background: var(--green-tint);
+  color: var(--green);
+}
+.againBtn:hover svg {
+  transform: rotate(-45deg);
+}
+.againBtn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.verdict svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.verdictRight {
+  color: var(--green);
+}
+.verdictWrong {
+  color: var(--error);
+}

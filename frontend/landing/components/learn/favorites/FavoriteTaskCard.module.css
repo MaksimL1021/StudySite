@@ -1,0 +1,77 @@
+/* Шапка карточки в «Избранном». В разборе работы (`.qTop`) слева стоит бейдж задачи;
+   здесь бейджа нет, его место занимает путь, звезда справа. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Путь `№5 / Классная работа / Тема / Задача 1` — он же ссылка в исходный блок и
+   единственная шапка карточки, поэтому не «служебно-мелкий». Подчёркивание только
+   при наведении: постоянное превратило бы всю строку в сплошную линию. */
+.path {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+  text-decoration: none;
+  transition: color 0.16s;
+}
+.path:hover {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Ссылка на видео разбора: только значок цепи, без подписи. Поля дают палец-мишень,
+   при этом сам рисунок остаётся мелким и не спорит с листингом решения рядом.
+   Отрицательные поля возвращают значок на левый край колонки (иначе мишень сдвигала
+   бы его правее «python» и ответа в соседних строках) и гасят её высоту, чтобы
+   строка не стала выше соседних. */
+.videoLink {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -6px 0 -6px -7px;
+  color: var(--green);
+  text-decoration: none;
+  transition: color 0.16s;
+}
+/* Наведение подчёркивает значок, как таймкод в разборе: подложки нет, потому что
+   мишень шире рисунка и её заливка торчала бы за край колонки. Рисуем линию сами,
+   `text-decoration` под SVG в grid-контейнере не работает. */
+.videoLink::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 19px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.videoLink:hover {
+  color: var(--green-deep);
+}
+.videoLink:hover::after,
+.videoLink:focus-visible::after {
+  opacity: 1;
+}
+.videoLink svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

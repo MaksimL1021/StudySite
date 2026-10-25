@@ -1,0 +1,177 @@
+.wrap {
+  min-height: calc(100vh - 74px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+}
+.card {
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: clamp(28px, 4vw, 44px);
+  box-shadow: var(--shadow-soft);
+}
+.title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+.subtitle {
+  color: var(--muted);
+  font-size: 15px;
+  margin-bottom: 26px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.field label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted-3);
+}
+.field input {
+  font-family: inherit;
+  font-size: 15px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-input);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--graphite);
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.field input:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-tint);
+}
+
+/* Password field with a show/hide "eye" toggle sitting inside the input. */
+.passwordWrap {
+  position: relative;
+  display: flex;
+}
+.passwordWrap input {
+  width: 100%;
+  padding-right: 46px;
+}
+.eyeBtn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: 10px;
+  transition:
+    color 0.16s,
+    background 0.16s;
+}
+.eyeBtn:hover {
+  color: var(--graphite);
+  background: var(--green-tint);
+}
+.eyeBtn:focus-visible {
+  outline: none;
+  color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-tint);
+}
+.eyeBtn svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Six-digit confirmation code: big, spaced, centered. */
+.codeInput {
+  font-size: 24px;
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 10px;
+  padding-left: 10px;
+}
+.error {
+  background: rgba(192, 57, 43, 0.08);
+  color: var(--error);
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.submit {
+  margin-top: 6px;
+  width: 100%;
+  padding: 13px;
+  font-size: 16px;
+}
+.switch {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+.switch a {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.hint {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--green);
+}
+
+/* Ссылка «Забыли пароль?» под полем пароля на входе. */
+.forgot {
+  margin-top: -6px;
+  text-align: right;
+  font-size: 13.5px;
+}
+.forgot a {
+  color: var(--green);
+  font-weight: 500;
+}
+.forgot a:hover {
+  text-decoration: underline;
+}
+
+/* Inline "resend the verification email" affordance under the login error. */
+.resend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.linkBtn {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  text-align: left;
+  cursor: pointer;
+}
+.linkBtn:hover {
+  text-decoration: underline;
+}
