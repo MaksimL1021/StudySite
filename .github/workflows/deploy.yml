@@ -11,8 +11,8 @@ name: Deploy
 #   DEPLOY_SSH_KEY  - приватный ключ для входа НА сервер (отдельный от того,
 #                     которым сервер тянет репозиторий с GitHub)
 #
-# Первичная установка сервера описана в deploy/README.md: пока её не прошли,
-# этот workflow падать будет на первом же шаге, потому что каталога ещё нет.
+# Пока секреты не заданы, деплой пропускается: сервер ещё не настроен, и ронять
+# из-за этого main незачем. Первичная установка описана в deploy/README.md.
 
 on:
   push:
@@ -28,7 +28,22 @@ jobs:
     name: pull + rebuild on prod
     runs-on: ubuntu-latest
     steps:
+      # Секрет в условии job использовать нельзя, поэтому проверяем шагом и
+      # дальше спрашиваем его результат.
+      - name: Настроен ли деплой
+        id: cfg
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "Секрет DEPLOY_HOST не задан: сервер ещё не настроен, деплой пропускаем."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Configure SSH
+        if: steps.cfg.outputs.ready == 'true'
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
@@ -36,6 +51,7 @@ jobs:
           ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
 
       - name: git pull + docker compose up --build
+        if: steps.cfg.outputs.ready == 'true'
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" bash -s <<'EOF'
@@ -53,6 +69,7 @@ jobs:
           EOF
 
       - name: Health check
+        if: steps.cfg.outputs.ready == 'true'
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" bash -s <<'EOF'
