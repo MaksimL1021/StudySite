@@ -1,14 +1,12 @@
-"""Unit tests for the attempt limiter and the code-attempt budget.
+"""Unit tests for the login attempt limiter.
 
-Redis is replaced by an in-memory fake: мы проверяем нашу арифметику окна и
-бюджета попыток, а не поведение самого Redis.
+Redis is replaced by an in-memory fake: мы проверяем нашу арифметику окна, а не
+поведение самого Redis. Кодов подтверждения на площадке нет, поэтому и бюджета
+попыток на код тоже: единственный лимит здесь про вход.
 """
-
-import uuid
 
 import pytest
 from app.core.rate_limit import RedisRateLimiter, Rule
-from app.core.tokens import RedisCodeStore
 
 RULE = Rule("test", limit=3, window_seconds=60)
 
@@ -95,48 +93,3 @@ async def test_restores_a_lost_expiry(redis: FakeRedis) -> None:
     await limiter.hit("1.2.3.4", RULE)
 
     assert redis.ttls[key] == RULE.window_seconds
-
-
-async def test_wrong_code_survives_a_typo(redis: FakeRedis) -> None:
-    store = RedisCodeStore(redis, max_attempts=5)  # type: ignore[arg-type]
-    user_id = uuid.uuid4()
-    code = await store.issue(user_id, ttl_seconds=900)
-
-    assert await store.verify(user_id, "000000") is False
-    assert await store.verify(user_id, code) is True
-
-
-async def test_code_is_thrown_away_after_too_many_misses(redis: FakeRedis) -> None:
-    store = RedisCodeStore(redis, max_attempts=3)  # type: ignore[arg-type]
-    user_id = uuid.uuid4()
-    code = await store.issue(user_id, ttl_seconds=900)
-
-    for _ in range(3):
-        assert await store.verify(user_id, "000000") is False
-
-    # Даже правильный код больше не подходит: перебор остановлен, нужен новый.
-    assert await store.verify(user_id, code) is False
-
-
-async def test_new_code_gets_a_fresh_budget(redis: FakeRedis) -> None:
-    store = RedisCodeStore(redis, max_attempts=3)  # type: ignore[arg-type]
-    user_id = uuid.uuid4()
-    await store.issue(user_id, ttl_seconds=900)
-    for _ in range(2):
-        await store.verify(user_id, "000000")
-
-    code = await store.issue(user_id, ttl_seconds=900)
-
-    assert await store.verify(user_id, "000000") is False
-    assert await store.verify(user_id, code) is True
-
-
-async def test_attempts_expire_with_the_code(redis: FakeRedis) -> None:
-    store = RedisCodeStore(redis, max_attempts=3)  # type: ignore[arg-type]
-    user_id = uuid.uuid4()
-    await store.issue(user_id, ttl_seconds=900)
-
-    await store.verify(user_id, "000000")
-
-    attempts_key = next(key for key in redis.values if "attempts" in key)
-    assert redis.ttls[attempts_key] == 900

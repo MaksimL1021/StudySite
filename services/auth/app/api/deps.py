@@ -7,32 +7,21 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
-from app.core.exceptions import InvalidTokenError, TooManyAttemptsError
+from app.core.exceptions import ForbiddenError, InvalidTokenError, TooManyAttemptsError
 from app.core.rate_limit import RateLimiter, RedisRateLimiter, Rule
 from app.core.redis_client import get_redis
 from app.core.security import ACCESS_TOKEN, TokenDecodeError, decode_token
-from app.core.tokens import RESET_PREFIX, VERIFY_PREFIX, CodeStore, RedisCodeStore
 from app.db.session import get_session
 from app.models.user import User
 from app.repositories.user import UserRepository
 from app.services.auth import AuthService
-from app.services.notification_client import HttpNotificationClient, NotificationClient
+from sfc_schemas.user import UserRole
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)]
-
-
-def get_code_store(settings: SettingsDep) -> CodeStore:
-    """Email-verification code store (overridable in tests)."""
-    return RedisCodeStore(get_redis(), VERIFY_PREFIX, settings.code_max_attempts)
-
-
-def get_reset_code_store(settings: SettingsDep) -> CodeStore:
-    """Password-reset code store, on its own key namespace (overridable in tests)."""
-    return RedisCodeStore(get_redis(), RESET_PREFIX, settings.code_max_attempts)
 
 
 def get_rate_limiter() -> RateLimiter:
@@ -93,25 +82,9 @@ def get_rate_guard(request: Request, limiter: RateLimiterDep, settings: Settings
 RateGuardDep = Annotated[RateGuard, Depends(get_rate_guard)]
 
 
-def get_notifier(settings: SettingsDep) -> NotificationClient:
-    """Notification-service client (overridable in tests)."""
-    return HttpNotificationClient(settings)
-
-
-CodeStoreDep = Annotated[CodeStore, Depends(get_code_store)]
-ResetCodeStoreDep = Annotated[CodeStore, Depends(get_reset_code_store)]
-NotifierDep = Annotated[NotificationClient, Depends(get_notifier)]
-
-
-def get_auth_service(
-    session: SessionDep,
-    settings: SettingsDep,
-    codes: CodeStoreDep,
-    reset_codes: ResetCodeStoreDep,
-    notifier: NotifierDep,
-) -> AuthService:
+def get_auth_service(session: SessionDep, settings: SettingsDep) -> AuthService:
     """Assemble the auth service for the current request."""
-    return AuthService(UserRepository(session), settings, codes, reset_codes, notifier)
+    return AuthService(UserRepository(session), settings)
 
 
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
@@ -131,3 +104,17 @@ async def get_current_user(
 
 
 CurrentUserDep = Annotated[User, Depends(get_current_user)]
+
+
+def require_admin(user: CurrentUserDep) -> User:
+    """Гейт админки: заводить аккаунты может только админ.
+
+    Помощник (teacher) правит контент, но людей не заводит: роль, выданная «на
+    поправить задачи», иначе превращается в право раздавать доступ к курсу.
+    """
+    if user.role is not UserRole.ADMIN:
+        raise ForbiddenError("Аккаунты заводит только админ")
+    return user
+
+
+AdminDep = Annotated[User, Depends(require_admin)]

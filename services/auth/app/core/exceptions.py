@@ -20,6 +20,13 @@ class EmailAlreadyExistsError(HTTPException):
         )
 
 
+class ForbiddenError(HTTPException):
+    """Raised when the caller is authenticated but lacks the rights."""
+
+    def __init__(self, detail: str = "Недостаточно прав") -> None:
+        super().__init__(status.HTTP_403_FORBIDDEN, detail)
+
+
 class InvalidCredentialsError(HTTPException):
     """Raised when email/password do not match a user."""
 
@@ -43,36 +50,6 @@ class InactiveUserError(HTTPException):
 
     def __init__(self) -> None:
         super().__init__(status.HTTP_403_FORBIDDEN, "Аккаунт отключён.")
-
-
-class EmailNotVerifiedError(HTTPException):
-    """Raised on login when the account exists but its email is not confirmed."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            status.HTTP_403_FORBIDDEN,
-            "Почта не подтверждена. Вышлем новый код и подтвердим прямо здесь.",
-        )
-
-
-class InvalidVerificationCodeError(HTTPException):
-    """Raised when an email-verification code is wrong, expired or already used."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            status.HTTP_400_BAD_REQUEST,
-            "Код неверный или устарел. Запросите новый.",
-        )
-
-
-class InvalidResetCodeError(HTTPException):
-    """Raised when a password-reset code is wrong, expired or already used."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            status.HTTP_400_BAD_REQUEST,
-            "Код для смены пароля неверный или устарел. Запросите новый.",
-        )
 
 
 class TooManyAttemptsError(HTTPException):

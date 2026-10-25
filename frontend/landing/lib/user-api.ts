@@ -11,22 +11,18 @@ export function updateName(token: string, fullName: string): Promise<User> {
   });
 }
 
-/** Request an email change: a six-digit confirmation code is sent to the new address. */
-export function requestEmailChange(token: string, newEmail: string): Promise<{ detail: string }> {
-  return apiFetch<{ detail: string }>('/users/me/email', {
-    method: 'POST',
-    token,
-    body: { new_email: newEmail },
-  });
-}
-
-/** Confirm the pending email change with the six-digit code. Returns the updated profile. */
-export function confirmEmailChange(token: string, code: string): Promise<User> {
-  return apiFetch<User>('/users/me/email/confirm', {
-    method: 'POST',
-    token,
-    body: { code },
-  });
+/**
+ * Завести ученика от имени админа: аккаунт сразу подтверждён, письма нет.
+ *
+ * Маршрут живёт в auth (там пароли и таблица аккаунтов), поэтому путь без
+ * префикса `/users`: шлюз отдаёт `/api/users/*` сервису user, а всё остальное
+ * из `/api/` уходит в auth.
+ */
+export function createStudent(
+  token: string,
+  input: { email: string; password: string; full_name: string },
+): Promise<User> {
+  return apiFetch<User>('/auth/users', { method: 'POST', token, body: input });
 }
 
 // Админка «Пользователи»: список с поиском и выдача ролей. Открыто только админу,

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { getAccessToken, requireAccessToken } from '@/lib/auth-api';
 import { isAdmin, useAuth } from '@/lib/auth';
-import { listUsers, setUserRole } from '@/lib/user-api';
+import { createStudent, listUsers, setUserRole } from '@/lib/user-api';
 import type { User, UserRole } from '@/lib/types';
 
 import styles from './profile.module.css';
@@ -13,6 +13,18 @@ import roles from './UserRoles.module.css';
 
 /** Сколько строк тянем за раз: страница списка и шаг кнопки «Показать ещё». */
 const PAGE = 20;
+
+/** Пароль ученику называет преподаватель, поэтому он должен быть читаемым
+ *  вслух: без похожих друг на друга символов (0 и O, 1 и l) и без регистра,
+ *  который придётся переспрашивать. */
+const PASSWORD_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
+const PASSWORD_LENGTH = 10;
+
+function suggestPassword(): string {
+  const bytes = new Uint32Array(PASSWORD_LENGTH);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => PASSWORD_ALPHABET[b % PASSWORD_ALPHABET.length]).join('');
+}
 
 /** Роли в порядке возрастания прав — тем же порядком стоят кнопки в строке.
  *  «Снять роль» отдельной кнопкой не нужно: это возврат к «ученику». */
@@ -57,6 +69,12 @@ export function UserRoles() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Форма «завести ученика»: саморегистрации на площадке нет, аккаунты раздаёт
+  // преподаватель, поэтому пароль задаётся здесь и остаётся на экране, пока
+  // админ его не передал.
+  const [form, setForm] = useState({ full_name: '', email: '', password: '' });
+  const [creating, setCreating] = useState(false);
+  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
 
   // Пауза перед запросом: иначе на каждую букву уходил бы свой поиск.
   useEffect(() => {
@@ -105,6 +123,29 @@ export function UserRoles() {
       });
   }, [applied, items.length]);
 
+  async function create(event: React.FormEvent) {
+    event.preventDefault();
+    setCreating(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const student = await createStudent(requireAccessToken(), {
+        full_name: form.full_name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      });
+      // Новый ученик встаёт первым, чтобы его было видно без поиска.
+      setItems((prev) => [student, ...prev]);
+      setTotal((prev) => prev + 1);
+      setCreated({ email: student.email, password: form.password });
+      setForm({ full_name: '', email: '', password: '' });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось завести ученика.');
+    } finally {
+      setCreating(false);
+    }
+  }
+
   async function assign(target: User, role: UserRole) {
     setBusyId(target.id);
     setError(null);
@@ -151,6 +192,69 @@ export function UserRoles() {
           Кто правит контент и кто им пользуется. Роль выдаётся сразу, без письма.
         </p>
       </header>
+
+      <div className={styles.panel}>
+        <h2 className={roles.formTitle}>Завести ученика</h2>
+        <p className={styles.note}>
+          Пароль задаёте вы и передаёте его ученику сами: писем и подтверждения почты здесь нет.
+        </p>
+        <form className={roles.form} onSubmit={create}>
+          <label className={roles.field}>
+            <span className={styles.fieldHint}>Имя</span>
+            <input
+              type="text"
+              className={styles.textInput}
+              value={form.full_name}
+              maxLength={200}
+              required
+              placeholder="Иван Иванов"
+              onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
+            />
+          </label>
+          <label className={roles.field}>
+            <span className={styles.fieldHint}>Почта</span>
+            <input
+              type="email"
+              className={styles.textInput}
+              value={form.email}
+              required
+              placeholder="ivanov@mail.ru"
+              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+            />
+          </label>
+          <label className={roles.field}>
+            <span className={styles.fieldHint}>Пароль, не короче 8 символов</span>
+            <span className={roles.passRow}>
+              <input
+                type="text"
+                className={styles.textInput}
+                value={form.password}
+                minLength={8}
+                maxLength={128}
+                required
+                placeholder="придумайте или сгенерируйте"
+                onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
+              />
+              <button
+                type="button"
+                className={roles.suggest}
+                onClick={() => setForm((f) => ({ ...f, password: suggestPassword() }))}
+              >
+                Придумать
+              </button>
+            </span>
+          </label>
+          <button type="submit" className={roles.submit} disabled={creating}>
+            {creating ? 'Заводим…' : 'Завести'}
+          </button>
+        </form>
+
+        {created && (
+          <p className={roles.created}>
+            Готово. Передайте ученику: {created.email} и пароль {created.password}
+          </p>
+        )}
+      </div>
 
       <div className={styles.panel}>
         <label className={roles.search}>

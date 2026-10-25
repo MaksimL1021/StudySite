@@ -28,24 +28,14 @@ class Settings(BaseSettings):
     # Lets FastAPI generate correct docs/openapi URLs. Empty when served at root.
     root_path: str = ""
 
-    # Redis holds short-lived, one-time confirmation codes (user id -> 6-digit code).
+    # Redis holds the login attempt counters (core/rate_limit.py).
     redis_url: str = "redis://localhost:6379/0"
-    # How long a registration verification code stays valid.
-    verification_ttl_minutes: int = 30
-    # Password-reset codes are shorter-lived for security.
-    reset_ttl_minutes: int = 15
 
     # Рубильник лимита попыток (вход, регистрация, коды). Сами лимиты заданы
     # правилами в core/rate_limit.py; эта переменная нужна, чтобы погасить
     # защиту на проде одной правкой .env, не дожидаясь деплоя, если она вдруг
     # начнёт мешать живым людям.
     rate_limit_enabled: bool = True
-    # Сколько неверных попыток переживает один код, прежде чем его стирают.
-    # Без этого шестизначный код перебирается в лоб, пока жив его TTL.
-    code_max_attempts: int = 5
-
-    # Where the notification service lives (auth POSTs it the email to send).
-    notification_url: str = "http://localhost:8002"
 
 
 @lru_cache

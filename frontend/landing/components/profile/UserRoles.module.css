@@ -145,3 +145,81 @@
     width: 100%;
   }
 }
+
+/* Форма «завести ученика»: аккаунты на площадке раздаёт преподаватель, поэтому
+   она стоит над списком, а не прячется за кнопкой. */
+.formTitle {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin-top: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.passRow {
+  display: flex;
+  gap: 10px;
+}
+
+.passRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggest {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--graphite);
+  cursor: pointer;
+}
+
+.suggest:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.submit {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 11px 26px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.created {
+  margin: 14px 0 0;
+  font-size: 0.92rem;
+  color: var(--green);
+}
+
+@media (max-width: 640px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -29,15 +29,11 @@ class Rule:
     window_seconds: int
 
 
-# Лимиты специально разные по «цене» действия для нападающего. Вход: пароль
-# перебирают по одному адресу, поэтому жёстче всего ключ по почте. Запрос кода
-# ещё и шлёт письмо живому человеку, поэтому три штуки в час на адрес.
+# Вход: пароль перебирают по одному адресу, поэтому жёстче всего ключ по почте.
+# Других правил на площадке нет: регистрации и кодов подтверждения здесь не
+# бывает, аккаунты заводит админ.
 LOGIN_IP = Rule("login-ip", limit=10, window_seconds=300)
 LOGIN_EMAIL = Rule("login-email", limit=5, window_seconds=900)
-REGISTER_IP = Rule("register-ip", limit=5, window_seconds=3600)
-CODE_REQUEST_EMAIL = Rule("code-request-email", limit=3, window_seconds=3600)
-CODE_REQUEST_IP = Rule("code-request-ip", limit=10, window_seconds=3600)
-CODE_SUBMIT_IP = Rule("code-submit-ip", limit=10, window_seconds=900)
 
 
 class RateLimiter(Protocol):

@@ -4,100 +4,38 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, status
 
-from app.api.deps import AuthServiceDep, CurrentUserDep, RateGuardDep
-from app.core.rate_limit import (
-    CODE_REQUEST_EMAIL,
-    CODE_REQUEST_IP,
-    CODE_SUBMIT_IP,
-    LOGIN_EMAIL,
-    LOGIN_IP,
-    REGISTER_IP,
-)
-from sfc_schemas.common import ErrorResponse, MessageResponse
+from app.api.deps import AdminDep, AuthServiceDep, CurrentUserDep, RateGuardDep
+from app.core.rate_limit import LOGIN_EMAIL, LOGIN_IP
+from sfc_schemas.common import ErrorResponse
 from sfc_schemas.token import TokenPair
-from sfc_schemas.user import (
-    ForgotPasswordRequest,
-    ResendVerificationRequest,
-    ResetPasswordRequest,
-    UserCreate,
-    UserLogin,
-    UserSchema,
-    VerifyEmailCodeRequest,
-)
+from sfc_schemas.user import AdminUserCreate, UserLogin, UserSchema
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post(
-    "/register",
+    "/users",
     response_model=UserSchema,
     status_code=status.HTTP_201_CREATED,
     responses={
+        status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
         status.HTTP_409_CONFLICT: {"model": ErrorResponse},
-        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
     },
 )
-async def register(data: UserCreate, service: AuthServiceDep, guard: RateGuardDep) -> UserSchema:
-    """Register a new user (unverified) and email them a verification code."""
-    await guard.ip(REGISTER_IP)
-    user = await service.register(data)
+async def create_student(
+    data: AdminUserCreate, service: AuthServiceDep, admin: AdminDep
+) -> UserSchema:
+    """Завести ученика: почта, имя и пароль, который задал админ.
+
+    Саморегистрации на площадке нет, поэтому это единственный способ появления
+    аккаунта. Письма и кода подтверждения тут не бывает: пароль преподаватель
+    передаёт ученику сам, а подтверждать почту нечем.
+
+    Лимита попыток нет намеренно: маршрут закрыт ролью админа, а не открыт
+    всем, как была открыта регистрация.
+    """
+    user = await service.create_student(data)
     return UserSchema.model_validate(user)
-
-
-@router.post(
-    "/verify",
-    response_model=MessageResponse,
-    responses={
-        status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
-        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
-    },
-)
-async def verify_email(
-    data: VerifyEmailCodeRequest, service: AuthServiceDep, guard: RateGuardDep
-) -> MessageResponse:
-    """Confirm an account from the six-digit code in the verification email."""
-    await guard.ip(CODE_SUBMIT_IP)
-    await service.verify_email(data.email, data.code)
-    return MessageResponse(detail="Email verified. You can now sign in.")
-
-
-@router.post("/resend-verification", response_model=MessageResponse)
-async def resend_verification(
-    data: ResendVerificationRequest, service: AuthServiceDep, guard: RateGuardDep
-) -> MessageResponse:
-    """Re-send the verification email (silent if the account is unknown/verified)."""
-    await guard.ip(CODE_REQUEST_IP)
-    await guard.identity(CODE_REQUEST_EMAIL, data.email)
-    await service.resend_verification(data.email)
-    return MessageResponse(detail="If the account needs verification, a new code was sent.")
-
-
-@router.post("/forgot-password", response_model=MessageResponse)
-async def forgot_password(
-    data: ForgotPasswordRequest, service: AuthServiceDep, guard: RateGuardDep
-) -> MessageResponse:
-    """Email a password-reset code (silent if the account is unknown)."""
-    await guard.ip(CODE_REQUEST_IP)
-    await guard.identity(CODE_REQUEST_EMAIL, data.email)
-    await service.request_password_reset(data.email)
-    return MessageResponse(detail="If an account exists for this email, a reset code was sent.")
-
-
-@router.post(
-    "/reset-password",
-    response_model=MessageResponse,
-    responses={
-        status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
-        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
-    },
-)
-async def reset_password(
-    data: ResetPasswordRequest, service: AuthServiceDep, guard: RateGuardDep
-) -> MessageResponse:
-    """Set a new password using the six-digit code from the reset email."""
-    await guard.ip(CODE_SUBMIT_IP)
-    await service.reset_password(data.email, data.code, data.new_password)
-    return MessageResponse(detail="Password updated. You can now sign in.")
 
 
 @router.post(

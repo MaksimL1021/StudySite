@@ -10,17 +10,12 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     ForbiddenError,
     InvalidTokenError,
-    TooManyAttemptsError,
     UserNotFoundError,
 )
-from app.core.rate_limit import RateLimiter, RedisRateLimiter, Rule
-from app.core.redis_client import get_redis
 from app.core.security import TokenDecodeError, decode_access_token
-from app.core.tokens import EmailChangeCodeStore, RedisEmailChangeCodeStore
 from app.db.session import get_session
 from app.models.user import User
 from app.repositories.user import UserRepository
-from app.services.notification_client import HttpNotificationClient, NotificationClient
 from app.services.user import UserService
 from sfc_schemas.user import UserRole
 
@@ -31,57 +26,6 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)]
 
 
-def get_rate_limiter() -> RateLimiter:
-    """Счётчик попыток (подменяется в тестах)."""
-    return RedisRateLimiter(get_redis())
-
-
-RateLimiterDep = Annotated[RateLimiter, Depends(get_rate_limiter)]
-
-
-class RateGuard:
-    """Проверка лимитов для текущего запроса.
-
-    Экраны смены почты доступны только вошедшему пользователю, поэтому ключ
-    это его id: адрес клиента тут ничего не добавляет, а мобильный интернет
-    сложил бы разных людей в один счётчик.
-    """
-
-    def __init__(self, limiter: RateLimiter, settings: Settings) -> None:
-        self._limiter = limiter
-        self._enabled = settings.rate_limit_enabled
-
-    async def identity(self, rule: Rule, value: str) -> None:
-        """Засчитать попытку по ключу пользователя."""
-        if not self._enabled:
-            return
-        retry_after = await self._limiter.hit(value, rule)
-        if retry_after:
-            raise TooManyAttemptsError(retry_after)
-
-
-def get_rate_guard(limiter: RateLimiterDep, settings: SettingsDep) -> RateGuard:
-    """Собрать проверку лимитов для запроса."""
-    return RateGuard(limiter, settings)
-
-
-RateGuardDep = Annotated[RateGuard, Depends(get_rate_guard)]
-
-
-def get_code_store(settings: SettingsDep) -> EmailChangeCodeStore:
-    """Email-change code store (overridable in tests)."""
-    return RedisEmailChangeCodeStore(get_redis(), settings.code_max_attempts)
-
-
-def get_notifier(settings: SettingsDep) -> NotificationClient:
-    """Notification-service client (overridable in tests)."""
-    return HttpNotificationClient(settings)
-
-
-CodeStoreDep = Annotated[EmailChangeCodeStore, Depends(get_code_store)]
-NotifierDep = Annotated[NotificationClient, Depends(get_notifier)]
-
-
 def get_user_repository(session: SessionDep) -> UserRepository:
     """The users repository bound to the request session."""
     return UserRepository(session)
@@ -90,14 +34,9 @@ def get_user_repository(session: SessionDep) -> UserRepository:
 UserRepositoryDep = Annotated[UserRepository, Depends(get_user_repository)]
 
 
-def get_user_service(
-    repo: UserRepositoryDep,
-    settings: SettingsDep,
-    codes: CodeStoreDep,
-    notifier: NotifierDep,
-) -> UserService:
+def get_user_service(session: SessionDep) -> UserService:
     """Assemble the user service for the current request."""
-    return UserService(repo, settings, codes, notifier)
+    return UserService(UserRepository(session))
 
 
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]

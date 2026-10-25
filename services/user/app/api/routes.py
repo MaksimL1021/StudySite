@@ -5,17 +5,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, status
 
-from app.api.deps import AdminDep, CurrentUserDep, RateGuardDep, UserServiceDep
-from app.core.rate_limit import EMAIL_CHANGE_REQUEST, EMAIL_CHANGE_SUBMIT
-from sfc_schemas.common import ErrorResponse, MessageResponse
-from sfc_schemas.user import (
-    ConfirmEmailCodeRequest,
-    EmailChangeRequest,
-    UserPage,
-    UserRoleUpdate,
-    UserSchema,
-    UserUpdate,
-)
+from app.api.deps import AdminDep, CurrentUserDep, UserServiceDep
+from sfc_schemas.common import ErrorResponse
+from sfc_schemas.user import UserPage, UserRoleUpdate, UserSchema, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -32,48 +24,6 @@ async def update_me(
 ) -> UserSchema:
     """Update the current user's display name."""
     user = await service.update_name(current_user, data.full_name)
-    return UserSchema.model_validate(user)
-
-
-@router.post(
-    "/me/email",
-    response_model=MessageResponse,
-    responses={
-        status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
-        status.HTTP_409_CONFLICT: {"model": ErrorResponse},
-        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
-    },
-)
-async def request_email_change(
-    data: EmailChangeRequest,
-    current_user: CurrentUserDep,
-    service: UserServiceDep,
-    guard: RateGuardDep,
-) -> MessageResponse:
-    """Send a confirmation code to a new email; the change applies once confirmed."""
-    await guard.identity(EMAIL_CHANGE_REQUEST, str(current_user.id))
-    await service.request_email_change(current_user, data.new_email)
-    return MessageResponse(detail="Confirmation code sent to the new address.")
-
-
-@router.post(
-    "/me/email/confirm",
-    response_model=UserSchema,
-    responses={
-        status.HTTP_400_BAD_REQUEST: {"model": ErrorResponse},
-        status.HTTP_409_CONFLICT: {"model": ErrorResponse},
-        status.HTTP_429_TOO_MANY_REQUESTS: {"model": ErrorResponse},
-    },
-)
-async def confirm_email_change(
-    data: ConfirmEmailCodeRequest,
-    current_user: CurrentUserDep,
-    service: UserServiceDep,
-    guard: RateGuardDep,
-) -> UserSchema:
-    """Apply the current user's pending email change from the six-digit code."""
-    await guard.identity(EMAIL_CHANGE_SUBMIT, str(current_user.id))
-    user = await service.confirm_email_change(current_user, data.code)
     return UserSchema.model_validate(user)
 
 
