@@ -84,11 +84,12 @@ function IconClock() {
 
 export function ProfileShell({
   children,
-  basePath = '/profile',
+  basePath,
 }: {
   children: ReactNode;
-  /** База путей профиля: `/profile` снаружи курса, `/learn/[id]/profile` внутри курса. */
-  basePath?: string;
+  /** База путей профиля: `/learn/[id]/profile`. Снаружи курса профиля нет:
+   *  на площадке всего один курс, и всё живёт внутри него. */
+  basePath: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -96,18 +97,6 @@ export function ProfileShell({
 
   const nav = [
     { href: basePath, label: 'Личные данные', hint: 'Имя, почта и аккаунт', Icon: IconPerson },
-    {
-      href: `${basePath}/payment`,
-      label: 'Оплата и доступ',
-      hint: 'Курсы и сроки доступа',
-      Icon: IconCard,
-    },
-    {
-      href: `${basePath}/history`,
-      label: 'История покупок',
-      hint: 'Платежи и чеки',
-      Icon: IconClock,
-    },
     // Админский пункт: у остальных его нет, а эндпоинты за ним отвечают 403.
     // Отдельного раздела под админку не заводим — это аккаунтная настройка, и
     // оболочка профиля уже даёт и гейт на вход, и раскладку.

@@ -3,8 +3,6 @@ import { headers } from 'next/headers';
 import { Inter } from 'next/font/google';
 import localFont from 'next/font/local';
 
-import { Header } from '@/components/layout/Header';
-import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AuthProvider } from '@/lib/auth';
 
 import './globals.css';
@@ -62,9 +60,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ru" className={`${inter.variable} ${logic.variable}`}>
       <body>
         <AuthProvider>
-          <Header />
+          {/* Ни сайтовой шапки, ни футера: на площадке всего два экрана вне
+              курса (вход и редирект на курс), а внутри курса своя шапка. */}
           <main>{children}</main>
-          <SiteFooter />
         </AuthProvider>
       </body>
     </html>

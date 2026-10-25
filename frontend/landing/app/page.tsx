@@ -1,18 +1,13 @@
-import { Cta } from '@/components/home/Cta';
-import { Hero } from '@/components/home/Hero';
-import { HowSection } from '@/components/home/HowSection';
-import { WhySection } from '@/components/home/WhySection';
+import { redirect } from 'next/navigation';
 
-export default function HomePage() {
-  return (
-    <>
-      <Hero />
-      <WhySection />
-      <HowSection />
-      <div className="container">
-        <hr className="rule" />
-      </div>
-      <Cta />
-    </>
-  );
+import { COURSE_ID } from '@/lib/course-profile';
+
+/**
+ * Корень сайта: подводки здесь нет, сайт и есть курс.
+ *
+ * Вошедшего курс пустит дальше, а гостя оболочка курса отправит на вход, то
+ * есть отдельная проверка сессии тут не нужна и лишнего кадра не будет.
+ */
+export default function RootPage() {
+  redirect(`/learn/${COURSE_ID}`);
 }

@@ -17,7 +17,7 @@ import {
 import { usePlanDone } from '@/lib/plan-done';
 import { useRealPlan } from '@/lib/plan-real';
 
-import { InfoTip } from '@/components/course/InfoTip';
+import { InfoTip } from '@/components/common/InfoTip';
 
 import { NumbersReadiness } from './NumbersReadiness';
 import { ReadinessGauge } from './PlanArt';
