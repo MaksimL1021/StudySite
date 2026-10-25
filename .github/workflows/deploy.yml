@@ -1,0 +1,74 @@
+name: Deploy
+
+# Автодеплой на сервер при каждом пуше в main, то есть сразу после слияния PR.
+# /root/egesosite на сервере - обычный git clone: сервер сам тянет изменения по
+# read-only deploy key, затем поднимает docker compose с --build. Docker кэширует
+# неизменившиеся слои, поэтому пересборка нетронутых сервисов почти мгновенная.
+#
+# Секреты (Settings → Secrets → Actions):
+#   DEPLOY_HOST     - адрес сервера
+#   DEPLOY_USER     - пользователь для входа (root)
+#   DEPLOY_SSH_KEY  - приватный ключ для входа НА сервер (отдельный от того,
+#                     которым сервер тянет репозиторий с GitHub)
+#
+# Первичная установка сервера описана в deploy/README.md: пока её не прошли,
+# этот workflow падать будет на первом же шаге, потому что каталога ещё нет.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: pull + rebuild on prod
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: git pull + docker compose up --build
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" bash -s <<'EOF'
+          set -euo pipefail
+          cd /root/egesosite
+          git fetch origin main
+          git reset --hard origin/main
+          docker compose -f docker-compose.prod.yml up -d --build
+          # Шлюз резолвит адреса сервисов при СВОЁМ старте и кэширует их. Если его
+          # образ и конфиг не менялись, `up --build` его не трогает, а у пересобранных
+          # сервисов адреса уже другие, и часть сайта отдаёт 502. Поэтому шлюз
+          # пересоздаём принудительно каждый раз.
+          docker compose -f docker-compose.prod.yml up -d --force-recreate gateway
+          docker compose -f docker-compose.prod.yml ps
+          EOF
+
+      - name: Health check
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" bash -s <<'EOF'
+          set -euo pipefail
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/ || true)
+            # Корень редиректит в курс, поэтому здоровым считаем и 200, и 3xx.
+            case "$code" in
+              200|301|302|307|308)
+                echo "OK: site=$code"
+                exit 0
+                ;;
+            esac
+            echo "Attempt $i: site=$code — waiting..."
+            sleep 3
+          done
+          echo "Health check failed (site=$code)." >&2
+          exit 1
+          EOF
