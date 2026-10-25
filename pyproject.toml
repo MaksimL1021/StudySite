@@ -41,3 +41,9 @@ exclude = ["(^|/)alembic/"]
 [[tool.mypy.overrides]]
 module = ["boto3.*", "botocore.*"]
 ignore_missing_imports = true
+
+# Pillow в зависимости сервисов не входит: скрипты обработки картинок
+# (trim_figures, optimize_figures) запускают разово в отдельном контейнере.
+[[tool.mypy.overrides]]
+module = ["PIL.*"]
+ignore_missing_imports = true

@@ -28,7 +28,9 @@ class ContentTaskRepository:
             .where(ContentTask.face.is_not(None))
             .group_by(ContentTask.number, ContentTask.face, ContentTask.gran_slug)
         )
-        return [(number, face, gran) for number, face, gran in result.all()]
+        # `face` в модели шире (может быть NULL), фильтр стоит в самом запросе;
+        # повторяем его здесь, чтобы тип строки сходился без приведения.
+        return [(number, face, gran) for number, face, gran in result.all() if face is not None]
 
     async def list_without_answer(self) -> Sequence[ContentTask]:
         """Задачи, у которых ответа нет, в порядке номер → блок → подномер.
