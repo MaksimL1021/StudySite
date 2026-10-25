@@ -1,0 +1,16 @@
+.wrap {
+  padding: clamp(48px, 9vw, 130px) 0;
+}
+.title {
+  font-size: var(--fs-h2);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--graphite);
+}
+.note {
+  margin-top: 14px;
+  max-width: 56ch;
+  font-size: var(--fs-lead);
+  line-height: 1.5;
+  color: var(--muted);
+}

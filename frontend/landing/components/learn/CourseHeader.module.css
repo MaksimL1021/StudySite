@@ -1,0 +1,223 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(150%) blur(10px);
+  -webkit-backdrop-filter: saturate(150%) blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.inner {
+  height: 74px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+.back {
+  flex: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.18s;
+}
+.back:hover {
+  color: var(--green);
+}
+/* Все шесть разделов одной группой (Избранное/Объявления рядом с План/Python),
+   по центру строки. */
+.sections {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+  margin-inline: auto;
+}
+.sections a {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.18s;
+}
+.sections a:hover {
+  color: var(--graphite);
+}
+/* Индикатор непрочитанных объявлений: маленький зелёный кружок без числа. */
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  vertical-align: middle;
+  transform: translateY(-1px);
+}
+.active {
+  color: var(--graphite) !important;
+  font-weight: 600 !important;
+  position: relative;
+}
+.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -26px;
+  height: 2px;
+  background: var(--green);
+  border-radius: 2px;
+}
+/* Правый край: тумблер режима редактора (только у сотрудников) и профиль. */
+.account {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* Тумблер режима редактора: только сам переключатель, без подписи и рамки.
+   Вынесен из потока (висит слева от профиля), чтобы разделы курса по центру
+   стояли там же, где у ученика, и не сдвигались из-за тумблера. */
+.editSwitch {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 12px);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+.editSwitch:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 3px;
+}
+.editSwitch:hover:not(.editSwitchOn) .switchTrack {
+  background: #c4c4c4;
+}
+.switchTrack {
+  flex: none;
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--border-soft);
+  transition: background 0.2s;
+}
+.switchKnob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s;
+}
+.editSwitchOn .switchTrack {
+  background: var(--green);
+}
+.editSwitchOn .switchKnob {
+  transform: translateX(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .switchTrack,
+  .switchKnob {
+    transition: none;
+  }
+}
+/* Профиль — один в один с сайтовой шапкой (components/layout/Header): имя + аватар. */
+.profile {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--graphite);
+  white-space: nowrap;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+}
+.profile:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+.profileName {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+}
+.avatar svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.profileActive {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-tint);
+}
+/* Фолбэк, если внутри курса пользователь не залогинен (обычно он залогинен). */
+.profileText {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--graphite);
+  white-space: nowrap;
+  transition:
+    border-color 0.18s,
+    color 0.18s;
+}
+.profileText:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* Уже ~1040px висящий тумблер наезжает на разделы: возвращаем его в поток
+   (разделы чуть сдвинутся, зато ничего не перекрывается). */
+@media (max-width: 1040px) {
+  .editSwitch {
+    position: static;
+    transform: none;
+  }
+}
+
+/* Узкие экраны: ряд прокручивается по горизонтали (полноценная мобильная
+   свёртка — отдельная задача из спеки). */
+@media (max-width: 860px) {
+  .inner {
+    gap: 20px;
+    overflow-x: auto;
+  }
+  .sections {
+    gap: 22px;
+    margin-inline: 0;
+  }
+}

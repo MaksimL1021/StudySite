@@ -1,0 +1,47 @@
+# Gateway config for the PROD stack (docker-compose.prod.yml).
+#
+# Шаблон: `${SITE_DOMAIN}` подставляет сам образ nginx (скрипт
+# 20-envsubst-on-templates.sh) из переменной окружения контейнера, поэтому домен
+# живёт в .env, а не в репозитории.
+#
+# Маршруты сайта общие с локальным стеком и лежат в routes.inc. Здесь только то,
+# что на проде своё: ACME-проверка Let's Encrypt, редирект на https и выбор
+# режима.
+#
+# РЕЖИМ ВЫБИРАЕТСЯ НА СТАРТЕ КОНТЕЙНЕРА (docker-entrypoint.d/40-tls.sh):
+#   сертификата нет  -> mode/site.inc: домен отдаёт сайт по голому http,
+#                       чтобы стек поднялся на чистом сервере и было чем
+#                       пройти ACME-проверку;
+#   сертификат есть  -> mode/redirect.inc + mode/tls.conf: http уходит в 301,
+#                       весь сайт живёт на :443.
+# Поэтому `up -d` никогда не падает из-за отсутствующего сертификата: это важно,
+# автодеплой гоняет его при каждом пуше в main.
+
+# TLS-серверы (:443). Файла нет, пока сертификат не выпущен.
+include /etc/nginx/mode/*.conf;
+
+# Сервер по умолчанию: сюда попадает всё, что пришло не на домен — обращение по
+# IP сервера и healthcheck автодеплоя (`curl http://localhost/` ждёт 200, так что
+# редиректом его накрывать нельзя).
+server {
+    listen 80 default_server;
+    server_name _;
+
+    include /etc/nginx/prod-hardening.inc;
+    include /etc/nginx/routes.inc;
+}
+
+# Домен по http: проверка Let's Encrypt + режим (сайт или редирект на https).
+server {
+    listen 80;
+    server_name ${SITE_DOMAIN} www.${SITE_DOMAIN};
+
+    # Webroot для выпуска и продления сертификата. Том общий с контейнером
+    # certbot, он кладёт сюда файл-ответ, а забирает его Let's Encrypt.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+        default_type text/plain;
+    }
+
+    include /etc/nginx/mode/*.inc;
+}

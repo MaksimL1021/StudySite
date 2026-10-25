@@ -1,97 +1,116 @@
-name: Continuous Integration
-
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+name: CI
 
 on:
   push:
-    branches:
-      - main
-      - master
-      - dev
+    branches: [main]
   pull_request:
-    branches:
-      - main
-      - dev
 
 jobs:
-  lint:
-    name: Lint & Format
+  services:
+    name: сервисы — lint, types, migrations, tests
     runs-on: ubuntu-latest
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install ruff
-      - name: Run Ruff Linter
-        run: ruff check .
-      - name: Run Ruff Format check
-        run: ruff format --check .
 
-  typecheck:
-    name: Type Check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install mypy
-      - name: Run type checking
-        run: mypy app/
-
-  test:
-    name: Unit & Integration Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: 'pip'
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
-      - name: Run Pytest with Coverage
+    services:
+      postgres:
+        image: postgres:16-alpine
         env:
-          PYTHONPATH: .
-        run: pytest --cov=app --cov-report=xml --cov-report=term tests/
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v4
-        with:
-          file: ./coverage.xml
+          POSTGRES_USER: sfc
+          POSTGRES_PASSWORD: sfc
+          POSTGRES_DB: sfc_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sfc -d sfc_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
 
-  security:
-    name: Security Scan
-    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+asyncpg://sfc:sfc@localhost:5432/sfc_test
+      TEST_DATABASE_URL: postgresql+asyncpg://sfc:sfc@localhost:5432/sfc_test
+      SECRET_KEY: ci-secret-key-not-for-production-0123456789
+      S3_ENDPOINT: http://localhost:9000
+      S3_ACCESS_KEY: ci
+      S3_SECRET_KEY: ci-secret
+      S3_BUCKET: sfccontent
+
     steps:
-      - name: Check out the code
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: 'pip'
+          cache: pip
+
       - name: Install dependencies
         run: |
-          python -m pip install bandit
-      - name: Run Bandit (Security Vulnerability Scanner)
-        run: bandit -r app/ -c "bandit.yaml" || true
+          python -m pip install --upgrade pip
+          pip install -e shared/schemas \
+            -e "services/auth[dev]" -e "services/user[dev]" \
+            -e "services/content[dev]" -e "services/progress[dev]" \
+            ruff mypy
+
+      - name: Ruff lint
+        run: ruff check services shared
+
+      - name: Ruff format check
+        run: ruff format --check services shared
+
+      # По одному сервису за раз: у всех пакет называется `app`, и в одном
+      # прогоне mypy их не различает.
+      - name: Mypy
+        run: |
+          for service in auth user content progress; do
+            mypy "services/$service/app" shared/schemas/sfc_schemas
+          done
+
+      # Миграции накатывает auth (он владеет таблицей users), остальные сервисы
+      # ходят в ту же базу, поэтому порядок здесь тот же, что в compose.
+      - name: Alembic up/down
+        run: |
+          for service in auth user content progress; do
+            if [ -f "services/$service/alembic.ini" ]; then
+              (cd "services/$service" && alembic upgrade head)
+            fi
+          done
+          (cd services/auth && alembic downgrade base)
+
+      - name: Pytest
+        run: |
+          for service in auth user content progress; do
+            (cd "services/$service" && pytest -q)
+          done
+
+  landing:
+    name: фронт — types, lint, data, build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend/landing
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/landing/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      # Данные, связанные только по названию строки (маршрут «Плана» ↔ курс
+      # «Python с нуля»): ни типы, ни сборка такой рассинхрон не ловят.
+      - name: Data consistency
+        run: npm run check:data
+
+      - name: Next build
+        run: npm run build

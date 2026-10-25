@@ -1,0 +1,225 @@
+/* Экран «Пользователи» в профиле. Общая обёртка (панель, заголовок, поля, сноски)
+   берётся из profile.module.css — здесь только список и переключатель ролей. */
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Строка пользователя: слева кто, справа роли. Разделяются тонкой линией, как
+   строки в «Личных данных». */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.row:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+.email {
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.since {
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+/* Пометки у имени: «это вы» и неподтверждённая почта. Одна форма на обе, разный
+   только цвет: обе про состояние строки, а не про действие. */
+.self,
+.unverified {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.self {
+  background: var(--green-tint);
+  color: var(--green);
+}
+.unverified {
+  background: #f4f4f4;
+  color: var(--muted-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.role {
+  padding: 8px 14px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--graphite);
+  cursor: pointer;
+  transition:
+    border-color 0.16s,
+    background 0.16s,
+    color 0.16s;
+}
+.role:hover:not(:disabled) {
+  border-color: var(--green);
+}
+/* Текущая роль: та же таблетка, но залитая, и нажимать её незачем. */
+.roleOn {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--white);
+}
+.role:disabled {
+  cursor: default;
+}
+.role:disabled:not(.roleOn) {
+  opacity: 0.5;
+}
+
+/* Своя строка: роль показываем, кнопок нет. */
+.ownRole {
+  padding: 8px 14px;
+  border: 1px dashed var(--border-soft);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.more {
+  margin-top: 18px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+}
+.more:hover {
+  text-decoration: underline;
+}
+
+/* На узком экране роли уезжают под имя: в строку они не помещаются. */
+@media (max-width: 560px) {
+  .row {
+    align-items: flex-start;
+  }
+  .actions,
+  .ownRole {
+    width: 100%;
+  }
+}
+
+/* Форма «завести ученика»: аккаунты на площадке раздаёт преподаватель, поэтому
+   она стоит над списком, а не прячется за кнопкой. */
+.formTitle {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin-top: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.passRow {
+  display: flex;
+  gap: 10px;
+}
+
+.passRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggest {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--graphite);
+  cursor: pointer;
+}
+
+.suggest:hover {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.submit {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 11px 26px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.created {
+  margin: 14px 0 0;
+  font-size: 0.92rem;
+  color: var(--green);
+}
+
+@media (max-width: 640px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

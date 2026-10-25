@@ -1,0 +1,179 @@
+/* Справочник методов: светлая панель слева, столбец вкладок справа, прямые углы.
+   Референс — вкладки направлений ШАД, развёрнутые вертикально. Строки панели
+   («Описание» / «Код» / «Вывод») разделены тонкими линиями, ярлыки на левом поле. */
+.root {
+  --mt-panel: var(--highlight);
+  --mt-line: rgba(24, 35, 29, 0.1);
+  --mt-label: #6b776f;
+  --mt-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  margin-top: 24px;
+  container-type: inline-size;
+}
+
+.methods {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+}
+
+.panel {
+  min-width: 0;
+  background: var(--mt-panel);
+  container-type: inline-size;
+}
+
+.slide {
+  display: grid;
+  gap: 16px;
+  padding: 26px 28px 30px;
+}
+
+.sig {
+  font-family: var(--mt-mono);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--graphite);
+  overflow-wrap: anywhere;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mt-line);
+}
+
+.label {
+  padding-top: 4px;
+  font-family: var(--mt-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mt-label);
+}
+
+.text {
+  min-width: 0;
+}
+/* Текст рисует PyMarkdown параграфа: у его <p> внешний отступ под ленту, тут он лишний. */
+.text > :first-child {
+  margin-top: 0;
+}
+.text p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.pre {
+  margin: 0;
+  min-width: 0;
+  overflow-x: auto;
+  font-family: var(--mt-mono);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--graphite);
+}
+.out {
+  /* Вывод синий, как stdout в оболочке IDLE (см. pyHighlight). */
+  color: #0000ff;
+}
+
+/* Вкладки: моноширинные имена, без разделителей. */
+.tabs {
+  display: flex;
+  flex-direction: column;
+}
+.tab {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 9px 12px 9px 14px;
+  font-family: var(--mt-mono);
+  font-size: 13px;
+  text-align: left;
+  color: var(--graphite);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  /* уход вкладки медленный: остаётся затухающий «след» */
+  transition:
+    background-color 0.6s ease,
+    color 0.3s ease;
+}
+.tab:hover {
+  background: rgba(47, 90, 67, 0.07);
+  transition-duration: 0.12s;
+}
+.tab[aria-selected='true'] {
+  background: var(--mt-panel);
+  font-weight: 600;
+  transition-duration: 0.16s;
+}
+.tab:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+/* «Лесенка»: строки слайда въезжают по очереди. keyframes обязаны жить в этом же
+   модуле, иначе css-loader заскоупит имя и анимация молча не запустится. */
+@keyframes mtRowIn {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.slide > * {
+  animation: mtRowIn 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.slide > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+.slide > :nth-child(3) {
+  animation-delay: 0.09s;
+}
+.slide > :nth-child(4) {
+  animation-delay: 0.14s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide > * {
+    animation: none;
+  }
+}
+
+/* Узкая колонка чтения: вкладки строкой над панелью, листаются вбок. */
+@container (max-width: 560px) {
+  .methods {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tabs {
+    order: -1;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 10px 14px;
+  }
+}
+/* Узкая панель: ярлыки над содержимым, а не на поле. */
+@container (max-width: 420px) {
+  .slide {
+    padding: 22px 18px 24px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .sig {
+    font-size: 21px;
+  }
+}

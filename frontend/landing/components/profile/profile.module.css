@@ -1,0 +1,489 @@
+/* Профиль: общий модуль фичи (оболочка с левой шапкой-навигацией + панели контента).
+   Идиома дизайн-системы: тонкие 1px-линии, воздух, один зелёный акцент, Inter.
+   @keyframes держим ЗДЕСЬ же (css-loader скоупит имя анимации; глобальный keyframes
+   в globals.css с scoped-именем не совпадёт). */
+
+.section {
+  padding-block: clamp(32px, 4vw, 56px) clamp(56px, 8vw, 96px);
+  /* короткий контент всё равно заполняет экран (футера на /profile нет) */
+  min-height: calc(100dvh - 75px);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 48px);
+  align-items: start;
+}
+
+/* Левая «шапка» профиля — липкая колонка с идентити, тремя разделами и выходом. */
+.sidebar {
+  position: sticky;
+  top: 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 20px;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 4px 4px 18px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+.avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--green);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  font-weight: 600;
+}
+.identityText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.name {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.email {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.navItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  color: var(--muted-3);
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+.navItem:hover {
+  background: var(--highlight);
+  color: var(--graphite);
+}
+.navIcon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--muted-2);
+  transition: color 0.16s;
+}
+.navItem:hover .navIcon {
+  color: var(--green);
+}
+.navText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.navLabel {
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.navHint {
+  font-size: 12px;
+  color: var(--muted-2);
+  white-space: nowrap;
+}
+.navActive {
+  background: var(--green-tint);
+  color: var(--green);
+  box-shadow: inset 3px 0 0 var(--green);
+}
+.navActive .navLabel {
+  font-weight: 600;
+}
+.navActive .navIcon {
+  color: var(--green);
+}
+.navActive .navHint {
+  color: var(--green);
+  opacity: 0.72;
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: none;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 14px 14px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.16s;
+}
+.logout:hover {
+  color: var(--graphite);
+}
+.logout:hover .navIcon {
+  color: var(--graphite);
+}
+
+/* Контент раздела */
+.content {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  animation: profileIn 0.4s ease both;
+}
+.pageTitle {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pageSub {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.panel {
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: clamp(22px, 3vw, 32px);
+}
+.note {
+  margin-top: 18px;
+  color: var(--muted-2);
+  font-size: 13px;
+}
+.noteError {
+  color: #b42318;
+}
+
+/* Сообщения об успехе/ошибке над строками */
+.successMsg,
+.errorMsg {
+  margin-bottom: 18px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.successMsg {
+  color: var(--green);
+  background: var(--green-tint);
+}
+.errorMsg {
+  color: var(--error);
+  background: rgba(192, 57, 43, 0.08);
+}
+
+/* Личные данные — строки «ярлык / значение» */
+.rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.row {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.row:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+.rowLabel {
+  color: var(--muted);
+  font-size: 14px;
+}
+.rowValue {
+  margin: 0;
+  font-weight: 500;
+}
+/* Значение + кнопка «Изменить» справа */
+.valueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+.valueRow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editBtn {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+  cursor: pointer;
+}
+.editBtn:hover {
+  text-decoration: underline;
+}
+
+/* Инлайн-редактор поля */
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.textInput {
+  width: 100%;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  padding: 11px 13px;
+  border: 1px solid var(--border-input);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--graphite);
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+.textInput:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px var(--green-tint);
+}
+.fieldHint {
+  font-size: 13px;
+  color: var(--muted);
+}
+.editActions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Оплата и доступ — карточки доступа */
+.access {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.accessCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+.accessCard:hover {
+  border-color: var(--border-soft);
+  box-shadow: var(--shadow-soft);
+}
+.accessInfo {
+  min-width: 0;
+}
+/* Одинаковая ширина у «Продлить»/«Активен»/«Истёк» — кнопки встают ровным столбцом. */
+.accessAction {
+  min-width: 128px;
+}
+.accessTitle {
+  font-size: 16px;
+  font-weight: 600;
+}
+.accessStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 13.5px;
+}
+.statusActive {
+  color: var(--green);
+}
+.statusExpired {
+  color: var(--muted);
+}
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.dotActive {
+  background: var(--green);
+}
+.dotExpired {
+  background: var(--muted-2);
+}
+
+/* Пустое состояние */
+.empty {
+  padding: clamp(32px, 5vw, 56px);
+  border: 1px dashed var(--border-soft);
+  border-radius: 24px;
+  text-align: center;
+}
+.emptyTitle {
+  font-size: 18px;
+  font-weight: 600;
+}
+.emptyText {
+  max-width: 42ch;
+  margin: 10px auto 22px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* История покупок — таблица */
+.tableWrap {
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+.table th {
+  padding: 0 16px 14px 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.table td {
+  padding: 16px 16px 16px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.table tr:last-child td {
+  border-bottom: none;
+}
+.amount {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--green);
+  background: var(--green-tint);
+  white-space: nowrap;
+}
+
+/* Загрузка — скелет в форме будущего контента (не спиннер) */
+.skel {
+  background: var(--highlight);
+  border-radius: 24px;
+  animation: profilePulse 1.3s ease-in-out infinite;
+}
+.skelSidebar {
+  height: 340px;
+}
+.skelPanel {
+  height: 420px;
+}
+
+@keyframes profileIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes profilePulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    animation: none;
+  }
+  .skel {
+    animation: none;
+  }
+}
+
+/* Мобайл: колонка складывается, левая шапка становится горизонтальной лентой разделов */
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .sidebar {
+    position: static;
+  }
+  .nav {
+    flex-direction: row;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .navItem {
+    flex: 0 0 auto;
+  }
+  .navHint {
+    display: none;
+  }
+  .logout {
+    border-radius: 14px;
+  }
+  .skelSidebar {
+    height: 96px;
+  }
+}
+@media (max-width: 520px) {
+  .row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

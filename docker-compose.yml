@@ -1,0 +1,72 @@
+# Local infrastructure for SFC. Bring up BEFORE writing service code:
+#   cp .env.example .env  &&  docker compose up -d
+#
+# Backing services only (postgres + redis + mailhog). Application containers
+# (auth, user, ...) get added to docker-compose.local.yml as each service is
+# implemented.
+#   postgres :5432   redis :6379   mailhog :1025 (SMTP) / :8025 (inbox)
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sfc-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sfc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: ${POSTGRES_DB:-sfc}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sfc} -d ${POSTGRES_DB:-sfc}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: sfc-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Dev SMTP sink: catches every outgoing email. Inbox at http://localhost:8025.
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: sfc-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # S3-compatible object storage for course content (task images, attachments,
+  # later HLS video). Dev only: in production these buckets live in a real cloud
+  # S3/MinIO and code targets them by swapping the S3_* creds in .env, nothing else.
+  #   API :9000   console http://localhost:9001 (login = S3_ACCESS_KEY / S3_SECRET_KEY)
+  minio:
+    image: minio/minio:latest
+    container_name: sfc-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-sfcminio}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-changeme-minio}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+volumes:
+  pgdata:
+  redisdata:
+  miniodata:

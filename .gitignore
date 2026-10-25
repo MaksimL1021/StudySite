@@ -1,42 +1,46 @@
-# Python
+# --- Secrets / env ---
+.env
+.env.*
+!.env.example
+!.env.prod.example
+
+# --- Python ---
 __pycache__/
 *.py[cod]
-*.pyo
 *.egg-info/
+.eggs/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
 dist/
 build/
-*.egg
 
-# Virtual environments
-venv/
-.venv/
-env/
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# IDE
-.vscode/
+# --- Editors / OS ---
 .idea/
-*.swp
-*.swo
-*~
+.vscode/
 .DS_Store
 
-# Environment variables
-.env
+# --- Docker / data ---
+pgdata/
+redisdata/
 
-# Logs
-*.log
+# --- Worktrees (Claude Code) ---
+.claude/worktrees/
 
-# OS
-Thumbs.db
-
-
-# Data files
-# Keep runtime scratch files ignored, but version canonical dataset snapshots.
-data/*
-!data/studysite.db
-!data/tasks.json
-!data/users.json
-!data/links.json
-!data/variants.json
-.coverage
-.pytest_cache/
+# Next.js generated
+next-env.d.ts

@@ -1,0 +1,19 @@
+# Shared Pydantic schemas, installed into every service via:
+#   pip install -e ../../shared/schemas
+# Keeping these in one package means all services speak the same contract.
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sfc-schemas"
+version = "0.1.0"
+description = "Shared Pydantic v2 schemas for SFC microservices"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7,<3",
+    "pydantic[email]>=2.7,<3",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["sfc_schemas"]
