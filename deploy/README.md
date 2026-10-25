@@ -49,6 +49,13 @@ cp .env.example .env
 
 - `SECRET_KEY` — `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`;
 - `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` — свои длинные строки;
+- `APP_DB_PASSWORD` — пароль роли `sfc_app`, под которой сервисы ходят в базу в
+  рантайме. На чистом кластере роль заводится сама при первом старте postgres
+  (`deploy/sql/init-app-role.sh`). `DATABASE_URL` должен указывать именно на неё:
+  `postgresql+asyncpg://sfc_app:<APP_DB_PASSWORD>@postgres:5432/sfc`. Суперюзер
+  `sfc` остаётся для бэкапов и ручного psql: сервисам его права не нужны, а с
+  ними любая будущая ошибка означала бы полный доступ к базе;
+- `BACKUP_PASSPHRASE` — пароль шифрования бэкапов базы и медиа;
 - `SITE_DOMAIN=egesosite.ru` и `SITE_URL=https://egesosite.ru`;
 - `S3_ENDPOINT=https://egesosite.ru` — это адрес для БРАУЗЕРА ученика: по нему
   открываются подписанные ссылки на картинки и разборы, и схема обязана совпадать
