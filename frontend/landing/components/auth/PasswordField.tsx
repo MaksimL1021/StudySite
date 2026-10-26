@@ -22,7 +22,10 @@ export function PasswordField({
   value,
   onChange,
   autoComplete,
-  minLength = 8,
+  // По умолчанию без нижней границы: поле используется и на входе, где длину
+  // пароля проверять нечего. Форма, которая ЗАДАЁТ пароль, передаёт minLength
+  // сама.
+  minLength,
   required = true,
   autoFocus = false,
 }: PasswordFieldProps) {
