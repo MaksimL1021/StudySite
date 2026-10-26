@@ -138,14 +138,13 @@ docker compose -f docker-compose.prod.yml exec content python -m app.sync_local 
 заводится руками.
 
 ```bash
-# пароль в виде bcrypt-хэша
-docker compose -f docker-compose.prod.yml exec auth python -c \
-  "from app.core.security import hash_password; print(hash_password('ПАРОЛЬ'))"
-
-docker compose -f docker-compose.prod.yml exec postgres psql -U sfc -d sfc -c \
-  "insert into users (id, username, hashed_password, full_name, role, is_active, created_at)
-   values (gen_random_uuid(), 'ivanov', 'ХЭШ', 'Админ', 'admin', true, now());"
+docker compose -f docker-compose.prod.yml run --rm auth \
+    python -m app.create_admin --username ivanov --password 'ваш-пароль' --name 'Максим'
 ```
+
+Команда идемпотентна: для существующего логина она обновляет пароль и поднимает
+роль до админа, то есть ею же чинят забытый пароль. `run --rm` вместо `exec`
+намеренно: команда работает и тогда, когда сам сервис почему-то не запущен.
 
 Дальше учеников заводите из интерфейса: профиль курса → «Пользователи» →
 «Завести ученика».
