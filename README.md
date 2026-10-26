@@ -34,8 +34,8 @@ docker compose -f docker-compose.local.yml up -d --build
 нужен админ.
 
 ```bash
-docker compose -f docker-compose.local.yml exec postgres \
-  psql -U sfc -d sfc -c "update users set role='admin' where username='ivanov';"
+docker compose -f docker-compose.local.yml run --rm auth \
+    python -m app.create_admin --username ivanov --password 'ваш-пароль'
 ```
 
 Дальше учеников можно заводить из интерфейса: профиль курса → «Пользователи» →
