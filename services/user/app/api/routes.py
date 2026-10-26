@@ -39,7 +39,7 @@ async def list_users(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> UserPage:
-    """Страница списка пользователей: поиск по почте и имени, сотрудники сверху."""
+    """Страница списка пользователей: поиск по логину и имени, сотрудники сверху."""
     return await service.list_users(query, limit, offset)
 
 

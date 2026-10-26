@@ -69,11 +69,10 @@ async def client(rate_limiter: FakeRateLimiter) -> AsyncIterator[AsyncClient]:
     async with sessionmaker() as session:
         session.add(
             User(
-                email="admin@example.com",
+                username="admin",
                 hashed_password=hash_password(ADMIN_PASSWORD),
                 full_name="Админ",
                 role=UserRole.ADMIN,
-                is_verified=True,
             )
         )
         await session.commit()
@@ -103,7 +102,7 @@ async def client(rate_limiter: FakeRateLimiter) -> AsyncIterator[AsyncClient]:
 def _student() -> dict[str, str]:
     """Уникальный ученик, чтобы тесты не зависели друг от друга."""
     return {
-        "email": f"{uuid.uuid4().hex}@example.com",
+        "username": f"pupil{uuid.uuid4().hex[:8]}",
         "password": "password123",
         "full_name": "Ученик",
     }
@@ -111,7 +110,7 @@ def _student() -> dict[str, str]:
 
 async def _admin_token(client: AsyncClient) -> str:
     response = await client.post(
-        "/auth/login", json={"email": "admin@example.com", "password": ADMIN_PASSWORD}
+        "/auth/login", json={"username": "admin", "password": ADMIN_PASSWORD}
     )
     assert response.status_code == 200, response.text
     return str(response.json()["access_token"])
@@ -126,8 +125,6 @@ async def test_admin_creates_a_student_who_can_sign_in(client: AsyncClient) -> N
     )
     assert created.status_code == 201, created.text
     assert created.json()["role"] == "student"
-    # Подтверждать почту нечем: аккаунт выдан преподавателем, он же назвал пароль.
-    assert created.json()["is_verified"] is True
     assert "hashed_password" not in created.json()
 
     duplicate = await client.post(
@@ -136,14 +133,14 @@ async def test_admin_creates_a_student_who_can_sign_in(client: AsyncClient) -> N
     assert duplicate.status_code == 409
 
     logged_in = await client.post(
-        "/auth/login", json={"email": student["email"], "password": student["password"]}
+        "/auth/login", json={"username": student["username"], "password": student["password"]}
     )
     assert logged_in.status_code == 200, logged_in.text
     tokens = logged_in.json()
 
     me = await client.get("/auth/me", headers={"Authorization": f"Bearer {tokens['access_token']}"})
     assert me.status_code == 200
-    assert me.json()["email"] == student["email"]
+    assert me.json()["username"] == student["username"]
 
     refreshed = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
     assert refreshed.status_code == 200
@@ -159,7 +156,7 @@ async def test_students_cannot_create_accounts(client: AsyncClient) -> None:
         "/auth/users", json=student, headers={"Authorization": f"Bearer {admin_token}"}
     )
     logged_in = await client.post(
-        "/auth/login", json={"email": student["email"], "password": student["password"]}
+        "/auth/login", json={"username": student["username"], "password": student["password"]}
     )
     student_token = logged_in.json()["access_token"]
 
@@ -180,7 +177,7 @@ async def test_login_with_wrong_password_is_rejected(client: AsyncClient) -> Non
     await client.post("/auth/users", json=student, headers={"Authorization": f"Bearer {token}"})
 
     bad = await client.post(
-        "/auth/login", json={"email": student["email"], "password": "wrong-password"}
+        "/auth/login", json={"username": student["username"], "password": "wrong-password"}
     )
 
     assert bad.status_code == 401

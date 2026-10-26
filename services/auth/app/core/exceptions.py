@@ -11,13 +11,11 @@ services raise them directly so every failure maps to a stable status + message.
 from fastapi import HTTPException, status
 
 
-class EmailAlreadyExistsError(HTTPException):
-    """Raised when registering an email that is already taken."""
+class UsernameTakenError(HTTPException):
+    """Raised when the login is already taken by another account."""
 
     def __init__(self) -> None:
-        super().__init__(
-            status.HTTP_409_CONFLICT, "Аккаунт с такой почтой уже есть. Попробуйте войти."
-        )
+        super().__init__(status.HTTP_409_CONFLICT, "Такой логин уже занят.")
 
 
 class ForbiddenError(HTTPException):
@@ -28,10 +26,10 @@ class ForbiddenError(HTTPException):
 
 
 class InvalidCredentialsError(HTTPException):
-    """Raised when email/password do not match a user."""
+    """Raised when login/password do not match a user."""
 
     def __init__(self) -> None:
-        super().__init__(status.HTTP_401_UNAUTHORIZED, "Неверная почта или пароль.")
+        super().__init__(status.HTTP_401_UNAUTHORIZED, "Неверный логин или пароль.")
 
 
 class InvalidTokenError(HTTPException):
@@ -56,7 +54,7 @@ class TooManyAttemptsError(HTTPException):
     """Raised when a client spends its attempt budget (login, codes, registration).
 
     The message is deliberately the same whatever the limit was keyed on: a
-    different wording for a known and an unknown email would turn the limiter
+    different wording for a known and an unknown login would turn the limiter
     itself into a way to enumerate accounts.
     """
 

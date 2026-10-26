@@ -20,7 +20,7 @@ export function updateName(token: string, fullName: string): Promise<User> {
  */
 export function createStudent(
   token: string,
-  input: { email: string; password: string; full_name: string },
+  input: { username: string; password: string; full_name: string },
 ): Promise<User> {
   return apiFetch<User>('/auth/users', { method: 'POST', token, body: input });
 }
@@ -29,7 +29,7 @@ export function createStudent(
 // остальным эндпоинты отвечают 403, поэтому и пункт меню им не показываем.
 
 /**
- * Страница списка пользователей: поиск по почте и имени, сотрудники сверху.
+ * Страница списка пользователей: поиск по логину и имени, сотрудники сверху.
  *
  * Слэш в конце пути обязателен: шлюз отдаёт сервису user только то, что начинается
  * с `/api/users/`, а `/api/users` без слэша попадает в общий `/api/` и уходит в

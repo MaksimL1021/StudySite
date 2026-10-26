@@ -10,10 +10,10 @@ from datetime import UTC, datetime
 import pytest
 from app.core.config import Settings
 from app.core.exceptions import (
-    EmailAlreadyExistsError,
     InactiveUserError,
     InvalidCredentialsError,
     InvalidTokenError,
+    UsernameTakenError,
 )
 from app.core.security import verify_password
 from app.models.user import User
@@ -22,8 +22,8 @@ from app.services.auth import AuthService
 
 from sfc_schemas.user import AdminUserCreate, UserLogin, UserRole
 
-STUDENT = AdminUserCreate(email="pupil@example.com", password="password123", full_name="Петя")
-CREDENTIALS = UserLogin(email=STUDENT.email, password=STUDENT.password)
+STUDENT = AdminUserCreate(username="pupil", password="password123", full_name="Петя")
+CREDENTIALS = UserLogin(username=STUDENT.username, password=STUDENT.password)
 
 
 class InMemoryUserRepository(UserRepository):
@@ -32,30 +32,23 @@ class InMemoryUserRepository(UserRepository):
     def __init__(self) -> None:  # noqa: D107 - intentionally skips the DB session ctor
         self.users: dict[uuid.UUID, User] = {}
 
-    async def get_by_email(self, email: str) -> User | None:
-        return next((u for u in self.users.values() if u.email == email), None)
+    async def get_by_username(self, username: str) -> User | None:
+        return next((u for u in self.users.values() if u.username == username), None)
 
     async def get_by_id(self, user_id: uuid.UUID) -> User | None:
         return self.users.get(user_id)
 
-    async def create(
-        self, *, email: str, hashed_password: str, full_name: str, is_verified: bool = False
-    ) -> User:
+    async def create(self, *, username: str, hashed_password: str, full_name: str) -> User:
         user = User(
             id=uuid.uuid4(),
-            email=email,
+            username=username,
             hashed_password=hashed_password,
             full_name=full_name,
             role=UserRole.STUDENT,
             is_active=True,
-            is_verified=is_verified,
             created_at=datetime.now(UTC),
         )
         self.users[user.id] = user
-        return user
-
-    async def mark_verified(self, user: User) -> User:
-        user.is_verified = True
         return user
 
     async def update_password(self, user: User, hashed_password: str) -> User:
@@ -82,8 +75,8 @@ async def test_create_student_stores_a_hash_not_the_password(service: AuthServic
 
 
 @pytest.mark.asyncio
-async def test_created_student_can_sign_in_right_away(service: AuthService) -> None:
-    # Подтверждать почту нечем и незачем: пароль ученику называет преподаватель.
+async def test_created_student_can_sign_in(service: AuthService) -> None:
+    # Ни писем, ни кодов: логин и пароль ученику называет преподаватель.
     await service.create_student(STUDENT)
 
     tokens = await service.authenticate(CREDENTIALS)
@@ -95,9 +88,9 @@ async def test_created_student_can_sign_in_right_away(service: AuthService) -> N
 async def test_create_student_rejects_duplicate_email(service: AuthService) -> None:
     await service.create_student(STUDENT)
 
-    with pytest.raises(EmailAlreadyExistsError):
+    with pytest.raises(UsernameTakenError):
         await service.create_student(
-            AdminUserCreate(email=STUDENT.email, password="password123", full_name="Двойник")
+            AdminUserCreate(username=STUDENT.username, password="password123", full_name="Двойник")
         )
 
 
@@ -106,11 +99,11 @@ async def test_authenticate_rejects_wrong_password(service: AuthService) -> None
     await service.create_student(STUDENT)
 
     with pytest.raises(InvalidCredentialsError):
-        await service.authenticate(UserLogin(email=STUDENT.email, password="wrong-password"))
+        await service.authenticate(UserLogin(username=STUDENT.username, password="wrong-password"))
 
 
 @pytest.mark.asyncio
-async def test_authenticate_rejects_unknown_email(service: AuthService) -> None:
+async def test_authenticate_rejects_unknown_login(service: AuthService) -> None:
     with pytest.raises(InvalidCredentialsError):
         await service.authenticate(CREDENTIALS)
 
@@ -159,4 +152,4 @@ async def test_get_active_user_returns_the_student(service: AuthService) -> None
 
     found = await service.get_active_user(created.id)
 
-    assert found.email == STUDENT.email
+    assert found.username == STUDENT.username

@@ -4,10 +4,10 @@ from uuid import UUID
 
 from app.core.config import Settings
 from app.core.exceptions import (
-    EmailAlreadyExistsError,
     InactiveUserError,
     InvalidCredentialsError,
     InvalidTokenError,
+    UsernameTakenError,
 )
 from app.core.security import (
     REFRESH_TOKEN,
@@ -33,22 +33,20 @@ class AuthService:
     async def create_student(self, data: AdminUserCreate) -> User:
         """Завести ученика от имени админа: сразу подтверждённым и с его паролем.
 
-        Это не регистрация: писем не шлём, кода не выдаём. На площадке, где
-        аккаунты раздаёт преподаватель, подтверждать почту нечем, а аккаунт,
-        которым нельзя войти, бессмыслен.
+        Это не регистрация: ни писем, ни кодов. Логин и пароль преподаватель
+        передаёт ученику сам, почты у аккаунта нет вовсе.
         """
-        if await self._users.get_by_email(data.email) is not None:
-            raise EmailAlreadyExistsError()
+        if await self._users.get_by_username(data.username) is not None:
+            raise UsernameTakenError()
         return await self._users.create(
-            email=data.email,
+            username=data.username,
             hashed_password=hash_password(data.password),
             full_name=data.full_name,
-            is_verified=True,
         )
 
     async def authenticate(self, data: UserLogin) -> TokenPair:
         """Verify credentials and issue a token pair."""
-        user = await self._users.get_by_email(data.email)
+        user = await self._users.get_by_username(data.username)
         if user is None or not verify_password(data.password, user.hashed_password):
             raise InvalidCredentialsError()
         if not user.is_active:

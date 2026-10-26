@@ -14,15 +14,18 @@ import { PasswordField } from './PasswordField';
  * Вход на площадку одного курса.
  *
  * Регистрации здесь нет и формы «создать аккаунт» тоже: аккаунты выдаёт
- * преподаватель в админке, он же называет ученику пароль. Поэтому нет ни
- * подтверждения почты кодом, ни восстановления пароля: забытый пароль меняет
- * тот же преподаватель.
+ * преподаватель в админке, он же называет ученику логин и пароль. Почты у
+ * аккаунта нет вовсе, поэтому нет ни подтверждения, ни восстановления пароля:
+ * забытый пароль меняет тот же преподаватель.
+ *
+ * Логин приводится к нижнему регистру прямо в поле: в базе он лежит так же, и
+ * «Ivanov» с большой буквы иначе не пускал бы без единой подсказки почему.
  */
 export function LoginForm() {
   const router = useRouter();
   const { login } = useAuth();
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -32,7 +35,7 @@ export function LoginForm() {
     setError(null);
     setSubmitting(true);
     try {
-      await login({ email, password });
+      await login({ username, password });
       // Сайт и есть курс, поэтому после входа человек попадает сразу в него.
       router.push(`/learn/${COURSE_ID}`);
     } catch (err) {
@@ -49,14 +52,16 @@ export function LoginForm() {
 
         <form className={styles.form} onSubmit={handleSubmit}>
           <div className={styles.field}>
-            <label htmlFor="email">Email</label>
+            <label htmlFor="username">Логин</label>
             <input
-              id="email"
-              type="email"
-              autoComplete="email"
+              id="username"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={username}
+              onChange={(e) => setUsername(e.target.value.trim().toLowerCase())}
             />
           </div>
           <PasswordField
@@ -78,7 +83,7 @@ export function LoginForm() {
           </button>
         </form>
 
-        <p className={styles.switch}>Доступ выдаёт преподаватель: он же сообщает пароль.</p>
+        <p className={styles.switch}>Доступ выдаёт преподаватель: он же сообщает логин и пароль.</p>
       </div>
     </div>
   );

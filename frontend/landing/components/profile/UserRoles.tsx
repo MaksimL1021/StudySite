@@ -72,9 +72,9 @@ export function UserRoles() {
   // Форма «завести ученика»: саморегистрации на площадке нет, аккаунты раздаёт
   // преподаватель, поэтому пароль задаётся здесь и остаётся на экране, пока
   // админ его не передал.
-  const [form, setForm] = useState({ full_name: '', email: '', password: '' });
+  const [form, setForm] = useState({ full_name: '', username: '', password: '' });
   const [creating, setCreating] = useState(false);
-  const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
+  const [created, setCreated] = useState<{ username: string; password: string } | null>(null);
 
   // Пауза перед запросом: иначе на каждую букву уходил бы свой поиск.
   useEffect(() => {
@@ -131,14 +131,14 @@ export function UserRoles() {
     try {
       const student = await createStudent(requireAccessToken(), {
         full_name: form.full_name.trim(),
-        email: form.email.trim(),
+        username: form.username,
         password: form.password,
       });
       // Новый ученик встаёт первым, чтобы его было видно без поиска.
       setItems((prev) => [student, ...prev]);
       setTotal((prev) => prev + 1);
-      setCreated({ email: student.email, password: form.password });
-      setForm({ full_name: '', email: '', password: '' });
+      setCreated({ username: student.username, password: form.password });
+      setForm({ full_name: '', username: '', password: '' });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось завести ученика.');
     } finally {
@@ -155,8 +155,8 @@ export function UserRoles() {
       setItems((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
       setNotice(
         role === 'student'
-          ? `${updated.email}: роль снята, теперь ученик`
-          : `${updated.email}: теперь ${roleLabel(role).toLowerCase()}`,
+          ? `${updated.username}: роль снята, теперь ученик`
+          : `${updated.username}: теперь ${roleLabel(role).toLowerCase()}`,
       );
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось изменить роль.');
@@ -189,14 +189,14 @@ export function UserRoles() {
       <header>
         <h1 className={styles.pageTitle}>Пользователи</h1>
         <p className={styles.pageSub}>
-          Кто правит контент и кто им пользуется. Роль выдаётся сразу, без письма.
+          Кто правит контент и кто им пользуется. Роль выдаётся сразу.
         </p>
       </header>
 
       <div className={styles.panel}>
         <h2 className={roles.formTitle}>Завести ученика</h2>
         <p className={styles.note}>
-          Пароль задаёте вы и передаёте его ученику сами: писем и подтверждения почты здесь нет.
+          Логин и пароль задаёте вы и передаёте их ученику сами: почты у аккаунта нет.
         </p>
         <form className={roles.form} onSubmit={create}>
           <label className={roles.field}>
@@ -212,14 +212,21 @@ export function UserRoles() {
             />
           </label>
           <label className={roles.field}>
-            <span className={styles.fieldHint}>Почта</span>
+            <span className={styles.fieldHint}>Логин: латиница, цифры, точка, дефис</span>
             <input
-              type="email"
+              type="text"
               className={styles.textInput}
-              value={form.email}
+              value={form.username}
               required
-              placeholder="ivanov@mail.ru"
-              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+              minLength={3}
+              maxLength={32}
+              pattern="[a-z0-9][a-z0-9._-]{2,31}"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="ivanov"
+              onChange={(e) =>
+                setForm((f) => ({ ...f, username: e.target.value.trim().toLowerCase() }))
+              }
             />
           </label>
           <label className={roles.field}>
@@ -251,20 +258,20 @@ export function UserRoles() {
 
         {created && (
           <p className={roles.created}>
-            Готово. Передайте ученику: {created.email} и пароль {created.password}
+            Готово. Передайте ученику: логин {created.username} и пароль {created.password}
           </p>
         )}
       </div>
 
       <div className={styles.panel}>
         <label className={roles.search}>
-          <span className={styles.fieldHint}>Поиск по почте или имени</span>
+          <span className={styles.fieldHint}>Поиск по логину или имени</span>
           <input
             type="search"
             className={styles.textInput}
             value={query}
             maxLength={200}
-            placeholder="ivanov@mail.ru"
+            placeholder="ivanov"
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
@@ -285,13 +292,8 @@ export function UserRoles() {
                     <span className={roles.name}>
                       {row.full_name}
                       {self && <span className={roles.self}>это вы</span>}
-                      {!row.is_verified && (
-                        <span className={roles.unverified} title="Почта не подтверждена">
-                          почта не подтверждена
-                        </span>
-                      )}
                     </span>
-                    <span className={roles.email}>{row.email}</span>
+                    <span className={roles.email}>{row.username}</span>
                     <span className={roles.since}>с {joined(row.created_at)}</span>
                   </div>
 

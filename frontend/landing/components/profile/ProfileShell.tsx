@@ -96,7 +96,7 @@ export function ProfileShell({
   const { user, loading, logout } = useAuth();
 
   const nav = [
-    { href: basePath, label: 'Личные данные', hint: 'Имя, почта и аккаунт', Icon: IconPerson },
+    { href: basePath, label: 'Личные данные', hint: 'Имя и аккаунт', Icon: IconPerson },
     // Админский пункт: у остальных его нет, а эндпоинты за ним отвечают 403.
     // Отдельного раздела под админку не заводим — это аккаунтная настройка, и
     // оболочка профиля уже даёт и гейт на вход, и раскладку.
@@ -130,7 +130,7 @@ export function ProfileShell({
     );
   }
 
-  const initial = (user.full_name.trim().charAt(0) || user.email.charAt(0) || '?').toUpperCase();
+  const initial = (user.full_name.trim().charAt(0) || user.username.charAt(0) || '?').toUpperCase();
 
   return (
     <section className={styles.section}>
@@ -143,7 +143,7 @@ export function ProfileShell({
               </span>
               <span className={styles.identityText}>
                 <span className={styles.name}>{user.full_name}</span>
-                <span className={styles.email}>{user.email}</span>
+                <span className={styles.email}>{user.username}</span>
               </span>
             </div>
 
