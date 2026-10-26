@@ -15,7 +15,7 @@ class UserService:
         self._users = users
 
     async def list_users(self, query: str, limit: int, offset: int) -> UserPage:
-        """Страница списка пользователей для админки (поиск по почте и имени)."""
+        """Страница списка пользователей для админки (поиск по логину и имени)."""
         users = await self._users.list_page(query, limit, offset)
         return UserPage(
             items=[UserSchema.model_validate(user) for user in users],

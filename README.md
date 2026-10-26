@@ -35,7 +35,7 @@ docker compose -f docker-compose.local.yml up -d --build
 
 ```bash
 docker compose -f docker-compose.local.yml exec postgres \
-  psql -U sfc -d sfc -c "update users set role='admin' where email='you@example.com';"
+  psql -U sfc -d sfc -c "update users set role='admin' where username='ivanov';"
 ```
 
 Дальше учеников можно заводить из интерфейса: профиль курса → «Пользователи» →

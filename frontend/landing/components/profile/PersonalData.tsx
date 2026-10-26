@@ -113,10 +113,9 @@ export function PersonalData() {
           </div>
 
           <div className={styles.row}>
-            <dt className={styles.rowLabel}>Email</dt>
-            {/* Почту здесь не меняют: её ставит преподаватель, когда заводит
-                аккаунт. Писем с кодом на площадке нет. */}
-            <dd className={styles.rowValue}>{user.email}</dd>
+            <dt className={styles.rowLabel}>Логин</dt>
+            {/* Логин не меняют: его выдал преподаватель, он же меняет пароль. */}
+            <dd className={styles.rowValue}>{user.username}</dd>
           </div>
 
           <div className={styles.row}>

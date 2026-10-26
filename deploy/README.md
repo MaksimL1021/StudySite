@@ -143,8 +143,8 @@ docker compose -f docker-compose.prod.yml exec auth python -c \
   "from app.core.security import hash_password; print(hash_password('ПАРОЛЬ'))"
 
 docker compose -f docker-compose.prod.yml exec postgres psql -U sfc -d sfc -c \
-  "insert into users (id, email, hashed_password, full_name, role, is_active, is_verified, created_at)
-   values (gen_random_uuid(), 'you@example.com', 'ХЭШ', 'Админ', 'admin', true, true, now());"
+  "insert into users (id, username, hashed_password, full_name, role, is_active, created_at)
+   values (gen_random_uuid(), 'ivanov', 'ХЭШ', 'Админ', 'admin', true, now());"
 ```
 
 Дальше учеников заводите из интерфейса: профиль курса → «Пользователи» →

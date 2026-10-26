@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
 from sfc_schemas.common import ORMModel
 
@@ -17,14 +17,20 @@ class UserRole(StrEnum):
     ADMIN = "admin"
 
 
+# Логин: латиница, цифры и `.`, `_`, `-`. Пробелов и кириллицы нет намеренно -
+# логин диктуют вслух и набирают с телефона, а «ивaнов» со смешанными алфавитами
+# превращается в вечное «не пускает, хотя всё верно».
+USERNAME_PATTERN = r"^[a-z0-9][a-z0-9._-]{2,31}$"
+
+
 class AdminUserCreate(BaseModel):
     """Админ заводит ученика сам: саморегистрации на площадке нет.
 
-    Пароль задаёт админ и передаёт его ученику лично, поэтому письма с кодом
-    здесь нет, а почта считается подтверждённой сразу: подтверждать её нечем.
+    Логин и пароль задаёт админ и передаёт их ученику лично. Почты у аккаунта
+    нет вовсе: писем площадка не шлёт, подтверждать и восстанавливать нечего.
     """
 
-    email: EmailStr
+    username: str = Field(pattern=USERNAME_PATTERN)
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=1, max_length=200)
 
@@ -32,7 +38,7 @@ class AdminUserCreate(BaseModel):
 class UserLogin(BaseModel):
     """Login request payload."""
 
-    email: EmailStr
+    username: str = Field(min_length=1, max_length=64)
     password: str = Field(min_length=8, max_length=128)
 
 
@@ -40,11 +46,10 @@ class UserSchema(ORMModel):
     """Public user representation returned by the API (never includes secrets)."""
 
     id: UUID
-    email: EmailStr
+    username: str
     full_name: str
     role: UserRole
     is_active: bool
-    is_verified: bool
     created_at: datetime
 
 
@@ -64,10 +69,6 @@ class UserPage(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    """Profile edit payload (user service). Only the display name is editable here.
-
-    Email changes go through EmailChangeRequest (re-verification); the password
-    is never edited through this schema.
-    """
+    """Profile edit payload (user service). Only the display name is editable here."""
 
     full_name: str = Field(min_length=1, max_length=200)

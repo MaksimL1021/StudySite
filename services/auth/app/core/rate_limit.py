@@ -29,11 +29,11 @@ class Rule:
     window_seconds: int
 
 
-# Вход: пароль перебирают по одному адресу, поэтому жёстче всего ключ по почте.
+# Вход: пароль перебирают по одному адресу, поэтому жёстче всего ключ по логину.
 # Других правил на площадке нет: регистрации и кодов подтверждения здесь не
 # бывает, аккаунты заводит админ.
 LOGIN_IP = Rule("login-ip", limit=10, window_seconds=300)
-LOGIN_EMAIL = Rule("login-email", limit=5, window_seconds=900)
+LOGIN_IDENTITY = Rule("login-identity", limit=5, window_seconds=900)
 
 
 class RateLimiter(Protocol):

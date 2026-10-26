@@ -12,12 +12,12 @@ from sfc_schemas.user import UserRole
 
 
 def _search(query: str) -> list[ColumnElement[bool]]:
-    """Условие поиска по почте и имени. Пустой запрос ничего не фильтрует."""
+    """Условие поиска по логину и имени. Пустой запрос ничего не фильтрует."""
     needle = query.strip()
     if not needle:
         return []
     like = f"%{needle}%"
-    return [or_(User.email.ilike(like), User.full_name.ilike(like))]
+    return [or_(User.username.ilike(like), User.full_name.ilike(like))]
 
 
 class UserRepository:
@@ -30,21 +30,14 @@ class UserRepository:
         """Return the user with this id, or None."""
         return await self._session.get(User, user_id)
 
-    async def get_by_email(self, email: str) -> User | None:
-        """Return the user with this email, or None."""
-        result = await self._session.execute(select(User).where(User.email == email))
+    async def get_by_username(self, username: str) -> User | None:
+        """Return the user with this username, or None."""
+        result = await self._session.execute(select(User).where(User.username == username))
         return result.scalar_one_or_none()
 
     async def update_full_name(self, user: User, full_name: str) -> User:
         """Persist a new display name."""
         user.full_name = full_name
-        await self._session.flush()
-        await self._session.refresh(user)
-        return user
-
-    async def update_email(self, user: User, email: str) -> User:
-        """Persist a confirmed email change."""
-        user.email = email
         await self._session.flush()
         await self._session.refresh(user)
         return user

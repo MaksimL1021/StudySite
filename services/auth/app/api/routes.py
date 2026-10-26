@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body, status
 
 from app.api.deps import AdminDep, AuthServiceDep, CurrentUserDep, RateGuardDep
-from app.core.rate_limit import LOGIN_EMAIL, LOGIN_IP
+from app.core.rate_limit import LOGIN_IDENTITY, LOGIN_IP
 from sfc_schemas.common import ErrorResponse
 from sfc_schemas.token import TokenPair
 from sfc_schemas.user import AdminUserCreate, UserLogin, UserSchema
@@ -25,11 +25,11 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 async def create_student(
     data: AdminUserCreate, service: AuthServiceDep, admin: AdminDep
 ) -> UserSchema:
-    """Завести ученика: почта, имя и пароль, который задал админ.
+    """Завести ученика: логин, имя и пароль, который задал админ.
 
     Саморегистрации на площадке нет, поэтому это единственный способ появления
-    аккаунта. Письма и кода подтверждения тут не бывает: пароль преподаватель
-    передаёт ученику сам, а подтверждать почту нечем.
+    аккаунта. Письма и кода подтверждения тут не бывает: логин и пароль
+    преподаватель передаёт ученику сам.
 
     Лимита попыток нет намеренно: маршрут закрыт ролью админа, а не открыт
     всем, как была открыта регистрация.
@@ -48,13 +48,13 @@ async def create_student(
     },
 )
 async def login(data: UserLogin, service: AuthServiceDep, guard: RateGuardDep) -> TokenPair:
-    """Authenticate with email and password and return a token pair.
+    """Authenticate with login and password and return a token pair.
 
     Лимит считается до проверки пароля и по двум ключам сразу: адрес отсекает
-    перебор одного аккаунта, почта - перебор с разных адресов.
+    перебор одного аккаунта, логин - перебор с разных адресов.
     """
     await guard.ip(LOGIN_IP)
-    await guard.identity(LOGIN_EMAIL, data.email)
+    await guard.identity(LOGIN_IDENTITY, data.username)
     return await service.authenticate(data)
 
 

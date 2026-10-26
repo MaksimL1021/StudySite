@@ -20,7 +20,7 @@ export function requireAccessToken(): string {
 }
 
 export interface LoginInput {
-  email: string;
+  username: string;
   password: string;
 }
 
