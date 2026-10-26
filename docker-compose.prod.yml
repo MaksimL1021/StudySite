@@ -129,8 +129,12 @@ services:
   # Root creds ARE the S3_* creds the content service signs URLs with — set both
   # from the same values in .env.
   minio:
-    # Docker Hub's minio/minio is gated; use the quay.io mirror.
-    image: quay.io/minio/minio:latest
+    # Бинарь MinIO переложен на alpine: официальный образ требует от процессора
+    # x86-64-v2, которого на этом сервере нет (см. deploy/minio.Dockerfile).
+    build:
+      context: .
+      dockerfile: deploy/minio.Dockerfile
+    image: egesosite/minio:local
     container_name: sfc-minio
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]

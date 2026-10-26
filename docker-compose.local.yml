@@ -58,8 +58,11 @@ services:
       retries: 5
 
   minio:
-    # Docker Hub's minio/minio is gated; use the quay.io mirror.
-    image: quay.io/minio/minio:latest
+    # Бинарь MinIO переложен на alpine (см. deploy/minio.Dockerfile).
+    build:
+      context: .
+      dockerfile: deploy/minio.Dockerfile
+    image: egesosite/minio:local
     container_name: sfc-local-minio
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]

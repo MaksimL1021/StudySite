@@ -85,6 +85,22 @@ systemctl disable nginx
 Старый сертификат Let's Encrypt остаётся в `/etc/letsencrypt` и будет
 подхвачен контейнером шлюза: он монтирует тот же каталог.
 
+## 3b. Образ MinIO
+
+Официальный образ MinIO не тянется из реестров (Docker Hub закрыт, quay.io
+отвечает 401), поэтому его переносят с машины, где он уже есть:
+
+```bash
+# со своего ноутбука
+ssh -i ~/.ssh/sfc_xorek root@212.113.109.16 'docker save quay.io/minio/minio:latest | gzip -1' \
+  | ssh egesosite 'gunzip | docker load'
+```
+
+Запускается он не напрямую: у этого сервера процессор без x86-64-v2, а база
+официального образа требует его и падает с «Fatal glibc error». Поэтому compose
+собирает свой образ (`deploy/minio.Dockerfile`), перекладывая статический
+бинарь MinIO на alpine. Перенесённый образ нужен как источник этого бинаря.
+
 ## 4. Поднять стек
 
 ```bash
