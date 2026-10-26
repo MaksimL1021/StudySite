@@ -36,10 +36,16 @@ class AdminUserCreate(BaseModel):
 
 
 class UserLogin(BaseModel):
-    """Login request payload."""
+    """Login request payload.
+
+    Длина пароля здесь не ограничена снизу намеренно: это проверка для создания
+    аккаунта, а на входе она лишь мешает войти тем, чей пароль задан раньше или
+    руками в базе. Короткий пароль всё равно не пройдёт проверку хэша, если он
+    неверный, а если верный - человек должен попасть в свой аккаунт.
+    """
 
     username: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=1, max_length=128)
 
 
 class UserSchema(ORMModel):
