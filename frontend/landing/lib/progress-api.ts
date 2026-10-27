@@ -3,7 +3,7 @@ import { apiFetch } from './api';
 
 /** Kinds of per-course markers. Mirrors ProgressNamespace on the backend. */
 export type ProgressNamespace =
-  'plan' | 'variants' | 'python' | 'works' | 'announcements' | 'favorites';
+  'plan' | 'variants' | 'python' | 'works' | 'announcements' | 'favorites' | 'solved' | 'failed';
 
 export const PROGRESS_NAMESPACES: ProgressNamespace[] = [
   'plan',
@@ -12,6 +12,8 @@ export const PROGRESS_NAMESPACES: ProgressNamespace[] = [
   'works',
   'announcements',
   'favorites',
+  'solved',
+  'failed',
 ];
 
 /** Full progress of one user in one course: namespace → item ids (always all keys). */

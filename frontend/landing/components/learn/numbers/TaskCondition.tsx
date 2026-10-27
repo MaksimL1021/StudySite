@@ -1,11 +1,13 @@
 'use client';
 
+import { useState, type FormEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 
 import type { ContentTask } from '@/lib/content-api';
 import { prepareCondition } from '@/lib/condition-md';
+import { isAnswerCorrect, useTaskResults, type TaskResult } from '@/lib/task-check';
 import { rehypeTexLite } from '@/lib/tex-lite';
 
 import styles from './NumberScreen.module.css';
@@ -170,7 +172,12 @@ export function TaskCondition({ task, index }: { task: ContentTask | undefined; 
   );
 }
 
-/** Кнопки скачивания входных данных + «Показать ответ» и сам ответ. */
+/**
+ * Кнопки скачивания входных данных и ответ. В КР, NEW и повторениях это «Показать
+ * ответ» и сам ответ, в ДЗ ответ не показывается: ученик вводит свой и получает
+ * «верно/неверно» (`AnswerCheck`). У задачи ДЗ без ответа в базе проверять не с
+ * чем, там остаются одни файлы.
+ */
 export function TaskActions({
   task,
   index,
@@ -182,42 +189,20 @@ export function TaskActions({
   open: boolean;
   onToggle: () => void;
 }) {
+  if (task?.face === 'dz') {
+    if (task.answer !== null) {
+      return <AnswerCheck key={task.id} task={task} answer={task.answer} />;
+    }
+    return task.file_url ? (
+      <div className={styles.qActions}>
+        <FileButtons task={task} />
+      </div>
+    ) : null;
+  }
   return (
     <>
       <div className={styles.qActions}>
-        {task?.file_url &&
-          (task.file_url_b ? (
-            // Два варианта входных данных (например №27) — подписанные кнопки «А»/«Б».
-            <>
-              <a
-                href={task.file_url}
-                download
-                className={`${styles.fileBtn} ${styles.fileBtnLabeled}`}
-                aria-label="Скачать файл с входными данными, вариант А"
-              >
-                <IconFileDownload />
-                <span className={styles.fileBtnText}>А</span>
-              </a>
-              <a
-                href={task.file_url_b}
-                download
-                className={`${styles.fileBtn} ${styles.fileBtnLabeled}`}
-                aria-label="Скачать файл с входными данными, вариант Б"
-              >
-                <IconFileDownload />
-                <span className={styles.fileBtnText}>Б</span>
-              </a>
-            </>
-          ) : (
-            <a
-              href={task.file_url}
-              download
-              className={styles.fileBtn}
-              aria-label="Скачать файл с входными данными"
-            >
-              <IconFileDownload />
-            </a>
-          ))}
+        {task && <FileButtons task={task} />}
         <button
           type="button"
           className={`${styles.revealBtn}${open ? ` ${styles.revealOpen}` : ''}`}
@@ -246,6 +231,150 @@ export function TaskActions({
             <span className={styles.ansValue}>{task.answer ?? 'ответ пока не добавлен'}</span>
           </div>
         </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Ввод ответа задачи ДЗ. Итог пишется в прогресс (`useTaskResults`), поэтому
+ * решённая задача и после перезагрузки стоит зелёной: поле закрыто, в нём ответ,
+ * рядом «Решить заново». Ученик вводит ответ через пробел; у №25 и №27 ответ в
+ * несколько строк, там вместо строки поле на эти строки (отправка Ctrl/Cmd+Enter).
+ * Ключ компонента это id задачи: при переключении задачи ввод начинается с нуля.
+ */
+function AnswerCheck({ task, answer }: { task: ContentTask; answer: string }) {
+  const results = useTaskResults();
+  const saved = results.result(task.id);
+  const [value, setValue] = useState('');
+  // Итог проверки ИМЕННО того, что сейчас в поле: правка ввода его снимает.
+  const [verdict, setVerdict] = useState<TaskResult | null>(null);
+
+  const solved = saved === 'right';
+  const shown: TaskResult | null = solved ? 'right' : verdict;
+  const lines = answer.split('\n').length;
+
+  const check = (e?: FormEvent) => {
+    e?.preventDefault();
+    if (solved || value.trim() === '') return;
+    const right = isAnswerCorrect(value, answer);
+    setVerdict(right ? 'right' : 'wrong');
+    results.record(task.id, right);
+  };
+  const retry = () => {
+    results.reset(task.id);
+    setValue('');
+    setVerdict(null);
+  };
+  const edit = (next: string) => {
+    setValue(next);
+    setVerdict(null);
+  };
+
+  const fieldClass = `${styles.ansInput}${shown === 'right' ? ` ${styles.ansInputRight}` : ''}${
+    shown === 'wrong' ? ` ${styles.ansInputWrong}` : ''
+  }`;
+  // Решённую ранее задачу ученик открывает с пустым состоянием: показываем ответ.
+  const fieldValue = solved && verdict !== 'right' ? answer : value;
+
+  return (
+    <form className={`${styles.qActions} ${styles.qActionsCheck}`} onSubmit={check}>
+      <FileButtons task={task} />
+      {lines > 1 ? (
+        <textarea
+          className={`${fieldClass} ${styles.ansArea}`}
+          rows={Math.min(lines, 8)}
+          value={fieldValue}
+          readOnly={solved}
+          placeholder="Ваш ответ: каждая строка с новой строки"
+          aria-label="Ваш ответ"
+          onChange={(e) => edit(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) check();
+          }}
+        />
+      ) : (
+        <input
+          className={fieldClass}
+          value={fieldValue}
+          readOnly={solved}
+          placeholder="Ваш ответ"
+          aria-label="Ваш ответ"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(e) => edit(e.target.value)}
+        />
+      )}
+      {solved ? (
+        <button type="button" className={styles.revealBtn} onClick={retry}>
+          Решить заново
+        </button>
+      ) : (
+        <button type="submit" className={styles.checkBtn} disabled={value.trim() === ''}>
+          Проверить
+        </button>
+      )}
+      <span className={styles.verdictSlot} role="status">
+        {shown === 'right' && (
+          <span className={`${styles.verdict} ${styles.verdictRight}`}>
+            <svg {...svgBase} strokeWidth={2.4} aria-hidden="true">
+              <path d="M5 12l5 5L20 7" />
+            </svg>
+            Верно
+          </span>
+        )}
+        {shown === 'wrong' && (
+          <span className={`${styles.verdict} ${styles.verdictWrong}`}>
+            <svg {...svgBase} strokeWidth={2.4} aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+            Неверно
+          </span>
+        )}
+        {shown === null && saved === 'wrong' && (
+          <span className={styles.verdictNote}>Прошлый ответ был неверным</span>
+        )}
+      </span>
+    </form>
+  );
+}
+
+/** Приложенные файлы с входными данными: одна кнопка или «А»/«Б» (№27). */
+function FileButtons({ task }: { task: ContentTask }) {
+  if (!task.file_url) return null;
+  return (
+    <>
+      {task.file_url_b ? (
+        // Два варианта входных данных (например №27) — подписанные кнопки «А»/«Б».
+        <>
+          <a
+            href={task.file_url}
+            download
+            className={`${styles.fileBtn} ${styles.fileBtnLabeled}`}
+            aria-label="Скачать файл с входными данными, вариант А"
+          >
+            <IconFileDownload />
+            <span className={styles.fileBtnText}>А</span>
+          </a>
+          <a
+            href={task.file_url_b}
+            download
+            className={`${styles.fileBtn} ${styles.fileBtnLabeled}`}
+            aria-label="Скачать файл с входными данными, вариант Б"
+          >
+            <IconFileDownload />
+            <span className={styles.fileBtnText}>Б</span>
+          </a>
+        </>
+      ) : (
+        <a
+          href={task.file_url}
+          download
+          className={styles.fileBtn}
+          aria-label="Скачать файл с входными данными"
+        >
+          <IconFileDownload />
+        </a>
       )}
     </>
   );

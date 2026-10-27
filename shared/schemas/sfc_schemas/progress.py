@@ -26,6 +26,8 @@ class ProgressNamespace(StrEnum):
     works = "works"  # «работа пройдена» на номерах
     announcements = "announcements"  # прочитанные объявления
     favorites = "favorites"  # избранные задачи (id; карточку собирает клиент)
+    solved = "solved"  # задачи ДЗ, решённые верно (id задачи)
+    failed = "failed"  # задачи ДЗ, последняя попытка которых неверная (id задачи)
 
 
 class ProgressFlagUpdate(BaseModel):
