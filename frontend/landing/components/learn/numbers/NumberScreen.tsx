@@ -32,6 +32,7 @@ import { useEditMode } from '@/lib/edit-mode';
 import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
 import { normalizeTimecodes } from '@/lib/razbor';
+import { useTaskResults, type TaskResult } from '@/lib/task-check';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
 import { VideoPlayer, useRazborPosition } from './VideoPlayer';
@@ -45,7 +46,8 @@ import styles from './NumberScreen.module.css';
 /**
  * Страница номера. Источник истины — сервис `content` (выгрузка Google Drive): грани
  * КР/ДЗ/NEW/Повторение, в каждой блоки = реальные папки-грани, у блока задачи это
- * реальные картинки заданий с ответом по кнопке «Показать ответ». Сколько блоков и
+ * реальные картинки заданий с ответом по кнопке «Показать ответ» (в ДЗ вместо неё
+ * ввод ответа с проверкой, см. `TaskActions`). Сколько блоков и
  * повторений в выгрузке, столько и показываем. Название работы редактор задаёт из
  * этой же таблицы (`content_blocks`); работа без названия подписывается родом работы
  * («Классная работа», «Повторение 2»). Отметка «пройдено» на блоке — реальная запись
@@ -538,6 +540,9 @@ function BlockDetail({
       sub={heading.trail.join(' / ')}
     />
   );
+  // Итоги задач ДЗ на засечках степпера; в остальных гранях ответ не проверяется.
+  const results = useTaskResults();
+  const marks = face === 'dz' ? block.tasks.map((t) => results.result(t.id)) : undefined;
   const favorites = useFavorites(courseId);
   const favored = !!task && favorites.has(task.id);
   const toggleFavorite = (e: MouseEvent<HTMLButtonElement>) => {
@@ -618,7 +623,7 @@ function BlockDetail({
           {count > 0 && (
             <>
               <div className={styles.qStepper} ref={stepperRef}>
-                <Stepper count={count} index={index} onSelect={select} />
+                <Stepper count={count} index={index} onSelect={select} marks={marks} />
               </div>
               <span className={styles.qDivider} aria-hidden="true" />
             </>
@@ -655,10 +660,13 @@ function Stepper({
   count,
   index,
   onSelect,
+  marks,
 }: {
   count: number;
   index: number;
   onSelect: (i: number) => void;
+  /** Итог каждой задачи (ДЗ): засечка зелёная или розовая, без итога серая. */
+  marks?: (TaskResult | null)[];
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const thumbRef = useRef<HTMLDivElement>(null);
@@ -721,10 +729,14 @@ function Stepper({
             <button
               key={k}
               type="button"
-              className={styles.stepTick}
+              className={`${styles.stepTick}${marks?.[k] === 'right' ? ` ${styles.tickRight}` : ''}${
+                marks?.[k] === 'wrong' ? ` ${styles.tickWrong}` : ''
+              }`}
               data-i={k}
               onClick={() => onSelect(k)}
-              aria-label={`Задача ${k + 1}`}
+              aria-label={`Задача ${k + 1}${
+                marks?.[k] === 'right' ? ', решена' : marks?.[k] === 'wrong' ? ', неверно' : ''
+              }`}
             >
               <span className={styles.stepNum}>{k + 1}</span>
             </button>

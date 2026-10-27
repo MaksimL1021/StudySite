@@ -1010,10 +1010,18 @@
   transform: translateY(-50%);
   height: 8px;
   border-radius: 4px;
-  background: var(--border);
+  background: var(--tick, var(--border));
   transition:
     background 0.14s,
     height 0.14s;
+}
+/* Итог задачи ДЗ на засечке: решена — зелёная, последняя попытка неверная —
+   розовая. Те же цвета, что у степпера упражнений Python. */
+.tickRight {
+  --tick: #9dbcaa;
+}
+.tickWrong {
+  --tick: #e7b3ab;
 }
 .stepTick:hover::before {
   background: var(--green-tint);
@@ -1610,6 +1618,104 @@ table.roads td {
 }
 .revealOpen svg {
   transform: rotate(180deg);
+}
+/* ДЗ: ввод ответа с проверкой вместо «Показать ответ». Ряд прижат кверху: у
+   №25 и №27 поле в несколько строк, и кнопки встают вровень с его первой строкой. */
+.qActionsCheck {
+  align-items: flex-start;
+}
+.ansInput {
+  flex: 0 1 300px;
+  min-width: 0;
+  height: var(--act-h, 48px);
+  padding: 0 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-input);
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--graphite);
+  background: var(--white);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.ansInput:focus {
+  outline: none;
+  border-color: var(--green);
+}
+/* Шире строки: строка ответа №25 (число и до четырёх делителей) не должна
+   переноситься посередине. */
+.ansArea {
+  flex-basis: 420px;
+  height: auto;
+  min-height: var(--act-h, 48px);
+  padding: 12px 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.ansInputRight,
+.ansInputRight:focus {
+  border-color: var(--green);
+  background: rgba(47, 90, 67, 0.12);
+}
+.ansInputWrong,
+.ansInputWrong:focus {
+  border-color: var(--error);
+  background: rgba(192, 57, 43, 0.06);
+}
+.checkBtn {
+  appearance: none;
+  -webkit-appearance: none;
+  height: var(--act-h, 48px);
+  padding: 0 30px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--green);
+  color: var(--white);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s;
+}
+.checkBtn:hover:not(:disabled) {
+  background: var(--green-deep);
+}
+.checkBtn:disabled {
+  background: var(--border-soft);
+  cursor: default;
+}
+.checkBtn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.verdictSlot {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--act-h, 48px);
+}
+.verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.verdict svg {
+  width: 20px;
+  height: 20px;
+}
+.verdictRight {
+  color: var(--green);
+}
+.verdictWrong {
+  color: var(--error);
+}
+.verdictNote {
+  font-size: 14px;
+  color: var(--muted-2);
 }
 .answer {
   /* Высота плашки листинга: одним числом пользуются и сама плашка, и метка
