@@ -286,7 +286,7 @@ function AnswerCheck({ task, answer }: { task: ContentTask; answer: string }) {
           rows={Math.min(lines, 8)}
           value={fieldValue}
           readOnly={solved}
-          placeholder="Ваш ответ: каждая строка с новой строки"
+          placeholder="Ваш ответ, построчно"
           aria-label="Ваш ответ"
           onChange={(e) => edit(e.target.value)}
           onKeyDown={(e) => {

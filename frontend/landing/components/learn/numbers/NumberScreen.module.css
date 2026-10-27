@@ -1645,7 +1645,10 @@ table.roads td {
   outline: none;
   border-color: var(--green);
 }
+/* Шире строки: строка ответа №25 (число и до четырёх делителей) не должна
+   переноситься посередине. */
 .ansArea {
+  flex-basis: 420px;
   height: auto;
   min-height: var(--act-h, 48px);
   padding: 12px 16px;
