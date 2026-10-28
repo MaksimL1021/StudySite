@@ -27,7 +27,7 @@ async def update_me(
     return UserSchema.model_validate(user)
 
 
-# Админка «Пользователи»: список с поиском и выдача ролей. Только админ —
+# Админка «Пользователи»: список с поиском, выдача ролей и удаление. Только админ —
 # помощник (teacher) правит контент, но права не раздаёт.
 
 
@@ -57,3 +57,16 @@ async def set_user_role(
     """Выдать или снять роль. «Снять» — это вернуть `student`, базовый уровень."""
     user = await service.set_role(admin, user_id, data.role)
     return UserSchema.model_validate(user)
+
+
+@router.delete(
+    "/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        status.HTTP_403_FORBIDDEN: {"model": ErrorResponse},
+        status.HTTP_404_NOT_FOUND: {"model": ErrorResponse},
+    },
+)
+async def delete_user(user_id: UUID, admin: AdminDep, service: UserServiceDep) -> None:
+    """Удалить пользователя. Себя удалить нельзя."""
+    await service.delete_user(admin, user_id)

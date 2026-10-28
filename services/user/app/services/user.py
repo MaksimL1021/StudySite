@@ -36,6 +36,21 @@ class UserService:
             raise UserNotFoundError()
         return await self._users.update_role(user, role)
 
+    async def delete_user(self, admin: User, user_id: UUID) -> None:
+        """Удалить аккаунт из админки (лишний, заведённый с опечаткой, ушедший ученик).
+
+        Себя не удаляем по той же причине, что и роль себе не меняем: админ
+        остался бы без экрана, а платформа, если он один, без админа. Сессия
+        удалённого гаснет сама: обновить токен ему не даст auth (пользователя
+        нет), а выданный access доживает свой срок.
+        """
+        if user_id == admin.id:
+            raise ForbiddenError("Себя здесь не удаляют: попроси другого админа")
+        user = await self._users.get_by_id(user_id)
+        if user is None:
+            raise UserNotFoundError()
+        await self._users.delete(user)
+
     async def update_name(self, user: User, full_name: str) -> User:
         """Change the user's display name."""
         return await self._users.update_full_name(user, full_name)

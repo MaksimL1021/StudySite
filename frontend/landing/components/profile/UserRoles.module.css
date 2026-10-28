@@ -111,6 +111,28 @@
   opacity: 0.5;
 }
 
+/* Удаление: кнопка отодвинута от ролей и в покое серая, красной становится
+   только на наведении и в подтверждении, чтобы не спорить с ролями. */
+.remove {
+  margin-left: 8px;
+  color: var(--muted);
+}
+.remove:hover:not(:disabled) {
+  border-color: var(--error);
+  color: var(--error);
+}
+.danger,
+.danger:hover:not(:disabled) {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--white);
+}
+.confirmText {
+  align-self: center;
+  font-size: 13px;
+  color: var(--graphite);
+}
+
 /* Своя строка: роль показываем, кнопок нет. */
 .ownRole {
   padding: 8px 14px;

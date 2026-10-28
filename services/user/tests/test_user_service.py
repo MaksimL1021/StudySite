@@ -64,6 +64,9 @@ class InMemoryUserRepository(UserRepository):
     async def count(self, query: str) -> int:
         return len(self._match(query))
 
+    async def delete(self, user: User) -> None:
+        del self.users[user.id]
+
 
 @pytest.fixture
 def repo() -> InMemoryUserRepository:
@@ -129,3 +132,27 @@ async def test_set_role_rejects_unknown_user(
 
     with pytest.raises(UserNotFoundError):
         await service.set_role(admin, uuid.uuid4(), UserRole.TEACHER)
+
+
+@pytest.mark.asyncio
+async def test_admin_deletes_user(service: UserService, repo: InMemoryUserRepository) -> None:
+    admin = repo.add(username="boss", role=UserRole.ADMIN)
+    student = repo.add(username="anna")
+    await service.delete_user(admin, student.id)
+    assert student.id not in repo.users
+    assert admin.id in repo.users
+
+
+@pytest.mark.asyncio
+async def test_admin_cannot_delete_self(service: UserService, repo: InMemoryUserRepository) -> None:
+    admin = repo.add(username="boss", role=UserRole.ADMIN)
+    with pytest.raises(ForbiddenError):
+        await service.delete_user(admin, admin.id)
+    assert admin.id in repo.users
+
+
+@pytest.mark.asyncio
+async def test_delete_unknown_user(service: UserService, repo: InMemoryUserRepository) -> None:
+    admin = repo.add(username="boss", role=UserRole.ADMIN)
+    with pytest.raises(UserNotFoundError):
+        await service.delete_user(admin, uuid.uuid4())

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { getAccessToken, requireAccessToken } from '@/lib/auth-api';
 import { isAdmin, useAuth } from '@/lib/auth';
-import { createStudent, listUsers, setUserRole } from '@/lib/user-api';
+import { createStudent, deleteUser, listUsers, setUserRole } from '@/lib/user-api';
 import type { User, UserRole } from '@/lib/types';
 
 import styles from './profile.module.css';
@@ -56,6 +56,10 @@ function joined(iso: string): string {
  * Роль у пользователя одна (не набор), поэтому «снять роль» — это вернуть
  * «ученика», базовый уровень, с которым все и регистрируются. Свою роль здесь не
  * меняют: это и бэкенд запрещает (разжаловав себя, админ потеряет и сам экран).
+ *
+ * Удаление в два нажатия прямо в строке: «Удалить» превращает её в «Удалить
+ * навсегда?» с отменой. Браузерный confirm не берём: он блокирует страницу и
+ * выглядит чужим. Себя удалить нельзя по той же причине, что и роль поменять.
  */
 export function UserRoles() {
   const { user } = useAuth();
@@ -67,6 +71,8 @@ export function UserRoles() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Строка, у которой нажали «Удалить» и ждут подтверждения.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // Форма «завести ученика»: саморегистрации на площадке нет, аккаунты раздаёт
@@ -162,6 +168,23 @@ export function UserRoles() {
       setError(err instanceof ApiError ? err.message : 'Не удалось изменить роль.');
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function remove(target: User) {
+    setBusyId(target.id);
+    setError(null);
+    setNotice(null);
+    try {
+      await deleteUser(requireAccessToken(), target.id);
+      setItems((prev) => prev.filter((u) => u.id !== target.id));
+      setTotal((prev) => prev - 1);
+      setNotice(`${target.username}: аккаунт удалён`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Не удалось удалить пользователя.');
+    } finally {
+      setBusyId(null);
+      setConfirmId(null);
     }
   }
 
@@ -301,6 +324,26 @@ export function UserRoles() {
                       разжалует сам себя и потеряет этот же экран. */}
                   {self ? (
                     <span className={roles.ownRole}>{roleLabel(row.role)}</span>
+                  ) : confirmId === row.id ? (
+                    <span className={roles.actions}>
+                      <span className={roles.confirmText}>Удалить {row.username} навсегда?</span>
+                      <button
+                        type="button"
+                        className={`${roles.role} ${roles.danger}`}
+                        disabled={busyId === row.id}
+                        onClick={() => remove(row)}
+                      >
+                        {busyId === row.id ? 'Удаляем…' : 'Удалить'}
+                      </button>
+                      <button
+                        type="button"
+                        className={roles.role}
+                        disabled={busyId === row.id}
+                        onClick={() => setConfirmId(null)}
+                      >
+                        Отмена
+                      </button>
+                    </span>
                   ) : (
                     <span className={roles.actions}>
                       {ROLES.map(({ value, label, hint }) => {
@@ -319,6 +362,15 @@ export function UserRoles() {
                           </button>
                         );
                       })}
+                      <button
+                        type="button"
+                        className={`${roles.role} ${roles.remove}`}
+                        disabled={busyId === row.id}
+                        aria-label={`Удалить ${row.username}`}
+                        onClick={() => setConfirmId(row.id)}
+                      >
+                        Удалить
+                      </button>
                     </span>
                   )}
                 </li>
