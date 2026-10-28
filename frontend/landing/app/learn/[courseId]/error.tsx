@@ -11,7 +11,7 @@ import styles from './error.module.css';
  * роняло весь экран в дефолтный «Application error» без единой подсказки, что
  * случилось и куда идти дальше. Теперь поломка одного раздела остаётся внутри
  * курса: заголовок, кнопка «Попробовать снова» (React перемонтирует поддерево)
- * и выход к списку курсов.
+ * и выход на главную курса.
  */
 export default function CourseError({
   error,
@@ -37,8 +37,9 @@ export default function CourseError({
         <button type="button" className={styles.retry} onClick={reset}>
           Попробовать снова
         </button>
-        <Link href="/courses" className={styles.back}>
-          К курсам
+        {/* Корень сайта ведёт в курс: курс на площадке один, каталога нет. */}
+        <Link href="/" className={styles.back}>
+          На главную курса
         </Link>
       </div>
     </div>
