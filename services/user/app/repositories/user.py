@@ -74,3 +74,8 @@ class UserRepository:
         await self._session.flush()
         await self._session.refresh(user)
         return user
+
+    async def delete(self, user: User) -> None:
+        """Удалить пользователя целиком (строку в `users`)."""
+        await self._session.delete(user)
+        await self._session.flush()

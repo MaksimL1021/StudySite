@@ -55,3 +55,8 @@ export function setUserRole(token: string, userId: string, role: UserRole): Prom
     body: { role },
   });
 }
+
+/** Удалить пользователя (только админ, себя нельзя). Ответ 204 без тела. */
+export function deleteUser(token: string, userId: string): Promise<void> {
+  return apiFetch<void>(`/users/${encodeURIComponent(userId)}`, { method: 'DELETE', token });
+}
