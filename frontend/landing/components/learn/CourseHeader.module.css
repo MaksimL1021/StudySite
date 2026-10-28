@@ -9,14 +9,17 @@
 }
 .inner {
   height: 74px;
-  display: flex;
+  /* Три колонки: пустая | разделы | профиль. Крайние равны (1fr), поэтому
+     разделы стоят ровно по центру шапки, а не по центру места до профиля. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 32px;
 }
 /* Все шесть разделов одной группой (Избранное/Объявления рядом с План/Python),
-   прижаты влево: «К курсам» слева больше нет, и по центру группа висела бы
-   оторванной от края. Профиль уходит вправо своим `margin-left: auto`. */
+   по центру шапки. */
 .sections {
+  grid-column: 2;
   display: flex;
   align-items: center;
   gap: 34px;
@@ -59,8 +62,9 @@
 }
 /* Правый край: тумблер режима редактора (только у сотрудников) и профиль. */
 .account {
+  grid-column: 3;
+  justify-self: end;
   flex: none;
-  margin-left: auto;
   position: relative;
   display: flex;
   align-items: center;
@@ -203,10 +207,14 @@
    свёртка — отдельная задача из спеки). */
 @media (max-width: 860px) {
   .inner {
+    display: flex;
     gap: 20px;
     overflow-x: auto;
   }
   .sections {
     gap: 22px;
+  }
+  .account {
+    margin-left: auto;
   }
 }
