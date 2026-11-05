@@ -14,7 +14,6 @@ import {
   type RouteBlock,
 } from '@/lib/plan-data';
 import { useRealPlan } from '@/lib/plan-real';
-import { infoBlockBySlug, infoHref, type InfoBlock } from '@/lib/info-blocks';
 import { getCard } from '@/lib/numbers-data';
 import type { WorkLabel } from '@/lib/number-content';
 import { workTrail } from '@/lib/work-path';
@@ -158,20 +157,6 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
           aria-hidden="true"
         />
       ) : null}
-      {/* Вводные блоки в начале маршрута: полноценные шаги (номер + галочка) со своей
-          страницей. Заголовки берём из info-blocks, а не пишем здесь. Набор зависит от
-          курса (см. CourseProfile.intro): у второй части это только «Ознакомление с
-          платформой», без установки ПО. */}
-      {profile.intro.map((slug) => (
-        <InfoCard
-          key={slug}
-          seq={(seq += 1)}
-          courseId={courseId}
-          block={infoBlockBySlug(slug)}
-          done={done}
-          onToggle={onToggle}
-        />
-      ))}
       {tiers.map((t) => {
         const reached = t.score !== null && doneCount >= tierCount(profile, t.score);
         // Python замыкающего номера переносится ЗА рубеж, в начало следующего тира:
@@ -195,7 +180,7 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
               seq += 1;
               const blockSeq = seq;
               // Python-подблоки этого номера — отдельные шаги маршрута сразу ПОСЛЕ него
-              // (свой кружок на общей линии, как «Ознакомление»/«Установка ПО»), а не
+              // (свой кружок на общей линии), а не
               // строки внутри карточки. Каждый занимает свой порядковый номер.
               const pySteps = (profile.python ? pySubblocks(block.id) : []).map((name, i) => {
                 seq += 1;
@@ -239,14 +224,6 @@ export function RouteVariants({ courseId, done, onToggle }: BlockProps) {
       })}
       {/* Python за последним рубежом (если у замыкающего номера он есть). */}
       {pyCards(carry)}
-      {/* Прощальный блок после последнего рубежа: финальный шаг маршрута. */}
-      <InfoCard
-        seq={(seq += 1)}
-        courseId={courseId}
-        block={infoBlockBySlug('farewell')}
-        done={done}
-        onToggle={onToggle}
-      />
     </div>
   );
 }
@@ -452,67 +429,6 @@ function PyStepCard({
               checked
                 ? `Python ${name}: снять отметку «пройдено»`
                 : `Python ${name}: отметить «пройдено»`
-            }
-          />
-          <span className={`${styles.box} ${checked ? styles.boxOn : ''}`} aria-hidden="true">
-            <svg className={styles.check} viewBox="0 0 24 24" fill="none">
-              <path
-                className={styles.checkPath}
-                pathLength={1}
-                d="M6 12.5 L10 16.5 L18 7.5"
-                stroke="#fff"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-        </label>
-      </div>
-    </div>
-  );
-}
-
-/** Информационный блок маршрута (приветствие, установка ПО, прощание). Полноценный
- * шаг маршрута: кружок порядкового номера слева на общей линии, заголовок и галочка
- * «пройдено» справа (как у работ). Заголовок ведёт на страницу блока, галочка
- * остаётся отдельным тумблером и по ссылке не переходит. */
-function InfoCard({
-  seq,
-  courseId,
-  block,
-  done,
-  onToggle,
-}: {
-  seq: number;
-  courseId: string;
-  block: InfoBlock | undefined;
-  done: Set<string>;
-  onToggle: (id: string) => void;
-}) {
-  if (!block) return null;
-  const { id, title } = block;
-  const checked = done.has(id);
-  return (
-    <div className={styles.rowWrap}>
-      <span
-        className={`${styles.node}${checked ? ` ${styles.nodeDone}` : ''}`}
-        data-node
-        aria-hidden="true"
-      >
-        {seq}
-      </span>
-      <div className={`${styles.infoCard}${checked ? ` ${styles.cardDone}` : ''}`}>
-        <Link href={infoHref(courseId, block.slug)} className={styles.infoTitle}>
-          {title}
-        </Link>
-        <label className={styles.toggle}>
-          <input
-            type="checkbox"
-            checked={checked}
-            onChange={() => onToggle(id)}
-            aria-label={
-              checked ? `${title}: снять отметку «пройдено»` : `${title}: отметить «пройдено»`
             }
           />
           <span className={`${styles.box} ${checked ? styles.boxOn : ''}`} aria-hidden="true">

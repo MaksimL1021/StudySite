@@ -16,8 +16,7 @@
   align-items: center;
   gap: 32px;
 }
-/* Все шесть разделов одной группой (Избранное/Объявления рядом с План/Python),
-   по центру шапки. */
+/* Все разделы одной группой (Избранное рядом с План/Python), по центру шапки. */
 .sections {
   grid-column: 2;
   display: flex;
@@ -33,17 +32,6 @@
 }
 .sections a:hover {
   color: var(--graphite);
-}
-/* Индикатор непрочитанных объявлений: маленький зелёный кружок без числа. */
-.dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--green);
-  vertical-align: middle;
-  transform: translateY(-1px);
 }
 .active {
   color: var(--graphite) !important;

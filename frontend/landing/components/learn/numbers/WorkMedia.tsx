@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 import { WorkDone } from './WorkDone';
+import { WorkTitleFrame } from './WorkTitleFrame';
 import styles from './NumberScreen.module.css';
 
 type Common = {
@@ -38,8 +39,7 @@ type Blank = Common & {
 /**
  * Верх страницы разбора: плеер с обложкой слева, панель «Таймкоды» справа и
  * ручная отметка «пройдено» (с названием — тумблер в рамке под ними). Вынесен из `NumberScreen` без изменений (те же
- * классы `NumberScreen.module.css`), чтобы ровно тот же блок стоял на странице
- * информационного блока маршрута (`InfoScreen`): один макет, одно место правки.
+ * классы `NumberScreen.module.css`).
  *
  * Второй режим (`blank`) для материалов без нашего разбора: раскладка та же до
  * пикселя, но вместо плеера пунктирная рамка с короткой фразой, а панель
@@ -88,24 +88,12 @@ export function WorkMedia(props: WithVideo | Blank) {
         {blank ? <div className={styles.videoBlankText}>{blank.videoNote}</div> : props.cover}
       </div>
       {title && (
-        <div className={`${styles.titleFrame}${isDone ? ` ${styles.titleFrameOn}` : ''}`}>
-          <div className={styles.workTitle}>{title}</div>
-          {/* Тумблер как «Параграф прочитан» в Python: подпись постоянная, состояние
-              видно по тумблеру и заливке рамки. Невидимым слоем он растянут на всю
-              рамку, поэтому кликается любое место. */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isDone}
-            className={styles.doneSwitch}
-            onClick={onToggleDone}
-          >
-            <span className={styles.doneSwitchLabel}>{doneLabel}</span>
-            <span className={styles.doneSwitchTrack} aria-hidden="true">
-              <span className={styles.doneSwitchKnob} />
-            </span>
-          </button>
-        </div>
+        <WorkTitleFrame
+          title={title}
+          doneLabel={doneLabel}
+          isDone={isDone}
+          onToggleDone={onToggleDone}
+        />
       )}
       <div className={styles.sideCol}>
         <div className={styles.tcPanel}>

@@ -21,11 +21,6 @@ export type CourseProfile = {
    * Шкала описывает результат за ВЕСЬ экзамен, поэтому имеет смысл только там, где курс
    * покрывает его целиком. */
   targetScore: boolean;
-  /** Вводные шаги в начале маршрута: slug'и блоков из `lib/info-blocks` в порядке
-   * прохождения. Набор у курсов разный (второй части не нужна установка ПО: к номерам
-   * 24–27 приходят с уже настроенным окружением). Финальный блок сюда не входит: он
-   * есть у всех курсов. */
-  intro: string[];
 };
 
 /** Полный курс («под ключ»): весь контент без изъятий. */
@@ -33,7 +28,6 @@ const FULL_PROFILE: CourseProfile = {
   numbers: null,
   python: true,
   targetScore: true,
-  intro: ['welcome', 'software'],
 };
 
 export function courseProfile(_courseId: string): CourseProfile {
@@ -45,13 +39,4 @@ export function courseProfile(_courseId: string): CourseProfile {
 export function courseHasNumber(courseId: string, cardId: string): boolean {
   const { numbers } = courseProfile(courseId);
   return numbers === null || numbers.includes(cardId);
-}
-
-/** Финальный блок маршрута: есть у всех курсов, в `intro` не входит. */
-const FAREWELL_SLUG = 'farewell';
-
-/** Входит ли информационный блок в маршрут курса. Блок вне маршрута (например
- * «Установка ПО» во второй части) по прямой ссылке тоже не открывается. */
-export function courseHasInfoBlock(courseId: string, slug: string): boolean {
-  return slug === FAREWELL_SLUG || courseProfile(courseId).intro.includes(slug);
 }

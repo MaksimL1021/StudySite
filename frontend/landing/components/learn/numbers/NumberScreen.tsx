@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -12,33 +11,26 @@ import {
 } from 'react';
 
 import { ApiError } from '@/lib/api';
-import { type Face, type Timecode } from '@/lib/content-api';
+import { type Face } from '@/lib/content-api';
 import { getCard } from '@/lib/numbers-data';
 import { workHeading } from '@/lib/work-path';
 import { useNumberContent, type NumberBlock } from '@/lib/number-content';
 import { updateSkeletonTitles } from '@/lib/course-skeleton';
 import {
-  deleteWorkVideo,
   getNumberTemplate,
-  getNumberVideos,
   saveBlockTitle,
-  saveWorkVideo,
   type BlockTitle,
   type NumberTemplate,
-  type WorkVideo,
 } from '@/lib/content-api';
 import { getAccessToken, requireAccessToken } from '@/lib/auth-api';
 import { useEditMode } from '@/lib/edit-mode';
 import { useWorksDone } from '@/lib/works-done';
 import { useFavorites } from '@/lib/favorites';
-import { normalizeTimecodes } from '@/lib/razbor';
 import { useTaskResults, type TaskResult } from '@/lib/task-check';
 
 import { StarIcon, TaskCondition, TaskActions } from './TaskCondition';
-import { VideoPlayer, useRazborPosition } from './VideoPlayer';
-import { WorkMedia } from './WorkMedia';
 import { WorkTitle } from './WorkTitle';
-import { VideoAdmin } from '../VideoAdmin';
+import { WorkTitleFrame } from './WorkTitleFrame';
 import { TaskAdminPanel } from './TaskAdminPanel';
 import { flyToFavorites } from './flyToFavorites';
 import styles from './NumberScreen.module.css';
@@ -55,7 +47,6 @@ import styles from './NumberScreen.module.css';
  *
  * Прежний мок (numbers-data/plan-data) к действительности отношения не имеет и здесь
  * больше не используется (кроме `getCard` — это кодификатор ЕГЭ: номер и его тема).
- * Видео/таймкоды/избранное появятся позже; сейчас «заполняем то что есть».
  */
 
 /* ── Иконки колонок (Tabler outline, инлайн — без внешних зависимостей) ──────── */
@@ -112,10 +103,6 @@ const FACE_META: Record<Face, { icon: ReactNode; heading: string }> = {
 /** Порядок колонок-граней в обзоре. */
 const COLUMN_ORDER: Face[] = ['kr', 'dz', 'repeat', 'new'];
 
-/** Пустые таймкоды одной ссылкой: у работы без разбора хук позиции всё равно
- *  вызывается, и новый массив на каждый рендер пересоздавал бы колбэк. */
-const EMPTY_TIMECODES: Timecode[] = [];
-
 /** id отметки «пройдено» блока (namespace `works`): номер + слаг-грань уникальны. */
 function workId(cardId: string, blockId: string): string {
   return `${cardId}:${blockId}`;
@@ -156,28 +143,6 @@ export function NumberScreen({
   const [open, setOpen] = useState<{ face: Face; blockId: string } | null>(
     initialFace && initialBlock ? { face: initialFace, blockId: initialBlock } : null,
   );
-  // Разборы работ номера: одно видео на блок грани. Грузим вместе с номером, чтобы
-  // страница работы открывалась уже с плеером, а не дорисовывала его.
-  const [videos, setVideos] = useState<WorkVideo[]>([]);
-  // Возвращает обещание: плеер ждёт его, когда подписанная ссылка протухла, чтобы
-  // продолжить уже со свежей.
-  const reloadVideos = useCallback(async (): Promise<void> => {
-    const token = getAccessToken();
-    if (!token) return;
-    await getNumberVideos(courseId, cardId, token)
-      // Метки чистим один раз на входе: и плеер, и панель таймкодов берут их
-      // отсюда, поэтому индекс подсвеченной главы у них общий.
-      .then((list) =>
-        setVideos(list.map((v) => ({ ...v, timecodes: normalizeTimecodes(v.timecodes) }))),
-      )
-      .catch(() => {
-        /* без разборов страница работает, просто с пустым плеером */
-      });
-  }, [courseId, cardId]);
-  useEffect(() => {
-    void reloadVideos();
-  }, [reloadVideos]);
-
   // Шаблон номера (бывают ли в нём приложенные файлы) тянем один раз на весь
   // экран: по нему решается, показывать ли кнопки файлов у задачи.
   const [template, setTemplate] = useState<NumberTemplate | null>(null);
@@ -235,8 +200,6 @@ export function NumberScreen({
           onContentChanged={reload}
           template={template}
           cardId={cardId}
-          video={videos.find((v) => v.gran_slug === block.id) ?? null}
-          onVideoChanged={reloadVideos}
         />
       );
     }
@@ -476,8 +439,6 @@ function BlockDetail({
   onContentChanged,
   template,
   cardId,
-  video,
-  onVideoChanged,
 }: {
   courseId: string;
   /** Грань работы: нужна пути задачи («… / Классная работа / …»). */
@@ -490,11 +451,6 @@ function BlockDetail({
   /** Шаблон номера: null, если запрашивать его некому (не редактор). */
   template: NumberTemplate | null;
   cardId: string;
-  /** Разбор этой работы; null — разбора пока нет. */
-  video: WorkVideo | null;
-  /** Перезапросить разборы номера: после правки редактором и когда ссылка на
-   *  файл протухла (плеер ждёт обещание и продолжает со свежей). */
-  onVideoChanged: () => Promise<void>;
 }) {
   const count = block.tasks.length;
   const [i, setI] = useState(initialTask ? Math.min(initialTask, count) - 1 : 0);
@@ -522,10 +478,6 @@ function BlockDetail({
     if (shift !== 0) window.scrollBy({ top: shift, behavior: 'instant' });
   }, [index]);
 
-  // Позиция разбора: клик по таймкоду перематывает видео, карточку задачи под ним
-  // не трогает (так же устроена страница варианта). Подсветку строки двигает и само
-  // воспроизведение, поэтому перемотка идёт отдельным запросом, а не из `at`.
-  const { at, setAt, seek, seekTo } = useRazborPosition(video?.timecodes ?? EMPTY_TIMECODES);
   const works = useWorksDone(courseId);
   const workKey = workId(cardId, block.id);
   const heading = workHeading(cardId, face, block);
@@ -558,61 +510,14 @@ function BlockDetail({
         ← К номеру
       </button>
 
-      {/* Разбор работы: плеер слева, таймкоды справа, под ними название работы и
-          отметка «пройдено». Тот же блок, что на странице варианта и информационного
-          блока маршрута. Название как заголовок ролика на YouTube: путь тот же, что
-          над задачей, только без «Задача N» (правило одно, `lib/work-path`). */}
-      {video ? (
-        <WorkMedia
-          cover={
-            <VideoPlayer
-              src={video.video_url}
-              label={`Видео-разбор работы «${block.title}»`}
-              chapters={video.timecodes}
-              seek={seek}
-              onChapterChange={setAt}
-              onSourceExpired={onVideoChanged}
-            />
-          }
-          coverFits
-          videoLabel={`Видео-разбор работы, позиция ${video.timecodes[at]?.time ?? '00:00'}`}
-          timecodes={video.timecodes.map((t) => ({ tc: t.time, label: t.label }))}
-          at={at}
-          onSeek={seekTo}
-          title={title}
-          doneLabel="Работа пройдена"
-          isDone={works.has(workKey)}
-          onToggleDone={() => works.toggle(workKey)}
-        />
-      ) : (
-        <WorkMedia
-          blank={{ videoNote: 'Видео-разбора этой работы пока нет' }}
-          title={title}
-          doneLabel="Работа пройдена"
-          isDone={works.has(workKey)}
-          onToggleDone={() => works.toggle(workKey)}
-        />
-      )}
-
-      <VideoAdmin
-        resetKey={`${cardId}:${block.id}`}
-        hasVideo={video !== null}
-        timecodes={video?.timecodes ?? []}
-        // Таймкоды работы обычно размечают по задачам, так что знать, сколько их,
-        // полезно прямо при наборе.
-        hint={`в работе задач: ${count}`}
-        onSave={async (draft, onProgress) => {
-          await saveWorkVideo(
-            { number: cardId, gran_slug: block.id, ...draft },
-            requireAccessToken(),
-            onProgress,
-          );
-          void onVideoChanged();
-        }}
-        onDelete={async () => {
-          await deleteWorkVideo(cardId, block.id, requireAccessToken());
-          void onVideoChanged();
-        }}
+      {/* Название работы (путь тот же, что над задачей, только без «Задача N»; правило
+          одно, `lib/work-path`) и отметка «пройдено». */}
+      <WorkTitleFrame
+        className={styles.titleFrameSolo}
+        title={title}
+        doneLabel="Работа пройдена"
+        isDone={works.has(workKey)}
+        onToggleDone={() => works.toggle(workKey)}
       />
 
       <article className={`${styles.qCard}${open ? ` ${styles.qCardOpen}` : ''}`}>
