@@ -660,6 +660,10 @@
 .titleFrame:hover {
   border-color: var(--green);
 }
+.titleFrameSolo {
+  /* Над карточкой задачи 16px, а не общий шаг страницы (22px). */
+  margin-bottom: -6px;
+}
 .titleFrameOn {
   background: var(--green-tint);
   border-color: rgba(47, 90, 67, 0.28);

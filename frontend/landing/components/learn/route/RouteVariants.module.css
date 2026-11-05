@@ -97,7 +97,7 @@
   color: var(--white);
 }
 
-/* ─────────── Инфо-блоки (приветствие, установка ПО, прощание) ─────────── */
+/* ─────────── Карточка шага маршрута без работ (Python-подблоки) ─────────── */
 /* Полноценный шаг маршрута: живёт в .rowWrap (кружок слева), карточка занимает слот
    карточки номера. Заголовок слева, галочка справа; hover-обводка как у карточек. */
 .infoCard {
@@ -118,13 +118,6 @@
 .infoCard:hover {
   border-color: var(--green);
   box-shadow: 0 8px 22px rgba(24, 35, 29, 0.1);
-}
-.infoTitle {
-  flex: 1;
-  min-width: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--graphite);
 }
 @media (max-width: 560px) {
   .infoCard {

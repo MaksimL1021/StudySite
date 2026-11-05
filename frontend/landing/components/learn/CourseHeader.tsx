@@ -6,15 +6,14 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { courseProfile } from '@/lib/course-profile';
 import { useEditMode } from '@/lib/edit-mode';
-import { useAnnouncementsRead } from '@/lib/use-announcements';
 
 import styles from './CourseHeader.module.css';
 
 /**
  * Global course header (sticky, one row) — replaces the site header while inside
  * a course. Spec: Confluence «Навигация курса — шапки». «К курсам» здесь нет:
- * курс на площадке один, каталога нет. «Профиль» pinned right; all six course sections sit together as one group
- * (Избранное/Объявления next to План/Python/…, not a separate right cluster).
+ * курс на площадке один, каталога нет. «Профиль» pinned right; all course sections
+ * sit together as one group (Избранное next to План/Python/…, not a separate right cluster).
  * Active section underlined. The local second row (внутри номера / в Избранном)
  * is a separate, later piece.
  */
@@ -24,13 +23,10 @@ export function CourseHeader({ courseId }: { courseId: string }) {
   const base = `/learn/${courseId}`;
   const profileHref = `${base}/profile`;
   const onProfile = pathname === profileHref || pathname.startsWith(`${profileHref}/`);
-  // Зелёный кружок непрочитанного у «Объявлений» — гаснет, когда прочитано всё.
-  const { hasUnread } = useAnnouncementsRead();
   // Тумблер режима редактора: только у сотрудников (админ и помощник). Выключен —
   // курс выглядит как у ученика, включён — с редакторскими блоками (lib/edit-mode).
   const { staff, on: editOn, setOn: setEditOn } = useEditMode();
 
-  const announcementsHref = `${base}/announcements`;
   const favoritesHref = `${base}/favorites`;
   // Состав разделов зависит от курса: «Python» есть только там, где курс «Python с
   // нуля» вплетён в программу (см. lib/course-profile).
@@ -41,14 +37,10 @@ export function CourseHeader({ courseId }: { courseId: string }) {
     ...(python ? [{ href: `${base}/python`, label: 'Python' }] : []),
     { href: `${base}/variants`, label: 'Варианты' },
     { href: favoritesHref, label: 'Избранное' },
-    { href: announcementsHref, label: 'Объявления' },
   ];
 
-  // Инфо-блоки маршрута (/info/<slug>) открываются из «Плана», им он и подсвечен.
   const isActive = (href: string) =>
-    href === base
-      ? pathname === base || pathname.startsWith(`${base}/info/`)
-      : pathname === href || pathname.startsWith(`${href}/`);
+    href === base ? pathname === base : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header className={styles.header}>
@@ -63,9 +55,6 @@ export function CourseHeader({ courseId }: { courseId: string }) {
               {...(s.href === favoritesHref ? { 'data-nav-favorites': true } : {})}
             >
               {s.label}
-              {s.href === announcementsHref && hasUnread && (
-                <span className={styles.dot} aria-label="Есть непрочитанные" />
-              )}
             </Link>
           ))}
         </nav>

@@ -4,8 +4,7 @@
  * Single source of truth for a user's progress inside one course. Loads the whole
  * course progress once (one GET) when mounted under /learn, holds it as per-namespace
  * Sets, and pushes every toggle to the progress service optimistically (revert on
- * failure). All the per-feature hooks (favorites, plan, variants, python, works,
- * announcements) are thin adapters over this context — the backend stores opaque
+ * failure). All the per-feature hooks (favorites, plan, variants, python, works) are thin adapters over this context — the backend stores opaque
  * ids per namespace, so they share one store instead of six localStorage buckets.
  *
  * Requires an authenticated user; the /learn area is gated by {@link LearnGate}.
