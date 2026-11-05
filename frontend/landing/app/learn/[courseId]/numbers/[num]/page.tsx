@@ -6,7 +6,7 @@ import { FACES, getCard, type Face } from '@/lib/numbers-data';
 
 export function generateMetadata({ params }: { params: { num: string } }) {
   const card = getCard(params.num);
-  return { title: card ? `${card.label}, Номера, курс SFC` : 'Номер, курс SFC' };
+  return { title: card ? `${card.label}, Номера` : 'Номер' };
 }
 
 export default function NumberPage({
