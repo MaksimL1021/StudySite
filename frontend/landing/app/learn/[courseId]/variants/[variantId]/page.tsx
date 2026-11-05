@@ -4,7 +4,7 @@ import { VariantScreen } from '@/components/learn/VariantScreen';
 // недоступен: ни заголовок по имени варианта, ни notFound() здесь построить
 // нельзя. Неизвестный id разбирает сам экран (клиентский), он же показывает
 // загрузку, пока витрина едет.
-export const metadata = { title: 'Вариант, курс SFC' };
+export const metadata = { title: 'Вариант' };
 
 export default function VariantPage({
   params,

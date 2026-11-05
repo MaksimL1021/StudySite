@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { PlanScreen } from '@/components/learn/PlanScreen';
 
 export const metadata: Metadata = {
-  title: 'План курса, SFC',
+  title: 'План курса',
 };
 
 /** «План» — стартовый экран курса (в шапке активен раздел «План»). */

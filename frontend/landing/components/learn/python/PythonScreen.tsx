@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -53,9 +54,15 @@ export function PythonScreen({ courseId }: { courseId: string }) {
 
   // Активная (открытая справа) тема. Пришли по ссылке на тему (`?p=3.5`, так ведут
   // Python-шаги «Плана») — открываем её; иначе ту, на которой ученик остановился
-  // (localStorage, ленивым инициализатором: без мигания 1.1).
+  // (localStorage, ленивым инициализатором: без мигания 1.1). Адрес берём из
+  // useSearchParams, а не из window.location: при переходе по <Link> экран монтируется
+  // раньше, чем браузер обновит адрес, и там ещё лежит страница, с которой пришли.
+  const linked = useSearchParams().get('p');
   const [active, setActive] = useState<string>(
-    () => readLinkedActive() ?? readSavedActive(courseId) ?? PYTHON_COURSE[0].subblocks[0].id,
+    () =>
+      (linked && blockOf(linked) ? linked : null) ??
+      readSavedActive(courseId) ??
+      PYTHON_COURSE[0].subblocks[0].id,
   );
   // Раскрытые блоки: первый (как в референсе) и тот, где лежит активная тема.
   const [open, setOpen] = useState<Set<string>>(
@@ -469,17 +476,6 @@ function PyMarkdown({ children }: { children: string }) {
 /** Ключ «последняя открытая тема» Python-раздела, свой у каждого курса. */
 function activeStorageKey(courseId: string): string {
   return `sfc:python-active:${courseId}`;
-}
-
-/** Тема из адреса (`?p=<id подблока>`, см. `pythonHref`), если она есть в программе.
- *  Экран клиентский (его монтирует LearnGate), поэтому адрес читаем прямо из window. */
-function readLinkedActive(): string | null {
-  try {
-    const linked = new URLSearchParams(window.location.search).get('p');
-    return linked && blockOf(linked) ? linked : null;
-  } catch {
-    return null;
-  }
 }
 
 /** Сохранённая тема, если она ещё есть в программе (курс могли переписать). */

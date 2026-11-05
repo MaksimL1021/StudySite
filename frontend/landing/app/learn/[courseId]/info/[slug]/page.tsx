@@ -6,7 +6,7 @@ import { infoBlockBySlug } from '@/lib/info-blocks';
 
 export function generateMetadata({ params }: { params: { slug: string } }) {
   const block = infoBlockBySlug(params.slug);
-  return { title: block ? `${block.title}, курс SFC` : 'Блок курса, SFC' };
+  return { title: block ? block.title : 'Блок курса' };
 }
 
 /** Страница информационного блока маршрута: /learn/<курс>/info/<slug>. */
