@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -92,6 +92,56 @@ export function splitAtFigureMarker(md: string): { before: string; after: string
 
 /** Условие задачи: текст/таблица/картинка — какая ветка нужна, решает форма данных. */
 export function TaskCondition({ task, index }: { task: ContentTask | undefined; index: number }) {
+  const conditionRef = useRef<HTMLDivElement>(null);
+  const protectedCondition = task?.face === 'dz' || task?.face === 'repeat';
+
+  useEffect(() => {
+    if (!protectedCondition) return;
+
+    // Ловим и копирование выделения всей страницы (Ctrl/Cmd+A): событие
+    // в этом случае приходит на body, а не на само условие.
+    const preventCopy = (event: ClipboardEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')
+      ) {
+        return;
+      }
+      const condition = conditionRef.current;
+      const selection = window.getSelection();
+      if (!condition || !selection || selection.isCollapsed) return;
+      for (let i = 0; i < selection.rangeCount; i++) {
+        if (selection.getRangeAt(i).intersectsNode(condition)) {
+          event.preventDefault();
+          return;
+        }
+      }
+    };
+    document.addEventListener('copy', preventCopy);
+    document.addEventListener('cut', preventCopy);
+    return () => {
+      document.removeEventListener('copy', preventCopy);
+      document.removeEventListener('cut', preventCopy);
+    };
+  }, [protectedCondition]);
+
+  if (!protectedCondition) return <TaskConditionBody task={task} index={index} />;
+
+  return (
+    <div
+      ref={conditionRef}
+      className={styles.condProtected}
+      onCopy={(event) => event.preventDefault()}
+      onCut={(event) => event.preventDefault()}
+      onContextMenu={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
+    >
+      <TaskConditionBody task={task} index={index} />
+    </div>
+  );
+}
+
+function TaskConditionBody({ task, index }: { task: ContentTask | undefined; index: number }) {
   if (!task) return <p className={styles.condEmpty}>В этом блоке пока нет заданий.</p>;
 
   if (task.body_text && task.figure_url && splitAtFigureMarker(task.body_text)) {

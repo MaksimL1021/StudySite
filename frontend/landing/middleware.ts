@@ -20,6 +20,9 @@ import { NextRequest, NextResponse } from 'next/server';
  */
 export function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  // Next.js в dev исполняет модули через eval; без него гидратация не
+  // запускается и LearnGate оставляет пустую страницу. В production eval запрещён.
+  const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
 
   const policy = [
     "default-src 'self'",
@@ -27,7 +30,7 @@ export function middleware(request: NextRequest) {
     // WebAssembly, грузится с jsdelivr в воркер и компилируется на лету. Без
     // первого браузер не даст собрать wasm-модуль, без второго воркер не
     // подтянет сам Pyodide (lib/py-runner.ts).
-    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval' https://cdn.jsdelivr.net`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${devEval} https://cdn.jsdelivr.net`,
     // 'strict-dynamic' намеренно НЕ используем: под ним список адресов
     // игнорируется, а importScripts внутри воркера разные браузеры трактуют
     // по-разному. Цена strict-dynamic — риск уронить курс Python в чьём-то
