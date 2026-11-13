@@ -24,9 +24,8 @@ import styles from './VariantsScreen.module.css';
  * прорешал (localStorage по курсу, см. use-solved-variants). Галочка — отдельная
  * кнопка поверх плитки, поэтому не открывает ссылку.
  *
- * Плитка ведёт на нашу страницу варианта: там разбор, если он снят, и пунктирная
- * заглушка, если нет. Сам вариант в обоих случаях решается на источнике по
- * ссылке внутри.
+ * Плитка сразу открывает источник в новой вкладке. Страница разбора доступна
+ * отдельно из редакторских действий под плиткой.
  *
  * Правка витрины («+ Вариант», «Изменить», «Удалить») видна только в режиме
  * редактора: тумблер в шапке курса (`lib/edit-mode`). Выключен — витрина как у ученика.
@@ -186,13 +185,22 @@ function VariantCard({
           />
         </svg>
       </button>
-      <Link className={styles.face} href={`/learn/${courseId}/variants/${variant.id}`}>
+      <a
+        className={styles.face}
+        href={variant.source_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${variant.name} (откроется в новой вкладке)`}
+      >
         <span className={styles.name}>{variant.name}</span>
-      </Link>
+      </a>
       {/* Редакторские действия лежат под плиткой, чтобы не спорить с галочкой
           «решено» и не мешать ученической раскладке. */}
       {editor && (
         <div className={styles.editorRow}>
+          <Link className={styles.editorBtn} href={`/learn/${courseId}/variants/${variant.id}`}>
+            Разбор
+          </Link>
           <button type="button" className={styles.editorBtn} onClick={onEdit}>
             Изменить
           </button>
