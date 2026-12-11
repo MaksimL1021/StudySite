@@ -78,7 +78,7 @@ export function NumbersGrid({ courseId }: { courseId: string }) {
               data-hovered={hoveredId === card.id}
               onMouseEnter={() => setHoveredId(card.id)}
               onMouseLeave={() => setHoveredId((id) => (id === card.id ? null : id))}
-              aria-label={`${card.label}: ${card.topic}`}
+              aria-label={card.topic ? `${card.label}: ${card.topic}` : card.label}
             >
               <div className={styles.top}>
                 <span className={styles.num}>

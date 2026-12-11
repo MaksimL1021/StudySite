@@ -69,8 +69,8 @@ export function workPath(number: string, face: Face, block: WorkLabel): string {
  * Заголовок под плеером разбора: крупная цифра номера, под ней два уровня пути.
  * Сверху тема номера («IP адреса и маски»), снизу остаток пути от вида работы
  * («Классная работа / Аналитические задачи» или «Повторение 2»). Части те же,
- * что у `workSegments`, просто разложены по ролям. Номера без темы нет в
- * кодификаторе: тогда наверху стоит сам номер.
+ * что у `workSegments`, просто разложены по ролям. Если у номера пока нет темы,
+ * остаётся только его крупная цифра.
  */
 export function workHeading(
   number: string,
@@ -81,7 +81,7 @@ export function workHeading(
   const label = card?.label ?? `№${number}`;
   return {
     num: label.replace(/^№/, ''),
-    topic: card?.topic || label,
+    topic: card?.topic ?? label,
     trail: workSegments(number, face, block).slice(1),
   };
 }
